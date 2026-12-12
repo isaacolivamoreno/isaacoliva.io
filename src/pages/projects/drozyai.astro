@@ -28,7 +28,7 @@ const goals = [
 ];
 
 const flow = [
-  { c: "blue", t: "Watch + camera", d: "Heart signals and a face view" },
+  { c: "blue", t: "Watch + camera", d: "Garmin heart signals and a face view" },
   { c: "orange", t: "Per-second features", d: "60-second windows" },
   { c: "blue", t: "Two models", d: "One for the watch, one for the camera" },
   { c: "yellow", t: "Late fusion", d: "Mean of the two scores" },
@@ -41,7 +41,7 @@ const camFeatures = ["Eye openness", "Eye closure (PERCLOS)", "Blink rate and ti
 
 // Axis starts at 0.80, like a deck chart, so the gaps are readable.
 const aucs = [
-  { name: "Watch only", v: 0.856 },
+  { name: "Garmin watch only", v: 0.856 },
   { name: "Camera only", v: 0.944 },
   { name: "Fused (mean)", v: 0.966, hi: true },
 ];
@@ -125,7 +125,7 @@ const takeaways = [
     <div class="dz-two">
       <figure class="dz-fig dz-fig-tall rv" style="--i:8">
         <img src={photo("booth-watch").src} width="768" height="1024" loading="lazy" decoding="async" alt={photo("booth-watch").alt} />
-        <figcaption>The watch prototype on a wrist at the ASUS booth, with the demo on the screens behind it.</figcaption>
+        <figcaption>The Garmin watch prototype on a wrist at the ASUS booth, with the demo on the screens behind it.</figcaption>
       </figure>
       <div class="dz-copy rv" style="--i:9">
         <span class="card-k">How it fits together</span>
@@ -140,7 +140,7 @@ const takeaways = [
     <Fragment slot="title">Two signals, <span class="muted">one dataset.</span></Fragment>
     <div class="dz-sig">
       <div class="dz-sig-a rv" style="--i:2">
-        <span class="card-k">The watch</span>
+        <span class="card-k">The Garmin watch</span>
         <p class="dz-sig-big"><strong>4</strong> features per 60-second window</p>
         <ul class="dz-chips">{watchFeatures.map((f) => <li>{f}</li>)}</ul>
         <p class="dz-note">Skin conductance (EDA) was dropped because the deployment watch cannot collect it. Removing it cost only 0.01 AUC.</p>
