@@ -368,9 +368,27 @@ h1,
   flex-direction: column;
 }
 
-.stack.is-multi {
+/* The viewport owns the card's height. The scrolling list is absolutely
+   positioned inside it, so the list's content (every song or food) can never
+   contribute to the card's intrinsic height in any browser or load order. */
+.stack-viewport {
+  margin-top: 8px;
+  position: relative;
+  min-height: 0;
+}
+
+.stack-viewport.is-multi {
   flex: 1 1 150px;
   min-height: 150px;
+}
+
+.stack-viewport.is-multi > .stack {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+.stack.is-multi {
   overflow-y: auto;
   overscroll-behavior-y: auto;
   scroll-snap-type: y mandatory;
@@ -422,6 +440,22 @@ h1,
 .stack-item .listen-place {
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+.listen-out {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.35em;
+  vertical-align: 0.02em;
+  color: var(--ink-faint);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.stack-item a.listen-row:hover .listen-out,
+.stack-item a.listen-row:focus-visible .listen-out {
+  color: var(--ink);
+  transform: translate(1px, -1px);
 }
 
 .stack-item a.listen-row:hover .listen-title {

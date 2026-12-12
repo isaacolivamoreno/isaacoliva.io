@@ -48,13 +48,14 @@ import StackControls from "./StackControls.astro";
           </div>
           {personal.listening.length > 1 && <StackControls count={personal.listening.length} label="songs" />}
         </div>
+        <div class:list={["stack-viewport", personal.listening.length > 1 && "is-multi"]}>
         <ul class:list={["stack", personal.listening.length > 1 && "is-multi"]} data-stack-list tabindex={personal.listening.length > 1 ? 0 : undefined} aria-label={personal.listening.length > 1 ? "Songs, scroll down for more" : undefined}>
           {personal.listening.map((song) => (
             <li class="stack-item" data-stack-item>
-              <a class="listen-row" href={song.href}>
+              <a class="listen-row" href={song.href} target="_blank" rel="noopener noreferrer" aria-label={song.title + " by " + song.artist + ", open on Spotify (opens in a new tab)"}>
                 <img class="album" src={song.art} alt={song.artAlt} width="92" height="92" loading="lazy" decoding="async" />
                 <div>
-                  <p class="listen-title">{song.title}</p>
+                  <p class="listen-title">{song.title}<svg class="listen-out" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5h5.5V8M9.2 2.8 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></p>
                   <p class="listen-artist">{song.artist}</p>
                   {song.album && <p class="listen-album">{song.album}</p>}
                 </div>
@@ -62,6 +63,7 @@ import StackControls from "./StackControls.astro";
             </li>
           ))}
         </ul>
+        </div>
       </article>
     ) : (
       <article class="card span-2">
@@ -94,6 +96,7 @@ import StackControls from "./StackControls.astro";
       </div>
       {personal.ate.length > 1 && <StackControls count={personal.ate.length} label="foods" />}
     </div>
+    <div class:list={["stack-viewport", personal.ate.length > 1 && "is-multi"]}>
     <ul class:list={["stack", personal.ate.length > 1 && "is-multi"]} data-stack-list tabindex={personal.ate.length > 1 ? 0 : undefined} aria-label={personal.ate.length > 1 ? "Foods, scroll down for more" : undefined}>
       {personal.ate.map((food) => (
         <li class="stack-item" data-stack-item>
@@ -107,6 +110,7 @@ import StackControls from "./StackControls.astro";
         </li>
       ))}
     </ul>
+    </div>
   </article>
 
   <article class="card map-card span-2">
