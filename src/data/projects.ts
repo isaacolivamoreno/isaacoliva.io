@@ -139,11 +139,6 @@ export const projects: Project[] = [
         visible: true,
       },
       {
-        label: "Final report (PDF)",
-        href: "/docs/last-connection-report.pdf",
-        visible: true,
-      },
-      {
         label: "GitHub",
         href: repo.sfoLastTransit.href,
         visible: repo.sfoLastTransit.visible,
@@ -344,9 +339,9 @@ export const projects: Project[] = [
     ],
     team: [
       { name: "Isaac Oliva-Moreno" },
-      { name: "Catherine Zheng", detail: "catou88" },
-      { name: "Yuhao", detail: "ZH-YUH" },
-      { name: "Chengbang Liu", detail: "EDA notebook" },
+      { name: "Catherine Zheng" },
+      { name: "Yuhao" },
+      { name: "Chengbang Liu" },
     ],
     stack: [
       "Python",
@@ -542,7 +537,7 @@ export const projects: Project[] = [
     role: "On December 4, 2026 Isaac wrote the initial app, server, trend data, and Cloud Run deploy setup, then added the test suite and dev requirements so CI tests could run.",
     team: [
       { name: "Isaac Oliva-Moreno", detail: "Initial app, server, trend data, tests" },
-      { name: "Catherine Zheng", detail: "catou88" },
+      { name: "Catherine Zheng" },
       { name: "Hanle Zhu", detail: "hanlezhu" },
       { name: "baoscamellia", detail: "Recommendation refinement" },
     ],
