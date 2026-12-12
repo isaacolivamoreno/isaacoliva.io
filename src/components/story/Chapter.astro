@@ -1,0 +1,16 @@
+---
+interface Props {
+  id: string;
+  n: number;
+  total: number;
+  eyebrow: string;
+}
+const { id, n, total, eyebrow } = Astro.props;
+const pad = (v: number) => String(v).padStart(2, "0");
+---
+
+<section class="chap" id={id} data-chapter={n - 1} aria-labelledby={"h-" + id}>
+  <p class="chap-num rv">{pad(n)} / {pad(total)} · {eyebrow}</p>
+  <h2 id={"h-" + id} class="big rv" style="--i:1"><slot name="title" /></h2>
+  <slot />
+</section>

@@ -1,0 +1,632 @@
+---
+import StoryShell from "../../components/story/StoryShell.astro";
+import Chapter from "../../components/story/Chapter.astro";
+import StoryEnd from "../../components/story/StoryEnd.astro";
+import { getProject } from "../../data/projects";
+
+const project = getProject("sfparkpredict")!;
+
+const chapters = [
+  { id: "start", label: "Intro" },
+  { id: "predicted", label: "What is predicted" },
+  { id: "data", label: "The data" },
+  { id: "explore", label: "Exploring it" },
+  { id: "inputs", label: "What the model sees" },
+  { id: "models", label: "Four contenders" },
+  { id: "scores", label: "The scores" },
+  { id: "app", label: "The app" },
+  { id: "takeaways", label: "Takeaways" },
+];
+const total = chapters.length;
+const pad = (v: number) => String(v).padStart(2, "0");
+
+const sources = [
+  { k: "01 · Parking sensors", t: "SFpark pilot, 2011 to 2013", d: "Hourly occupancy for metered blocks. The full file is about 1.48 GB and about 7.9 million rows." },
+  { k: "02 · Weather", t: "Daily San Francisco weather", d: "Maximum, minimum, and average temperature, precipitation, and a rain flag for each date." },
+  { k: "03 · Events", t: "Citywide events", d: "The events file has dates but no coordinates, so events become citywide daily indicators, not distance to a nearby event." },
+];
+
+const flow = [
+  { n: "1", t: "Sensor readings", d: "Occupied and vacant time per block, per hour", c: "sand" },
+  { n: "2", t: "Add context", d: "Weather and citywide events by date", c: "blue" },
+  { n: "3", t: "Set the target", d: "Occupancy of the same block one hour later", c: "red" },
+  { n: "4", t: "Split by date", d: "Earliest 80% train, latest 20% test", c: "gold" },
+  { n: "5", t: "Compare models", d: "Baseline, linear, boosting, CatBoost", c: "blue" },
+  { n: "6", t: "Rank blocks", d: "Predicted availability near a destination", c: "green" },
+];
+
+const inputs = [
+  { g: "Right now", n: 4, items: ["Current occupancy", "Occupied time", "Vacant time", "Unknown sensor time"] },
+  { g: "Time", n: 3, items: ["Hour", "Day of week", "Weekend flag"] },
+  { g: "Place and price", n: 4, items: ["Block", "Parking district", "Area type", "Parking rate"] },
+  { g: "Weather", n: 5, items: ["Max temperature", "Min temperature", "Average temperature", "Precipitation", "Rain flag"] },
+  { g: "Events", n: 2, items: ["Citywide event count", "Event flag"] },
+];
+
+const models = [
+  { name: "Current-occupancy baseline", mae: 0.0751, rmse: 0.1192, r2: 0.816, w10: 73.3 },
+  { name: "Linear regression", mae: 0.0854, rmse: 0.1195, r2: 0.815, w10: 70.8 },
+  { name: "Histogram gradient boosting", mae: 0.0734, rmse: 0.1093, r2: 0.845, w10: 74.9, hi: true },
+  { name: "CatBoost", mae: 0.0766, rmse: 0.1111, r2: 0.840, w10: 73.4 },
+];
+const bars = [
+  { label: "MAE", note: "Lower is better", key: "mae", max: 0.1, fmt: (v: number) => v.toFixed(4) },
+  { label: "RMSE", note: "Lower is better", key: "rmse", max: 0.14, fmt: (v: number) => v.toFixed(4) },
+  { label: "R²", note: "Higher is better", key: "r2", max: 1, fmt: (v: number) => v.toFixed(3) },
+  { label: "Within 10 points", note: "Higher is better, %", key: "w10", max: 100, fmt: (v: number) => v.toFixed(1) + "%" },
+] as const;
+
+const limits = [
+  "Sensor data is from 2011 to 2013, so rates, travel patterns, and curb rules may have changed.",
+  "Only blocks in the historical SFpark data get a prediction.",
+  "Events are citywide daily flags, because the event file has no coordinates.",
+  "Some abrupt occupancy changes may be real turnover, sensor resets, or measurement problems.",
+];
+
+const takeaways = [
+  { t: "Predict the change.", d: "The models predict the change from current occupancy, then add it back to get next-hour occupancy." },
+  { t: "Compare against \"stays like now\".", d: "The gain over the current-occupancy baseline is real on R² and on the share of predictions within 10 points, and small on MAE." },
+  { t: "Historical, not live.", d: "The sensors stopped reporting after the pilot, so the app is a proof of concept and not a live parking map." },
+  { t: "Old data, similar hour.", d: "A prediction describes what the old sensor data suggests for a similar weekday and hour." },
+];
+---
+
+<StoryShell
+  project={project}
+  theme="orange"
+  chapters={chapters}
+  bar="#ad3428"
+  accentText="#ad3428"
+  hero={{
+    line: project.tagline,
+    tag: "Historical proof of concept",
+    blurb: "A model of next-hour occupancy on San Francisco metered blocks, trained on the 2011 to 2013 SFpark pilot plus weather and citywide events. It does not show parking that is open right now. A Python for Analytics group project.",
+    art: "M0 44 H80 V16 H160 V44 H240 V16 H320 V44 H400 V16 H480 V44 H600",
+    large: true,
+  }}
+>
+  <!-- 02 · What is predicted -->
+  <Chapter id="predicted" n={2} total={total} eyebrow="What is predicted">
+    <Fragment slot="title"><span class="sfp-t">One number:</span> how full <span class="muted">a block will be in an hour.</span></Fragment>
+    <div class="sfp-slide rv" style="--i:2; margin-top:30px">
+      <div class="sfp-slide-h"><b>Prediction</b><span>Example from the app</span></div>
+      <div class="sfp-slide-b">
+        <div class="sfp-meter" role="img" aria-label="A predicted occupancy of 72 percent means about 28 percent availability">
+          <span class="occ" style="flex:72"><strong>72%</strong> occupied</span>
+          <span class="avail" style="flex:28"><strong>28%</strong> available</span>
+        </div>
+        <p class="sfp-note">The model predicts the share of measured parking time that will be occupied on the same block one hour later. A prediction of 72% occupancy means the block's measured spaces are expected to be occupied about 72% of the next hour, so estimated availability is about 28%.</p>
+      </div>
+    </div>
+    <div class="grid-4">
+      <div class="card rv" style="--i:3"><span class="card-k">01 · Target</span><p>occupancy_next_hour: how occupied a San Francisco metered block will be one hour ahead.</p></div>
+      <div class="card rv" style="--i:4"><span class="card-k">02 · Inputs</span><p>2011 to 2013 SFpark pilot sensor data, weather, and citywide events.</p></div>
+      <div class="card rv" style="--i:5"><span class="card-k">03 · The trick</span><p>The models predict the change from current occupancy.</p></div>
+      <div class="card rv" style="--i:6"><span class="card-k">04 · The scale</span><p>Errors are on a 0 to 1 occupancy scale, so an MAE of 0.0734 is about 7.3 percentage points.</p></div>
+    </div>
+  </Chapter>
+
+  <!-- 03 · The data -->
+  <Chapter id="data" n={3} total={total} eyebrow="The data">
+    <Fragment slot="title"><span class="sfp-t">Three sources,</span> <span class="muted">one row per block per hour.</span></Fragment>
+    <div class="sfp-sources">
+      {sources.map((s, i) => (
+        <div class="sfp-slide rv" style={"--i:" + (i + 2)}>
+          <div class="sfp-slide-h"><b>{s.t}</b></div>
+          <div class="sfp-slide-b"><span class="card-k">{s.k}</span><p class="sfp-note">{s.d}</p></div>
+        </div>
+      ))}
+    </div>
+    <div class="sfp-slide rv" style="--i:5; margin-top:14px">
+      <div class="sfp-slide-h"><b>How the project works</b><span>Six steps</span></div>
+      <ol class="sfp-flow">
+        {flow.map((f) => (
+          <li class={"c-" + f.c}><span class="sfp-n">{f.n}</span><b>{f.t}</b><small>{f.d}</small></li>
+        ))}
+      </ol>
+    </div>
+  </Chapter>
+
+  <!-- 04 · Exploring -->
+  <Chapter id="explore" n={4} total={total} eyebrow="Exploring it">
+    <Fragment slot="title"><span class="sfp-t">Look first,</span> <span class="muted">model second.</span></Fragment>
+    <p class="sub rv" style="--i:2">Charts from the team's exploratory analysis of the SFpark data.</p>
+    <div class="sfp-charts">
+      <figure class="sfp-slide rv" style="--i:3">
+        <div class="sfp-slide-h"><b>Availability by time of day</b></div>
+        <img src="/media/sfpark/time-of-day.webp" width="846" height="468" loading="lazy" decoding="async" alt={project.gallery[1].alt} />
+        <figcaption>Average parking availability by hour, 7 to 23.</figcaption>
+      </figure>
+      <figure class="sfp-slide rv" style="--i:4">
+        <div class="sfp-slide-h"><b>Parking supply by district</b></div>
+        <img src="/media/sfpark/story/eda-supply.webp" width="989" height="590" loading="lazy" decoding="async" alt="Bar chart of typical sensor-covered parking spaces by district, with Downtown and South Embarcadero the largest." />
+        <figcaption>Typical sensor-covered parking spaces in each district.</figcaption>
+      </figure>
+      <figure class="sfp-slide rv" style="--i:5">
+        <div class="sfp-slide-h"><b>Availability by district</b></div>
+        <img src="/media/sfpark/story/eda-district.webp" width="989" height="590" loading="lazy" decoding="async" alt="Bar chart of weighted parking availability by district, highest in South Embarcadero and Civic Center." />
+        <figcaption>Weighted parking availability (%) by district.</figcaption>
+      </figure>
+      <figure class="sfp-slide rv" style="--i:6">
+        <div class="sfp-slide-h"><b>Availability and price</b></div>
+        <img src="/media/sfpark/story/eda-rate.webp" width="889" height="490" loading="lazy" decoding="async" alt="Line chart of weighted parking availability against hourly parking rate, generally falling as the rate rises." />
+        <figcaption>Weighted parking availability (%) by hourly parking rate.</figcaption>
+      </figure>
+    </div>
+  </Chapter>
+
+  <!-- 05 · Inputs -->
+  <Chapter id="inputs" n={5} total={total} eyebrow="What the model sees">
+    <Fragment slot="title"><span class="sfp-t">Eighteen inputs.</span> <span class="muted">Past in, future out.</span></Fragment>
+    <p class="sub rv" style="--i:2">The split is chronological: the earliest 80% of dates train the model and the latest 20% are the test, so every score is on later, unseen dates.</p>
+    <div class="s-split rv" style="--i:3">
+      <div class="train"><strong>80%</strong><span>Earliest dates, used to train</span></div>
+      <div class="test"><strong>20%</strong><span>Latest dates, the test</span></div>
+    </div>
+    <div class="sfp-groups">
+      {inputs.map((g, i) => (
+        <div class="sfp-slide rv" style={"--i:" + (i + 4)}>
+          <div class="sfp-slide-h"><b>{g.g}</b><span>{g.n}</span></div>
+          <ul class="sfp-chips">{g.items.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+    <div class="s-two" style="margin-top:22px">
+      <figure class="result rv" style="--i:9">
+        <a href="/media/sfpark/app-importance.webp" target="_blank" rel="noopener noreferrer"><img src="/media/sfpark/app-importance.webp" width="1600" height="704" loading="lazy" decoding="async" alt={project.appShots![2].alt} /></a>
+        <figcaption>Which inputs matter most, as shown in the app: shuffling an input and measuring the loss of test accuracy.</figcaption>
+      </figure>
+      <figure class="eer-frame rv" style="--i:10">
+        <span class="tape tape-a" aria-hidden="true"></span>
+        <span class="tape tape-b" aria-hidden="true"></span>
+        <a href="/media/sfpark/diagrams.webp" target="_blank" rel="noopener noreferrer"><img src="/media/sfpark/diagrams.webp" width="1400" height="1800" loading="lazy" decoding="async" alt={project.gallery[2].alt} style="max-height:440px;object-fit:contain" /></a>
+        <figcaption>{project.gallery[2].caption}</figcaption>
+      </figure>
+    </div>
+  </Chapter>
+
+  <!-- 06 · Models -->
+  <Chapter id="models" n={6} total={total} eyebrow="Four contenders">
+    <Fragment slot="title"><span class="sfp-t">Four models,</span> <span class="muted">one winner.</span></Fragment>
+    <div class="s-table-wrap rv" style="--i:2">
+      <table class="s-table">
+        <thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th><th>Within 10 pts</th></tr></thead>
+        <tbody>
+          {models.map((m) => (
+            <tr class={m.hi ? "hi" : ""}><td>{m.name}</td><td>{m.mae.toFixed(4)}</td><td>{m.rmse.toFixed(4)}</td><td>{m.r2.toFixed(3)}</td><td>{m.w10.toFixed(1)}%</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="sub rv" style="--i:3">Scores on the test dates. Histogram gradient boosting was the best of the models compared on every metric.</p>
+    <div class="sfp-bars">
+      {bars.map((b, bi) => (
+        <div class="sfp-slide rv" style={"--i:" + (bi + 4)}>
+          <div class="sfp-slide-h"><b>{b.label}</b><span>{b.note}</span></div>
+          <ul class="sfp-bar-list">
+            {models.map((m) => (
+              <li class={m.hi ? "hi" : ""}>
+                <span class="nm">{m.name}</span>
+                <span class="tr"><i style={"width:" + (100 * (m as any)[b.key] / b.max).toFixed(1) + "%"}></i></span>
+                <span class="vl">{b.fmt((m as any)[b.key])}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </Chapter>
+
+  <!-- 07 · Scores -->
+  <Chapter id="scores" n={7} total={total} eyebrow="The scores">
+    <Fragment slot="title"><span class="sfp-t">The winning scores,</span> <span class="muted">honestly.</span></Fragment>
+    <ul class="counts counts-4">
+      <li class="rv" style="--i:2"><strong>0.845</strong><span>R²</span><small>Histogram gradient boosting</small></li>
+      <li class="rv" style="--i:3"><strong>0.0734</strong><span>MAE</span><small>On the test dates</small></li>
+      <li class="rv" style="--i:4"><strong>74.9%</strong><span>Within 10 points</span><small>Share of predictions within 10 percentage points</small></li>
+      <li class="rv" style="--i:5"><strong>0.1093</strong><span>RMSE</span><small>On the test dates</small></li>
+    </ul>
+    <div class="sfp-vs rv" style="--i:6">
+      <div class="sfp-slide-h"><b>Against "assume it stays like now"</b><span>Current-occupancy baseline</span></div>
+      <div class="sfp-vs-grid">
+        <div><span class="card-k">R²</span><p><strong>0.845</strong> against 0.816</p></div>
+        <div><span class="card-k">Within 10 points</span><p><strong>74.9%</strong> against 73.3%</p></div>
+        <div><span class="card-k">MAE</span><p><strong>0.0734</strong> against 0.0751</p></div>
+      </div>
+      <p class="sfp-note" style="padding:0 20px 18px">The gain is real on R² and on the share of predictions within 10 points. It is small on MAE, which is about 7.3 percentage points of occupancy for the winning model.</p>
+    </div>
+  </Chapter>
+
+  <!-- 08 · App -->
+  <Chapter id="app" n={8} total={total} eyebrow="The app">
+    <Fragment slot="title"><span class="sfp-t">Rank the blocks</span> <span class="muted">around you.</span></Fragment>
+    <p class="sub rv" style="--i:2">The Streamlit app, "SFpark historical parking finder," takes a San Francisco address or place and an arrival time. It colors historical SFpark blocks within about six city blocks by predicted availability one hour later. Gray blocks have no historical sensor prediction.</p>
+    <div class="results">
+      <figure class="result result-wide rv" style="--i:3">
+        <a href="/media/sfpark/app-hero.webp" target="_blank" rel="noopener noreferrer"><img src={project.hero.src} width="1600" height="1000" loading="lazy" decoding="async" alt={project.hero.alt} /></a>
+        <figcaption>The map for a Financial District destination: green blocks have higher predicted availability, red blocks are predicted to be tight, and gray blocks have no historical prediction.</figcaption>
+      </figure>
+      <figure class="result sfp-r rv" style="--i:4">
+        <a href="/media/sfpark/app-results.webp" target="_blank" rel="noopener noreferrer"><img src="/media/sfpark/app-results.webp" width="1600" height="739" loading="lazy" decoding="async" alt={project.appShots![0].alt} /></a>
+        <figcaption>Ranked blocks with predicted availability and distance.</figcaption>
+      </figure>
+      <figure class="result sfp-r rv" style="--i:5">
+        <a href="/media/sfpark/app-accuracy.webp" target="_blank" rel="noopener noreferrer"><img src="/media/sfpark/app-accuracy.webp" width="1600" height="1093" loading="lazy" decoding="async" alt={project.appShots![1].alt} /></a>
+        <figcaption>The accuracy section, comparing the model with the current-occupancy baseline.</figcaption>
+      </figure>
+    </div>
+    <div class="hero-links rv" style="--i:6">
+      <a href="https://sfpark.isaacoliva.io" target="_blank" rel="noopener noreferrer">Open the live app</a>
+      <a href="/media/sfpark/app-full.webp" target="_blank" rel="noopener noreferrer">See the full page</a>
+    </div>
+  </Chapter>
+
+  <!-- 09 · Takeaways -->
+  <Chapter id="takeaways" n={9} total={total} eyebrow="Takeaways">
+    <Fragment slot="title"><span class="sfp-t">What to keep</span> <span class="muted">from SF Park Predict.</span></Fragment>
+    <ol class="takeaways">
+      {takeaways.map((t, i) => (
+        <li class="rv" style={"--i:" + (i + 2)}>
+          <span class="t-num">{pad(i + 1)}</span>
+          <h3>{t.t}</h3>
+          <p>{t.d}</p>
+        </li>
+      ))}
+    </ol>
+    <div class="sfp-slide rv" style="--i:6; margin-top:14px">
+      <div class="sfp-slide-h"><b>Good to know</b><span>Limitations</span></div>
+      <ul class="sfp-limits">
+        {limits.map((l) => <li>{l}</li>)}
+      </ul>
+    </div>
+    <StoryEnd project={project} i={7} teamLabel="Group 1" />
+  </Chapter>
+</StoryShell>
+
+<style>
+  .sfp-t {
+    color: var(--accent-text);
+  }
+  .sfp-slide {
+    margin: 0;
+    background: #fff;
+    border: 1px solid rgba(173, 52, 40, 0.16);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .sfp-slide-h {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 18px;
+    background: #f7ece8;
+    border-bottom: 1px solid rgba(173, 52, 40, 0.14);
+    font-size: 0.95rem;
+  }
+  .sfp-slide-h b {
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .sfp-slide-h span {
+    color: var(--ink-faint);
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    text-align: right;
+  }
+  .sfp-slide-b {
+    padding: 16px 18px 18px;
+  }
+  .sfp-note {
+    margin: 10px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+  .sfp-slide-b > .sfp-note:first-child,
+  .sfp-slide-b .card-k + .sfp-note {
+    margin-top: 8px;
+  }
+  .sfp-slide img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .sfp-slide figcaption {
+    padding: 10px 18px 14px;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+  }
+
+  .sfp-r {
+    align-self: start;
+  }
+
+  /* meter */
+  .sfp-meter {
+    display: flex;
+    gap: 4px;
+    height: 76px;
+    margin-top: 2px;
+  }
+  .sfp-meter span {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 18px;
+    min-width: 0;
+    font-size: 0.85rem;
+    overflow: hidden;
+  }
+  .sfp-meter strong {
+    font-size: clamp(1.5rem, 3.6vw, 2.4rem);
+    font-weight: 620;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .sfp-meter .occ {
+    background: var(--orange-bg);
+    color: var(--orange-fg);
+    border-radius: 12px 4px 4px 12px;
+  }
+  .sfp-meter .avail {
+    background: #dcefe2;
+    color: #1c5a35;
+    border-radius: 4px 12px 12px 4px;
+  }
+
+  /* sources + flow */
+  .sfp-sources {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 30px;
+  }
+  .sfp-flow {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 22px;
+    list-style: none;
+    margin: 0;
+    padding: 22px 20px 24px;
+  }
+  .sfp-flow li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 12px 14px;
+    border: 2px solid;
+    border-radius: 12px;
+  }
+  .sfp-flow li:not(:last-child)::after {
+    content: "\25B6";
+    position: absolute;
+    right: -17px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-faint);
+    font-size: 0.6rem;
+  }
+  .sfp-flow b {
+    font-size: 0.92rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .sfp-flow small {
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+  .sfp-n {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-bottom: 4px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.75);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .sfp-flow .c-sand { background: #f6efe4; border-color: #b9955a; }
+  .sfp-flow .c-blue { background: #e8eef8; border-color: #3b5a8f; }
+  .sfp-flow .c-red { background: #f9e6e2; border-color: #ad3428; }
+  .sfp-flow .c-gold { background: #fcf1d6; border-color: #c08a14; }
+  .sfp-flow .c-green { background: #e3f1e6; border-color: #2f7a47; }
+
+  /* charts */
+  .sfp-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 28px;
+  }
+  .sfp-charts img {
+    padding: 10px 12px 0;
+  }
+
+  /* inputs */
+  .sfp-groups {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .sfp-groups .sfp-slide-h {
+    padding: 9px 14px;
+    font-size: 0.88rem;
+  }
+  .sfp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 12px 14px 14px;
+  }
+  .sfp-chips li {
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: #f7ece8;
+    color: #7e241b;
+    font-size: 0.76rem;
+    font-weight: 560;
+  }
+
+  /* bar charts */
+  .sfp-bars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .sfp-bar-list {
+    display: grid;
+    gap: 9px;
+    list-style: none;
+    margin: 0;
+    padding: 16px 18px 18px;
+  }
+  .sfp-bar-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) 4.2rem;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8rem;
+  }
+  .sfp-bar-list .nm {
+    color: var(--ink-soft);
+    line-height: 1.2;
+  }
+  .sfp-bar-list .tr {
+    height: 12px;
+    border-radius: 6px;
+    background: rgba(40, 32, 24, 0.07);
+    overflow: hidden;
+  }
+  .sfp-bar-list i {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: #a9a39b;
+  }
+  .sfp-bar-list .hi i {
+    background: var(--orange-bg);
+  }
+  .sfp-bar-list .hi .nm,
+  .sfp-bar-list .hi .vl {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .sfp-bar-list .vl {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* scores */
+  .sfp-vs {
+    margin-top: 14px;
+    background: #fff;
+    border: 1px solid rgba(173, 52, 40, 0.16);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .sfp-vs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px 20px 0;
+  }
+  .sfp-vs-grid p {
+    margin: 6px 0 0;
+    color: var(--ink-soft);
+  }
+  .sfp-vs-grid strong {
+    color: var(--accent-text);
+    font-size: 1.5rem;
+    font-weight: 620;
+    letter-spacing: -0.04em;
+  }
+
+  /* limits */
+  .sfp-limits {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 28px;
+    margin: 0;
+    padding: 16px 20px 18px 38px;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+  }
+  .sfp-limits li::marker {
+    color: var(--accent-text);
+  }
+
+  @media (max-width: 1100px) {
+    .sfp-flow {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .sfp-flow li:nth-child(3)::after {
+      display: none;
+    }
+    .sfp-groups {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 900px) {
+    .sfp-sources,
+    .sfp-vs-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sfp-bars,
+    .sfp-limits {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 760px) {
+    .sfp-charts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sfp-flow {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+    .sfp-flow li:not(:last-child)::after {
+      content: "\25BC";
+      right: auto;
+      left: 50%;
+      top: auto;
+      bottom: -17px;
+      transform: translateX(-50%);
+    }
+    .sfp-flow li:nth-child(3)::after {
+      display: block;
+    }
+    .sfp-groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sfp-bar-list li {
+      grid-template-columns: minmax(0, 1fr) 4.2rem;
+    }
+    .sfp-bar-list .tr {
+      grid-column: 1 / -1;
+      order: 3;
+    }
+    .sfp-meter {
+      height: 96px;
+    }
+    .sfp-meter span {
+      padding: 0 10px;
+    }
+  }
+  @media (max-width: 480px) {
+    .sfp-groups {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
