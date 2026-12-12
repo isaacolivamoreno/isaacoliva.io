@@ -22,13 +22,22 @@ export const site = {
   bio: "Analytics and data projects from the UC Berkeley Master of Analytics program, with room on this page for personal work too.",
 };
 
-export const studies = [
-  { mark: "Now", title: "Master of Analytics", detail: "UC Berkeley" },
+export const studies: {
+  mark: string;
+  title: string;
+  detail: string;
+  courses?: { term: string; names: string[] };
+}[] = [
+  {
+    mark: "Now",
+    title: "Master of Analytics, UC Berkeley",
+    detail: "Industrial Engineering & Operations Research",
+    courses: {
+      term: "Fall 2026",
+      names: ["Machine Learning", "Database Design", "Optimization Analytics", "Risk Modeling & Simulation"],
+    },
+  },
   { mark: "2023", title: "B.A. Business Management Economics", detail: "UC Santa Cruz · Honors" },
-  { mark: "242A", title: "IEOR 242A", detail: "Machine learning" },
-  { mark: "215", title: "INDENG 215", detail: "Database design" },
-  { mark: "240", title: "INDENG 240", detail: "Optimization Analytics" },
-  { mark: "241", title: "INDENG 241", detail: "Risk Modeling & Simulation" },
 ];
 
 /**

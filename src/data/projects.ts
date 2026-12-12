@@ -87,9 +87,9 @@ export const projects: Project[] = [
     number: "01",
     title: "Last Connection",
     theme: "ink",
-    meta: "Fall 2026 · IEOR 242A · Team 15",
+    meta: "Fall 2026 · Machine Learning · Team 15",
     tagline: "Will this SFO arrival make the last BART or Caltrain?",
-    lede: "A late flight into SFO can be the cheap ticket and still miss the last train. This IEOR 242A project estimates that risk before departure and compares flights by fare and chance of making the connection.",
+    lede: "A late flight into SFO can be the cheap ticket and still miss the last train. This machine learning course project estimates that risk before departure and compares flights by fare and chance of making the connection.",
     hero: {
       src: "/media/last-connection/dashboard.webp",
       alt: "Last Connection dashboard recommending a flight into SFO, with catch estimates and the last rail itinerary to Downtown Berkeley.",
@@ -106,7 +106,7 @@ export const projects: Project[] = [
       },
       {
         src: "/media/last-connection/report-models.webp",
-        alt: "Page from the IEOR 242A report showing the model comparison on held-out SFO arrivals.",
+        alt: "Page from the course report showing the model comparison on held-out SFO arrivals.",
         caption: "Model comparison page from the final report.",
         fit: "contain",
       },
@@ -174,7 +174,7 @@ export const projects: Project[] = [
     number: "02",
     title: "BeatBase",
     theme: "yellow",
-    meta: "2026 · INDENG 215 · Team 10",
+    meta: "2026 · Database Design · Team 10",
     tagline: "MySQL and MongoDB for a fictional Berkeley fitness and wellness center.",
     badge: "Fictional company · synthetic data",
     lede: "BeatBase is a fictional fitness studio in Berkeley that offers climbing, Pilates, yoga, and dance, designed as a database course project; all of its data is synthetic (made up). The relational model tracks memberships, classes, and attendance. The document model keeps one member’s wearables, workouts, and bookings together.",
@@ -288,7 +288,7 @@ export const projects: Project[] = [
     number: "03",
     title: "SF Park Predict",
     theme: "forest",
-    meta: "INDENG 210 · Group 1",
+    meta: "Python for Analytics · Group 1",
     tagline: "How full will this San Francisco block be in an hour?",
     lede: "A model of next-hour occupancy on San Francisco metered blocks, trained on the 2011–2013 SFpark pilot plus weather and citywide events. It is a historical proof of concept. It does not show parking that is open right now.",
     hero: {
@@ -507,7 +507,7 @@ export const projects: Project[] = [
     number: "05",
     title: "Gift Circles",
     theme: "navy",
-    meta: "Dec 2026 · Team 4 Calgorithms",
+    meta: "Dec 2026 · Walmart Case Competition · Team 4 Calgorithms",
     tagline: "A profile-based gift finder for a Walmart case competition.",
     lede: "Gift Circles is a prototype for the Walmart Gift Concierge case at UC Berkeley. A shopper builds a profile, and the app keeps one in-budget pick per interest, a gift calendar, and a short prompt for Sparky. It is not a Walmart product.",
     hero: {

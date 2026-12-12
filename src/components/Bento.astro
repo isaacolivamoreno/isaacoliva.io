@@ -20,6 +20,14 @@ import { personal, site, studies } from "../data/site";
             <div>
               <p class="study-title">{item.title}</p>
               <p class="study-detail">{item.detail}</p>
+              {item.courses && (
+                <div class="study-courses">
+                  <p class="study-term">{item.courses.term}</p>
+                  <ul>
+                    {item.courses.names.map((name) => <li>{name}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>
           </li>
         ))
