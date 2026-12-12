@@ -1,4 +1,5 @@
 ---
+import ArrowUpRight from "../../components/ArrowUpRight.astro";
 import Base from "../../layouts/Base.astro";
 import { absoluteUrl, site } from "../../data/site";
 import { getProject, projects } from "../../data/projects";
@@ -437,7 +438,7 @@ const takeaways = [
             <div class="ruled ruled-dark rv" style="--i:5"><span class="k">Expected total cost</span><p>Editable transit and rideshare costs add p × transit fare + (1 − p) × rideshare cost to the ticket price, for a catch estimate p. Ticket prices in the demo are illustrative.</p></div>
             <div class="ruled ruled-dark rv" style="--i:6"><span class="k">Checked against the notebook</span><p>Its flight selection matched the Berkeley notebook on all 13,947 comparisons when given the same predictions and fares.</p></div>
           </div>
-          <a class="btn btn-mustard rv" style="--i:7" href="https://lastconnection.isaacoliva.io" target="_blank" rel="noopener noreferrer">Open the live dashboard <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-mustard rv" style="--i:7" href="https://lastconnection.isaacoliva.io" target="_blank" rel="noopener noreferrer">Open the live dashboard <ArrowUpRight /></a>
         </div>
       </section>
 

@@ -1,0 +1,37 @@
+---
+// Inline SVG replacement for the U+2197 arrow character, which iOS renders as a blue emoji.
+// Inherits the surrounding text color through currentColor and sizes itself to the font.
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={["arrow-up-right", className]}
+  aria-hidden="true"
+  focusable="false"
+  viewBox="0 0 12 12"
+  width="12"
+  height="12"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.6"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 9 9 3" />
+  <path d="M4.2 3H9v4.8" />
+</svg>
+
+<style>
+  .arrow-up-right {
+    display: inline-block;
+    width: 0.95em;
+    height: 0.95em;
+    flex: none;
+    vertical-align: -0.08em;
+    overflow: visible;
+  }
+</style>

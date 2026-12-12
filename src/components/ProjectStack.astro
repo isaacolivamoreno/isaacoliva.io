@@ -1,4 +1,5 @@
 ---
+import ArrowUpRight from "./ArrowUpRight.astro";
 import type { Project } from "../data/projects";
 
 interface Props {
@@ -30,7 +31,7 @@ const { projects } = Astro.props;
               <h3>{project.title}</h3>
               <p class="tagline">{project.tagline}</p>
               <span class="view">
-                View project <span aria-hidden="true">↗</span>
+                View project <ArrowUpRight />
               </span>
             </div>
             <div class={`taped ${index % 2 === 0 ? "taped-right" : "taped-left"}`}>
