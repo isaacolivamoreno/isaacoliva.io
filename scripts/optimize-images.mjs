@@ -138,9 +138,8 @@ async function buildMap() {
 }
 
 async function buildMarks() {
-  // The link preview card is built by scripts/og-preview.mjs from public/favicon.svg,
-  // and the favicon files are Isaac's hand-drawn io logo, so neither is redrawn here.
-  await import("./og-preview.mjs");
+  // public/og.png is a screenshot of the homepage, and the favicon files are
+  // Isaac's hand-drawn io logo, so neither is redrawn here.
 }
 
 async function buildSvgMap() {
