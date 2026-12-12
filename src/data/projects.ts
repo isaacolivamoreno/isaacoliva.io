@@ -103,8 +103,8 @@ export const projects: Project[] = [
       fit: "cover",
     },
     hero: {
-      src: "/media/last-connection/dashboard.webp",
-      alt: "Last Connection dashboard recommending a flight into SFO, with catch estimates and the last rail itinerary to Downtown Berkeley.",
+      src: "/media/last-connection/home-dashboard.webp",
+      alt: "Last Connection Slate Night dashboard recommending a flight into SFO, with catch estimates and the last rail connection to Downtown Berkeley.",
       caption: "Live dashboard on the Berkeley example. Ticket prices in the demo are illustrative.",
       fit: "cover",
     },
@@ -304,8 +304,8 @@ export const projects: Project[] = [
       fit: "cover",
     },
     hero: {
-      src: "/media/sfpark/app-hero.webp",
-      alt: "SF Park Predict map of metered blocks near San Francisco’s Financial District, colored by predicted availability, with a ranked table.",
+      src: "/media/sfpark/home-dashboard.webp",
+      alt: "SF Park Predict app with a ranked list of nearby blocks and a map of the Financial District colored by predicted availability.",
       caption: "The app ranks nearby blocks by predicted availability. Gray blocks have no historical sensor prediction.",
       fit: "cover",
     },
@@ -379,7 +379,7 @@ export const projects: Project[] = [
       },
       {
         label: "See the full page",
-        href: "/media/sfpark/app-full.webp",
+        href: "/media/sfpark/app-design-c-full.webp",
         visible: true,
       },
       {
