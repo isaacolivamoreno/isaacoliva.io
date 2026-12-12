@@ -1,0 +1,852 @@
+---
+import Base from "../../layouts/Base.astro";
+import { absoluteUrl, site } from "../../data/site";
+import { getProject, projects } from "../../data/projects";
+
+const project = getProject("last-connection")!;
+const path = "/projects/last-connection/";
+const next = projects[projects.findIndex((p) => p.slug === project.slug) + 1];
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CreativeWork",
+  name: project.title,
+  headline: project.tagline,
+  description: project.lede,
+  url: absoluteUrl(path),
+  author: { "@type": "Person", name: site.name, url: site.url },
+  image: absoluteUrl(project.hero.src),
+};
+
+const deck = "/media/last-connection/deck/";
+const chapters = [
+  { id: "start", label: "Intro" },
+  { id: "problem", label: "The problem" },
+  { id: "data", label: "The data" },
+  { id: "method", label: "Last feasible train" },
+  { id: "models", label: "The models" },
+  { id: "calibration", label: "Calibration" },
+  { id: "rules", label: "Booking rules" },
+  { id: "dashboard", label: "The dashboard" },
+  { id: "takeaways", label: "Takeaways" },
+];
+const total = String(chapters.length).padStart(2, "0");
+const num = (i: number) => String(i).padStart(2, "0");
+
+// Berkeley demo night, December 1, 2025. Fares are illustrative; schedules are historical.
+const flights = [
+  { code: "OO 6260", fare: "$260", p: 95.36, tag: "Qualifies" },
+  { code: "UA 1299", fare: "$220", p: 92.64, tag: "Lowest qualifying fare", pick: true },
+  { code: "UA 2056", fare: "$165", p: 77.21, tag: "Below the cutoff" },
+];
+
+const stats = [
+  { v: "144,519", l: "Scheduled SFO arrivals in 2025" },
+  { v: "1,192", l: "Canceled" },
+  { v: "162", l: "Diverted" },
+  { v: "143,165", l: "Regular arrivals" },
+];
+
+const itinerary = [
+  { k: "Last feasible BART departure from SFO", v: "11:45 p.m." },
+  { k: "Time from gate to BART platform", v: "30 min" },
+  { k: "Latest gate arrival to make the train", v: "11:15 p.m." },
+  { k: "Flight's scheduled gate arrival", v: "10:55 p.m." },
+];
+
+const routes = [
+  { name: "Direct BART", stops: ["SFO", "Station"] },
+  { name: "BART to BART", stops: ["SFO", "Transfer", "Station"] },
+  { name: "BART to Caltrain", stops: ["SFO", "Millbrae", "Station"] },
+];
+
+const features = ["Airline", "Origin airport", "Scheduled departure time", "Scheduled arrival time", "Day of week", "Month", "Scheduled flight duration", "Allowable flight delay"];
+
+// Slide 7: expanding-window folds on 2025 data. f = fit, c = calibrate, e = evaluate, "" = unused.
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const folds = [
+  { name: "CV 1", cells: "ffcee......." },
+  { name: "CV 2", cells: "ffffcee....." },
+  { name: "CV 3", cells: "ffffffcee..." },
+  { name: "Final 2025", cells: "ffffffffceee" },
+];
+
+// Slide 9: held-out evaluation, Berkeley test Jan to Aug 2026.
+const table = [
+  { m: "Logistic regression", v: "0.022064", t: "0.025826", ll: "0.1004", auc: "0.9684", acc: "96.79%", fpr: "40.90%" },
+  { m: "CART", v: "0.020954", t: "0.024208", ll: "0.0879", auc: "0.9735", acc: "96.94%", fpr: "36.83%" },
+  { m: "Random Forest", v: "0.020344", t: "0.024002", ll: "0.0866", auc: "0.9747", acc: "96.92%", fpr: "36.13%", hi: true },
+  { m: "Gradient Boosting", v: "0.020358", t: "0.024043", ll: "0.0895", auc: "0.9746", acc: "96.95%", fpr: "36.73%" },
+  { m: "MLP", v: "0.026176", t: "0.027145", ll: "0.0987", auc: "0.9663", acc: "96.47%", fpr: "33.08%" },
+  { m: "Empirical delay", v: "0.020888", t: "0.025603", ll: "0.0935", auc: "0.9746", acc: "96.89%", fpr: "39.97%" },
+  { m: "Constant rate", v: "0.059138", t: "0.067185", ll: "0.2600", auc: "0.5000", acc: "92.76%", fpr: "100.00%" },
+];
+
+const thresholds = [
+  { c: "0.50", acc: "96.92%", fpr: "36.13%" },
+  { c: "0.80", acc: "96.11%", fpr: "22.05%" },
+  { c: "0.90", acc: "94.37%", fpr: "13.56%" },
+  { c: "0.95", acc: "89.59%", fpr: "7.02%" },
+];
+
+const bands = [
+  { band: "85 to 90% band", n: "2,101 flights", pred: 87.61, obs: 79.2 },
+  { band: "95 to 99% band", n: "1,484 flights", pred: 96.0, obs: 94.27 },
+];
+const calW = (v: number) => ((v - 70) / 30) * 100;
+
+// Slide 11: booking rule comparison. Axis 0 to 6%.
+const rules = [
+  { name: "Earliest", miss: 0.04, fare: "$250.28", c: "brown" },
+  { name: "Cheapest", miss: 6.14, fare: "$187.74", c: "brown" },
+  { name: "90% rule", miss: 1.06, fare: "$190.95", c: "rust", hi: true },
+];
+const cutoffs = [
+  { cut: "90%", miss: "1.06%", fb: "1", fare: "$190.95", hi: true },
+  { cut: "95%", miss: "0.66%", fb: "18", fare: "$194.26" },
+  { cut: "99%", miss: "0.12%", fb: "149", fare: "$202.16" },
+];
+
+const takeaways = [
+  { t: "Work backward from the train.", d: "The last feasible departure turns a rail schedule into an allowable flight delay." },
+  { t: "A modest model gain.", d: "The forest's Brier score was 6.25% lower than the empirical baseline's, and both ranked outcomes similarly." },
+  { t: "A cutoff trades fare for safety.", d: "Cutoffs of 90%, 95%, and 99% gave miss rates of 1.06%, 0.66%, and 0.12% at average fares of $190.95, $194.26, and $202.16." },
+  { t: "Prices were simulated.", d: "Ticket prices in the backtest were reproducible draws from $150 to $350, so the fare trade-off shows the method, not real fares." },
+];
+---
+
+<Base title={project.title} description={project.lede} path={path} image={project.hero.src} jsonLd={jsonLd}>
+  <article class="lc-story" aria-labelledby="story-title">
+    <a class="lc-back" href="/#projects">← All projects</a>
+
+    <nav class="lc-progress" aria-label="Story chapters">
+      <a class="lc-progress-home" href="#start">{project.title}</a>
+      <span class="lc-progress-label" aria-hidden="true"><span data-progress-label>{chapters[0].label}</span></span>
+      <span class="lc-progress-count" aria-hidden="true"><span data-progress-num>01</span> / {total}</span>
+      <span class="lc-progress-bar" aria-hidden="true"><span data-progress-bar></span></span>
+      <ol class="lc-progress-dots">
+        {chapters.map((c, i) => (
+          <li><a href={"#" + c.id} data-dot={c.id}><span class="sr-only">{num(i + 1)}: {c.label}</span></a></li>
+        ))}
+      </ol>
+    </nav>
+
+    <div class="deck">
+      <!-- 01 · Cover, after slide 1 -->
+      <section class="chap cover" id="start" data-chapter="0">
+        <img class="cover-img" src={deck + "control-tower.webp"} width="735" height="452" alt="" fetchpriority="high" decoding="async" />
+        <div class="cover-shade" aria-hidden="true"></div>
+        <div class="wrap cover-in">
+          <p class="eyebrow on-dark rv" style="--i:0"><span>Machine Learning</span><i>/</i><span>Group project · Team 15</span></p>
+          <h1 id="story-title" class="cover-title rv" style="--i:1">{project.title}</h1>
+          <p class="cover-sub rv" style="--i:2">{project.tagline}</p>
+          <p class="cover-blurb rv" style="--i:3">A late flight into SFO can be the cheap ticket and still miss the last train. This machine learning course project estimates that risk before departure and compares flights by fare and chance of making the connection.</p>
+          <div class="cover-links rv" style="--i:4">
+            {project.links.filter((l) => l.visible).map((l, i) => (
+              <a class={i === 0 ? "btn btn-mustard" : "btn btn-line"} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+            ))}
+          </div>
+          <p class="cover-team rv" style="--i:5">{project.team.map((t) => t.name).join("  /  ")}</p>
+        </div>
+      </section>
+
+      <!-- 02 · Problem, after slide 2 -->
+      <section class="chap problem" id="problem" data-chapter="1" aria-labelledby="h-problem">
+        <div class="split-photo">
+          <div class="split-text">
+            <p class="eyebrow on-rust rv"><span>Fig. 01</span><i>/</i><span>The problem</span></p>
+            <h2 id="h-problem" class="title title-light rv" style="--i:1">Can I still catch BART home?</h2>
+            <p class="lead rv" style="--i:2">A late flight into SFO may save money on airfare, yet a missed last train can leave the traveler paying for a ride. What a traveler needs at booking is how much delay each flight can absorb before the last train to their station becomes unreachable.</p>
+          </div>
+          <figure class="split-img">
+            <img src={deck + "airplane-window.webp"} width="736" height="488" loading="lazy" decoding="async" alt="Silhouettes of travelers at an airport window as a plane takes off." />
+          </figure>
+        </div>
+        <div class="wrap band-pale">
+          <div class="fig rv">
+            <p class="fig-h"><span>Fig. 02</span><i>/</i><span>Three flights, one last train</span></p>
+            <p class="fig-sub">LAX to Downtown Berkeley · Dec 1, 2025 service night</p>
+            <ul class="flight-rows">
+              {flights.map((f) => (
+                <li class={f.pick ? "pick" : ""}>
+                  <div class="f-id"><b>{f.code}</b><span>{f.fare} ticket</span></div>
+                  <div class="f-meter" role="img" aria-label={f.code + " catch estimate " + f.p + " percent"}>
+                    <span class="f-fill" style={"--w:" + f.p + "%"}></span>
+                    <span class="f-line" aria-hidden="true"></span>
+                  </div>
+                  <div class="f-val"><strong>{f.p.toFixed(2)}%</strong><span>{f.tag}</span></div>
+                </li>
+              ))}
+            </ul>
+            <p class="fig-note"><span class="legend-line" aria-hidden="true"></span>90% minimum catch estimate. Ticket prices here are illustrative.</p>
+          </div>
+          <div class="cols-3">
+            <div class="ruled rv" style="--i:2"><span class="k">What to know</span><p>How much delay each flight can absorb before the last train to the traveler's station is out of reach.</p></div>
+            <div class="ruled rv" style="--i:3"><span class="k">It depends on</span><p>The flight schedule, the destination, the service night, and the time to reach the platform.</p></div>
+            <div class="ruled rv" style="--i:4"><span class="k">The answer</span><p>A probability that a flight makes the connection, so fare and risk can be weighed at booking.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 · Data, after slide 3 -->
+      <section class="chap data band-pale" id="data" data-chapter="2" aria-labelledby="h-data">
+        <div class="wrap">
+          <p class="eyebrow rv"><span>{num(3)} / {total}</span><i>/</i><span>Exploratory data analysis</span></p>
+          <h2 id="h-data" class="title rv" style="--i:1">What the arrival data showed</h2>
+          <div class="data-grid">
+            <figure class="fig fig-img rv" style="--i:2">
+              <p class="fig-h"><span>Fig. 03</span><i>/</i><span>SFO arrival delays</span></p>
+              <img src={deck + "arrival-delay-chart.webp"} width="1050" height="372" loading="lazy" decoding="async" alt={project.gallery[1].alt} />
+              <figcaption class="fig-note">BTS / 2025 / 143,165 regular SFO arrivals</figcaption>
+            </figure>
+            <div class="data-side rv" style="--i:3">
+              <p class="callout">24.1% arrived at least 15 minutes late.</p>
+              <p>2025 for development. January to August 2026 for the held-out test.</p>
+              <p class="small">Local arrival dates were reconstructed, and cancellations and diversions were flagged separately.</p>
+            </div>
+          </div>
+          <div class="two-src">
+            <div class="ruled rv" style="--i:4"><span class="k">Flight records</span><p>Monthly Bureau of Transportation Statistics records from January 2025 through August 2026, kept to domestic flights scheduled to arrive at SFO.</p></div>
+            <div class="ruled rv" style="--i:5"><span class="k">Rail schedules</span><p>Archived regional 511 SF Bay GTFS schedules, with service calendars and stop sequences, for BART and Caltrain.</p></div>
+          </div>
+          <ul class="stat-row">
+            {stats.map((s, i) => (
+              <li class="rv" style={"--i:" + (i + 6)}><strong>{s.v}</strong><span>{s.l}</span></li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <!-- 04 · Method, after slides 4 and 5 -->
+      <section class="chap method" id="method" data-chapter="3" aria-labelledby="h-method">
+        <div class="band-dusty">
+          <div class="wrap">
+            <p class="eyebrow rv"><span>{num(4)} / {total}</span><i>/</i><span>Transit routing</span></p>
+            <h2 id="h-method" class="title rv" style="--i:1">Finding the last route home</h2>
+            <div class="route-split">
+              <figure class="photo rv" style="--i:2">
+                <img src={deck + "bart-train.webp"} width="1000" height="768" loading="lazy" decoding="async" alt="A BART train waiting at an outdoor platform." />
+              </figure>
+              <div class="route-copy">
+                <div class="rv" style="--i:3">
+                  <h3 class="h3">City to destination station</h3>
+                  <p>Each destination maps to a station, with its service calendar and stop sequence.</p>
+                </div>
+                <div class="rv" style="--i:4">
+                  <h3 class="h3">Feasible rail journeys</h3>
+                  <ul class="route-grid">
+                    {routes.map((r) => (
+                      <li>
+                        <b>{r.name}</b>
+                        <ol class="stops" aria-label={r.stops.join(" to ")}>
+                          {r.stops.map((s) => <li>{s}</li>)}
+                        </ol>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <p class="stack-row rv" style="--i:5">
+                  <span>Downtown Berkeley</span><span>Embarcadero</span><span>12th Street/Oakland City Center</span><span>Palo Alto Caltrain</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="band-sand">
+          <div class="wrap">
+            <p class="eyebrow rv"><span>Fig. 04</span><i>/</i><span>Worked example</span></p>
+            <h2 class="title rv" style="--i:1">Work backward to the gate.</h2>
+            <p class="lead dark rv" style="--i:2">Once we know the last train that reaches the destination, we can work backward to the gate.</p>
+            <div class="example">
+              <div class="rv" style="--i:3">
+                <p class="mini-h">Illustrative evening itinerary</p>
+                <dl class="itin">
+                  {itinerary.map((r) => (<div><dt>{r.k}</dt><dd>{r.v}</dd></div>))}
+                </dl>
+              </div>
+              <div class="rv" style="--i:4">
+                <p class="mini-h">Allowable flight delay</p>
+                <p class="huge">20 min</p>
+                <p>That is how late this flight can reach the gate and still leave time to catch BART.</p>
+              </div>
+            </div>
+            <div class="eq rv" style="--i:5">
+              <p><span>Latest gate arrival</span> = last feasible SFO train departure − gate-to-platform time</p>
+              <p><span>Allowable delay</span> = latest gate arrival − scheduled gate arrival</p>
+            </div>
+            <div class="features rv" style="--i:6">
+              <p class="mini-h">Model features</p>
+              <ul>{features.map((f) => <li>{f}</li>)}</ul>
+              <p class="small">Model output: the probability of catching the last train. A flight catches the train when its arrival delay is within the allowance.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 · Models, after slides 7 and 9 -->
+      <section class="chap models band-pale" id="models" data-chapter="4" aria-labelledby="h-models">
+        <div class="wrap">
+          <p class="eyebrow rv"><span>{num(5)} / {total}</span><i>/</i><span>Training and validation</span></p>
+          <h2 id="h-models" class="title rv" style="--i:1">Training, validation and testing</h2>
+          <p class="lead dark rv" style="--i:2">Three expanding-window folds choose hyperparameters and calibration using only 2025 data. Validation Brier score, with log loss as a tiebreaker, selected the model.</p>
+          <div class="folds-wrap">
+            <div class="folds rv" style="--i:3" role="img" aria-label="Fold calendar: CV 1 fits January and February, calibrates March, evaluates April and May. CV 2 fits January to April, calibrates May, evaluates June and July. CV 3 fits January to June, calibrates July, evaluates August and September. The final 2025 fit uses January to August, calibrates September, and evaluates October to December.">
+              <p class="fold-legend"><span class="sw sw-f"></span>Fit <span class="sw sw-c"></span>Calibrate <span class="sw sw-e"></span>Evaluate</p>
+              <div class="fold-row fold-head"><b></b>{months.map((m) => <span>{m}</span>)}</div>
+              {folds.map((f) => (
+                <div class="fold-row"><b>{f.name}</b>{f.cells.split("").map((c) => <i class={"cell cell-" + (c === "." ? "n" : c)}></i>)}</div>
+              ))}
+              <p class="fold-counts"><b>Final fit: 95,076</b><b>Calibration: 11,787</b><b>Validation: 36,299</b></p>
+            </div>
+            <div class="final-test rv" style="--i:4">
+              <p class="rust-h">Final 2026 test</p>
+              <p>Jan to Aug 2026</p>
+              <p class="huge">98,682</p>
+              <p class="small">eligible flights. No model selection, retraining or calibration uses these outcomes.</p>
+            </div>
+          </div>
+
+          <h3 class="title title-sm rv" style="--i:1">Why we chose Random Forest</h3>
+          <p class="fig-sub rv" style="--i:2">Berkeley test: Jan to Aug 2026, n = 98,682, 30-min airport time, 3-min route buffer</p>
+          <div class="table-wrap rv" style="--i:3">
+            <table class="deck-table">
+              <thead>
+                <tr><th>Model</th><th>2025 val. Brier</th><th>2026 test Brier</th><th>Test log loss</th><th>Test ROC-AUC</th><th>Accuracy (t = 0.50)</th><th>FPR (t = 0.50)</th></tr>
+              </thead>
+              <tbody>
+                {table.map((r) => (
+                  <tr class={r.hi ? "hi" : ""}><td>{r.m}</td><td>{r.v}</td><td>{r.t}</td><td>{r.ll}</td><td>{r.auc}</td><td>{r.acc}</td><td>{r.fpr}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div class="stat-band rv" style="--i:4">
+            <strong>6.25%</strong>
+            <p>lower test Brier than the empirical baseline: .024002 for the Random Forest against .025603. A paired, date-cluster bootstrap gave a 95% interval of [-0.00209, -0.00114] for the difference. Both ranked outcomes similarly, so the gain is in the quality of the probabilities.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 · Calibration, after slide 10 -->
+      <section class="chap calibration" id="calibration" data-chapter="5" aria-labelledby="h-cal">
+        <div class="wrap">
+          <p class="eyebrow rv"><span>{num(6)} / {total}</span><i>/</i><span>Probability reliability</span></p>
+          <h2 id="h-cal" class="title rv" style="--i:1">Accuracy, risk and confidence</h2>
+          <p class="lead dark rv" style="--i:2">For Berkeley flights with an allowable delay of -30 to 120 minutes, predictions in the 85 to 90% band came true less often than predicted. This matters when travelers use a specific probability cutoff to decide what to book.</p>
+          <div class="cal-grid">
+            <div class="rv" style="--i:3">
+              <div class="duo">
+                <div><p class="huge">87.61%</p><p class="small">Mean predicted catch, 85 to 90% band</p></div>
+                <div><p class="huge">79.20%</p><p class="small">Observed catch rate, same band</p></div>
+              </div>
+              <div class="fig">
+                <p class="fig-h"><span>Fig. 05</span><i>/</i><span>Predicted vs observed</span></p>
+                <p class="fig-sub">Axis starts at 70%</p>
+                {bands.map((b) => (
+                  <div class="cal">
+                    <p class="cal-h"><b>{b.band}</b><span>{b.n}</span></p>
+                    <ul class="hb">
+                      <li><b>Predicted</b><span class="hb-track"><span class="hb-fill c-steel" style={"--w:" + calW(b.pred) + "%"}></span></span><span class="hb-val">{b.pred.toFixed(2)}%</span></li>
+                      <li><b>Observed</b><span class="hb-track"><span class="hb-fill c-rust" style={"--w:" + calW(b.obs) + "%"}></span></span><span class="hb-val">{b.obs.toFixed(2)}%</span></li>
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div class="rv" style="--i:4">
+              <p class="mini-h">Threshold sensitivity on the frozen test</p>
+              <div class="table-wrap">
+                <table class="deck-table compact">
+                  <thead><tr><th>Catch cutoff</th><th>Accuracy</th><th>FPR</th></tr></thead>
+                  <tbody>{thresholds.map((t) => (<tr><td>{t.c}</td><td>{t.acc}</td><td>{t.fpr}</td></tr>))}</tbody>
+                </table>
+              </div>
+              <p class="small">Catch is the positive class. Use the full probabilities and costs for booking decisions.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07 · Rules, after slides 11 and 12 -->
+      <section class="chap rules band-mustard" id="rules" data-chapter="6" aria-labelledby="h-rules">
+        <div class="wrap">
+          <p class="eyebrow rv"><span>{num(7)} / {total}</span><i>/</i><span>Decision analysis</span></p>
+          <h2 id="h-rules" class="title rv" style="--i:1">Backtesting flight recommendations</h2>
+          <div class="rules-grid">
+            <div class="rules-copy rv" style="--i:2">
+              <p class="big-claim">6.14% to 1.06% missed connections</p>
+              <p>The 90% rule cost $3.21 more per trip than booking the cheapest flight.</p>
+              <p>At a 99% cutoff, the miss rate fell to 0.12% and the average fare rose to $202.16.</p>
+            </div>
+            <div class="fig fig-flat rv" style="--i:3">
+              <p class="fig-h"><span>Fig. 06</span><i>/</i><span>Booking rule comparison</span></p>
+              <div class="bars-head"><span></span><span>Missed scheduled connections</span><span>Avg. simulated fare</span></div>
+              <ul class="rule-bars">
+                {rules.map((r) => (
+                  <li class={r.hi ? "hi" : ""}>
+                    <b>{r.name}</b>
+                    <span class="rb-track"><span class={"rb-fill c-" + r.c} style={"--w:" + (r.miss / 6) * 100 + "%"}></span><em>{r.miss.toFixed(2)}%</em></span>
+                    <span class="rb-fare">{r.fare}</span>
+                  </li>
+                ))}
+              </ul>
+              <div class="rb-axis" aria-hidden="true"><span></span><span class="ticks"><i>0%</i><i>2%</i><i>4%</i><i>6%</i></span><span></span></div>
+              <p class="fig-note">13,947 Downtown Berkeley trips with at least two options, Jan to Aug 2026. Simulated airfare and scheduled transit. The 90% rule includes a fallback.</p>
+            </div>
+          </div>
+          <div class="rules-lower">
+            <div class="table-wrap rv" style="--i:4">
+              <table class="deck-table">
+                <thead><tr><th>Cutoff</th><th>Miss rate</th><th>Fallback trips</th><th>Mean fare</th></tr></thead>
+                <tbody>{cutoffs.map((c) => (<tr class={c.hi ? "hi" : ""}><td>{c.cut}</td><td>{c.miss}</td><td>{c.fb}</td><td>{c.fare}</td></tr>))}</tbody>
+              </table>
+            </div>
+            <p class="small rv" style="--i:5">Higher cutoffs cut misses and raised the average simulated fare. Allowing 50 minutes at the airport instead of 30 raised the 90% rule's miss rate from 1.06% to 1.61%. Ticket prices were simulated, reproducible draws from $150 to $350.</p>
+          </div>
+        </div>
+        <div class="rust-strip rv">
+          <div class="wrap">
+            <p class="eyebrow on-rust"><span>Booking recommendation</span></p>
+            <p class="strip-line"><strong>709</strong> fewer estimated misses than the cheapest ticket, for $3.21 more per comparison on average. The earliest-flight rule missed fewer connections still, and cost $59.33 more than the 90% rule.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 08 · Dashboard, after slide 13 -->
+      <section class="chap dashboard band-slate" id="dashboard" data-chapter="7" aria-labelledby="h-dash">
+        <div class="wrap">
+          <p class="eyebrow on-dark rv"><span>{num(8)} / {total}</span><i>/</i><span>Dashboard demo</span></p>
+          <h2 id="h-dash" class="title title-mustard rv" style="--i:1">Compare flights for the whole journey</h2>
+          <div class="dash-grid">
+            <figure class="dash-shot rv" style="--i:2">
+              <img src={deck + "dashboard-demo.webp"} width="1800" height="1109" loading="lazy" decoding="async" alt={project.gallery[0].alt} />
+              <figcaption>LAX / SFO / Downtown Berkeley / Dec 1, 2025 service night / illustrative fares</figcaption>
+            </figure>
+            <div class="dash-side rv" style="--i:3">
+              <p class="mini-h on-dark">90% model threshold</p>
+              <p class="dash-flight">UA 1299</p>
+              <div class="duo">
+                <div><p class="dash-num">$220</p><p class="small">ticket price</p></div>
+                <div><p class="dash-num">92.6%</p><p class="small">catch estimate</p></div>
+              </div>
+              <p class="dash-copy">Lowest fare meeting the selected threshold.</p>
+              <p class="small">30-minute airport allowance, 3-minute transfer buffer</p>
+            </div>
+          </div>
+          <div class="cols-3">
+            <div class="ruled ruled-dark rv" style="--i:4"><span class="k">The Berkeley example</span><p>From LAX on the December 1, 2025 service night, the last eligible train leaves SFO at midnight and transfers at MacArthur. With a 90% cutoff, a 30-minute airport allowance, and a 3-minute transfer buffer, it picks UA 1299.</p></div>
+            <div class="ruled ruled-dark rv" style="--i:5"><span class="k">Expected total cost</span><p>Editable transit and rideshare costs add p × transit fare + (1 − p) × rideshare cost to the ticket price, for a catch estimate p. Ticket prices in the demo are illustrative.</p></div>
+            <div class="ruled ruled-dark rv" style="--i:6"><span class="k">Checked against the notebook</span><p>Its flight selection matched the Berkeley notebook on all 13,947 comparisons when given the same predictions and fares.</p></div>
+          </div>
+          <a class="btn btn-mustard rv" style="--i:7" href="https://lastconnection.isaacoliva.io" target="_blank" rel="noopener noreferrer">Open the live dashboard <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+
+      <!-- 09 · Takeaways, after slide 15 -->
+      <section class="chap ending" id="takeaways" data-chapter="8" aria-labelledby="h-take">
+        <img class="ending-img" src={deck + "airport-hall.webp"} width="736" height="412" loading="lazy" decoding="async" alt="" />
+        <div class="ending-shade" aria-hidden="true"></div>
+        <div class="wrap ending-in">
+          <p class="eyebrow on-dark rv"><span>{num(9)} / {total}</span><i>/</i><span>Takeaway</span></p>
+          <h2 id="h-take" class="title title-mustard title-xl rv" style="--i:1">The last leg home</h2>
+          <p class="lead rv" style="--i:2">Choose the cheapest flight that meets your connection-risk preference.</p>
+          <ol class="takeaways">
+            {takeaways.map((t, i) => (
+              <li class="rv" style={"--i:" + (i + 3)}>
+                <span class="t-num">{num(i + 1)}</span>
+                <h3>{t.t}</h3>
+                <p>{t.d}</p>
+              </li>
+            ))}
+          </ol>
+          <p class="stack-row rv" style="--i:7">{project.stack.map((s) => <span>{s}</span>)}</p>
+          <div class="cover-links rv" style="--i:8">
+            {project.links.filter((l) => l.visible).map((l, i) => (
+              <a class={i === 0 ? "btn btn-mustard" : "btn btn-line"} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+            ))}
+          </div>
+          {project.note && <p class="small fine rv" style="--i:9">{project.note}</p>}
+          <p class="team-line rv" style="--i:9"><span>Group project · Team 15</span> {project.team.map((t) => t.name).join(" · ")}</p>
+          <p class="small fine rv" style="--i:9">Historical schedules. Illustrative fares. Model estimates do not guarantee a connection.</p>
+        </div>
+      </section>
+    </div>
+
+    <nav class="lc-end-nav" aria-label="More projects">
+      <a href="/#projects">← All projects</a>
+      {next && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}
+    </nav>
+  </article>
+</Base>
+
+<script>
+  const root = document.documentElement;
+  const chaps = Array.from(document.querySelectorAll(".lc-story .chap"));
+  const label = document.querySelector("[data-progress-label]");
+  const numEl = document.querySelector("[data-progress-num]");
+  const bar = document.querySelector("[data-progress-bar]");
+  const dots = Array.from(document.querySelectorAll("[data-dot]"));
+  const labels = dots.map((d) => d.textContent?.split(": ").slice(1).join(": ") ?? "");
+  if ("IntersectionObserver" in window) {
+    root.classList.add("lc-js");
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add("is-in");
+          reveal.unobserve(e.target);
+        }
+      },
+      { threshold: 0.05, rootMargin: "0px 0px -8% 0px" },
+    );
+    document.querySelectorAll(".lc-story .rv, .lc-story .chap").forEach((el) => reveal.observe(el));
+    const setActive = (i: number) => {
+      if (label) label.textContent = labels[i] || "";
+      if (numEl) numEl.textContent = String(i + 1).padStart(2, "0");
+      if (bar instanceof HTMLElement) bar.style.transform = "scaleX(" + (i + 1) / chaps.length + ")";
+      dots.forEach((d, j) => (j === i ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
+    };
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.chapter));
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    chaps.forEach((c) => spy.observe(c));
+    setActive(0);
+  }
+</script>
+
+<style>
+  @font-face { font-family: "LC Poppins"; src: url("/fonts/last-connection/Poppins-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "LC Poppins"; src: url("/fonts/last-connection/Poppins-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "LC Poppins"; src: url("/fonts/last-connection/Poppins-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "LC Nunito"; src: url("/fonts/last-connection/Nunito-Variable.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+
+  .lc-story {
+    /* Team 15 deck palette */
+    --pale: #e7eff2;
+    --slate: #465457;
+    --sand: #ebd7b9;
+    --dusty: #89acbb;
+    --steel-lt: #8fafbe;
+    --zebra-a: #f4f7f8;
+    --zebra-b: #d5e1e7;
+    --rust: #924523;
+    --mustard: #d5a46b;
+    --steel: #688fa6;
+    --brown: #4c3828;
+    --brown-deep: #6d3019;
+    --brown-lt: #ad7e53;
+    --ink: #111d21;
+    --ink-2: #10110f;
+    --white: #ffffff;
+    --display: "LC Poppins", "Poppins", system-ui, sans-serif;
+    --body: "LC Nunito", "Nunito", system-ui, sans-serif;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    font-family: var(--body);
+    color: var(--ink);
+    padding: 0 clamp(8px, 2vw, 28px);
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lc-back { display: inline-block; margin: 6px 0 14px; color: var(--slate); font-size: 0.88rem; text-decoration: none; }
+  .lc-back:hover { color: var(--rust); }
+
+  /* progress pill */
+  .lc-progress {
+    position: sticky; top: 12px; z-index: 30;
+    display: flex; align-items: center; gap: 14px;
+    width: fit-content; max-width: 100%; margin: 0 auto 18px;
+    padding: 8px 12px 8px 16px; overflow: hidden;
+    background: rgba(231, 239, 242, 0.92);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid rgba(70, 84, 87, 0.18); border-radius: 999px;
+    font-size: 0.8rem; color: var(--slate);
+  }
+  .lc-progress-home { font-family: var(--display); font-weight: 600; color: var(--ink); text-decoration: none; }
+  .lc-progress-label { min-width: 8.5rem; white-space: nowrap; }
+  .lc-progress-count { font-variant-numeric: tabular-nums; color: var(--steel); }
+  .lc-progress-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(70, 84, 87, 0.12); }
+  .lc-progress-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--rust), var(--mustard)); transform: scaleX(0.1); transform-origin: left; transition: transform 0.5s var(--ease); }
+  .lc-progress-dots { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .lc-progress-dots a { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--zebra-b); transition: background 0.3s, transform 0.3s; }
+  .lc-progress-dots a[aria-current] { background: var(--rust); transform: scale(1.25); }
+
+  /* the deck strip: flat solid blocks stacked in one continuous scroll */
+  .deck { border-radius: 22px; overflow: hidden; background: var(--pale); }
+  .chap { position: relative; scroll-margin-top: 70px; }
+  .wrap { position: relative; max-width: 1120px; margin: 0 auto; padding: clamp(56px, 8vw, 104px) clamp(20px, 5vw, 64px); }
+  .band-pale { background: var(--pale); }
+  .band-dusty { background: var(--dusty); }
+  .band-sand { background: var(--sand); }
+  .band-mustard { background: var(--mustard); }
+  .band-slate { background: var(--slate); color: var(--white); }
+
+  .eyebrow {
+    display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
+    margin: 0 0 22px; padding-bottom: 14px;
+    border-bottom: 1px solid rgba(146, 69, 35, 0.4);
+    font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink);
+  }
+  .eyebrow i { font-style: normal; opacity: 0.55; }
+  .eyebrow.on-dark { color: var(--mustard); border-bottom-color: rgba(213, 164, 107, 0.45); }
+  .eyebrow.on-rust { color: var(--sand); border-bottom-color: rgba(235, 215, 185, 0.4); }
+  .band-dusty .eyebrow, .band-mustard .eyebrow { border-bottom-color: rgba(17, 29, 33, 0.35); }
+  .title { margin: 0; max-width: 22ch; font-family: var(--display); font-weight: 400; font-size: clamp(2.1rem, 4.8vw, 3.7rem); letter-spacing: -0.02em; line-height: 1.08; color: var(--ink-2); }
+  .title-sm { margin-top: clamp(56px, 7vw, 88px); font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
+  .title-light { color: var(--white); }
+  .title-mustard { color: var(--mustard); font-weight: 500; }
+  .title-xl { font-weight: 600; font-size: clamp(2.6rem, 7vw, 5.2rem); letter-spacing: -0.01em; }
+  .h3 { margin: 0 0 6px; font-family: var(--display); font-weight: 400; font-size: clamp(1.25rem, 2.2vw, 1.6rem); }
+  .lead { margin: 18px 0 0; max-width: 42rem; font-size: 1.12rem; line-height: 1.55; color: rgba(255, 255, 255, 0.92); }
+  .lead.dark { color: var(--ink); }
+  .small { font-size: 0.9rem; line-height: 1.5; color: inherit; opacity: 0.86; }
+  .mini-h { margin: 0 0 12px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); }
+  .mini-h.on-dark { color: var(--mustard); }
+  .huge { margin: 4px 0 6px; font-family: var(--body); font-weight: 800; font-size: clamp(2.6rem, 5.4vw, 3.8rem); letter-spacing: -0.02em; line-height: 1; color: var(--rust); font-variant-numeric: tabular-nums; }
+  .rust-h { margin: 0; font-family: var(--display); font-size: 1.35rem; color: var(--rust); }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; font-family: var(--display); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; border-radius: 2px; transition: transform 0.25s var(--ease), background 0.25s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-mustard { background: var(--mustard); color: var(--ink-2); }
+  .btn-mustard:hover { background: #e0b47f; }
+  .btn-line { border: 1px solid rgba(255, 255, 255, 0.55); color: var(--white); }
+  .btn-line:hover { background: rgba(255, 255, 255, 0.1); }
+  .btn:focus-visible, .lc-story a:focus-visible { outline: 2px solid var(--mustard); outline-offset: 3px; }
+
+  /* cover */
+  .cover { min-height: min(88vh, 860px); display: flex; align-items: flex-end; overflow: hidden; background: var(--ink); color: var(--white); }
+  .cover-img, .ending-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cover-img { object-position: center 40%; }
+  .cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17, 29, 33, 0.55) 0%, rgba(17, 29, 33, 0.25) 35%, rgba(17, 29, 33, 0.82) 78%, rgba(16, 17, 15, 0.95) 100%); }
+  .cover-in { width: 100%; padding-top: 48px; }
+  .cover-title { margin: 0; font-family: var(--display); font-weight: 600; text-transform: uppercase; font-size: clamp(2.6rem, 8vw, 7rem); letter-spacing: 0.01em; overflow-wrap: anywhere; line-height: 0.92; color: var(--mustard); text-shadow: 0 2px 30px rgba(16, 17, 15, 0.35); }
+  .cover-sub { margin: 22px 0 0; max-width: 30ch; font-family: var(--body); font-weight: 300; font-size: clamp(1.3rem, 2.6vw, 2rem); line-height: 1.25; }
+  .cover-blurb { margin: 18px 0 0; max-width: 40rem; color: rgba(255, 255, 255, 0.82); font-size: 1rem; line-height: 1.6; }
+  .cover-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .cover-team { margin: 40px 0 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.25); color: rgba(255, 255, 255, 0.78); font-size: 0.82rem; white-space: pre-wrap; }
+
+  /* problem: rust block + photo, like the data collection slide */
+  .split-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--rust); color: var(--white); }
+  .split-text { padding: clamp(48px, 7vw, 96px) clamp(20px, 5vw, 64px); }
+  .split-img { margin: 0; min-height: 360px; }
+  .split-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* figures */
+  .fig { background: var(--white); border: 1px solid var(--zebra-b); padding: clamp(18px, 3vw, 28px); }
+  .fig-flat { background: transparent; border: 0; border-top: 1px solid rgba(76, 56, 40, 0.5); border-bottom: 1px solid rgba(76, 56, 40, 0.5); padding: 16px 0; }
+  .fig-h { display: flex; gap: 10px; margin: 0; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); }
+  .fig-h i { font-style: normal; opacity: 0.55; }
+  .fig-sub { margin: 6px 0 16px; font-size: 0.92rem; color: var(--slate); }
+  .fig-note { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 0.8rem; color: var(--slate); }
+  .fig-img img { display: block; width: 100%; height: auto; margin-top: 14px; border-top: 1px solid rgba(146, 69, 35, 0.4); border-bottom: 1px solid rgba(146, 69, 35, 0.4); padding: 10px 0; }
+
+  .flight-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .flight-rows li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 12rem; gap: 18px; align-items: center; padding: 12px 14px; background: var(--zebra-a); }
+  .flight-rows li:nth-child(even) { background: var(--zebra-b); }
+  .flight-rows li.pick { background: var(--sand); }
+  .f-id b { display: block; font-family: var(--display); font-weight: 600; }
+  .f-id span, .f-val span { display: block; font-size: 0.82rem; color: var(--slate); }
+  .f-meter { position: relative; height: 12px; background: rgba(70, 84, 87, 0.14); }
+  .f-fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: var(--steel); }
+  .pick .f-fill { background: var(--rust); }
+  .f-line { position: absolute; left: 90%; top: -6px; bottom: -6px; width: 2px; background: var(--ink); }
+  .legend-line { display: inline-block; width: 2px; height: 16px; background: var(--ink); }
+  .f-val { text-align: right; }
+  .f-val strong { font-family: var(--display); font-weight: 600; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .pick .f-val strong { color: var(--rust); }
+
+  .cols-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 3vw, 36px); margin-top: 36px; }
+  .two-src { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 3vw, 36px); margin-top: 40px; }
+  .ruled { padding-top: 14px; border-top: 2px solid var(--rust); }
+  .ruled .k { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rust); }
+  .ruled p { margin: 8px 0 0; line-height: 1.55; }
+  .ruled-dark { border-top-color: var(--mustard); }
+  .ruled-dark .k { color: var(--mustard); }
+  .ruled-dark p { color: rgba(255, 255, 255, 0.86); }
+
+  /* data */
+  .data-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: center; margin-top: 36px; }
+  .data-side p { margin: 0 0 16px; font-size: 1.1rem; line-height: 1.5; }
+  .callout { font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 2.6vw, 2.1rem) !important; line-height: 1.2 !important; color: var(--rust); }
+  .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; list-style: none; margin: 40px 0 0; padding: 0; border-top: 1px solid rgba(70, 84, 87, 0.3); }
+  .stat-row li { padding: 18px 16px 0 0; }
+  .stat-row li + li { padding-left: 16px; border-left: 1px solid rgba(70, 84, 87, 0.2); }
+  .stat-row strong { display: block; font-family: var(--display); font-weight: 500; font-size: clamp(1.6rem, 3vw, 2.4rem); color: var(--slate); font-variant-numeric: tabular-nums; }
+  .stat-row li:first-child strong { color: var(--rust); }
+  .stat-row span { display: block; margin-top: 4px; font-size: 0.86rem; color: var(--slate); }
+
+  /* method */
+  .route-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(20px, 4vw, 48px); align-items: start; margin-top: 36px; }
+  .photo { margin: 0; }
+  .photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center 20%; box-shadow: 0 18px 40px rgba(17, 29, 33, 0.25); }
+  .route-copy { display: grid; gap: 26px; }
+  .route-copy p { margin: 0; line-height: 1.55; }
+  .route-grid { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+  .route-grid > li { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 14px; background: rgba(231, 239, 242, 0.6); }
+  .route-grid b { font-weight: 700; font-size: 0.95rem; }
+  .stops { display: flex; list-style: none; margin: 0; padding: 0; align-items: center; }
+  .stops li { position: relative; padding: 3px 10px; font-size: 0.8rem; background: var(--slate); color: var(--white); }
+  .stops li:first-child { background: var(--rust); }
+  .stops li + li { margin-left: 22px; }
+  .stops li + li::before { content: ""; position: absolute; right: 100%; top: 50%; width: 22px; height: 2px; background: var(--slate); }
+  .stack-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .stack-row span { padding: 4px 11px; border: 1px solid rgba(17, 29, 33, 0.35); font-size: 0.8rem; }
+
+  .example { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); margin-top: 36px; align-items: start; }
+  .itin { margin: 0; }
+  .itin div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(146, 69, 35, 0.45); }
+  .itin div:last-child { border-bottom: 1px solid rgba(146, 69, 35, 0.45); }
+  .itin dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .eq { margin-top: 32px; padding: 18px 22px; background: rgba(255, 255, 255, 0.55); border-left: 4px solid var(--brown-lt); }
+  .eq p { margin: 4px 0; font-size: 0.98rem; }
+  .eq span { font-weight: 700; color: var(--brown-deep); }
+  .features { margin-top: 32px; }
+  .features ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; }
+  .features li { padding: 5px 11px; background: var(--brown); color: var(--sand); font-size: 0.84rem; font-weight: 600; }
+
+  /* models */
+  .folds-wrap { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); margin-top: 36px; align-items: start; }
+  .fold-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; font-size: 0.9rem; }
+  .sw { display: inline-block; width: 16px; height: 16px; margin-left: 10px; }
+  .sw:first-child { margin-left: 0; }
+  .sw-f, .cell-f { background: var(--zebra-b); }
+  .sw-c, .cell-c { background: var(--sand); }
+  .sw-e, .cell-e { background: var(--steel-lt); }
+  .cell-n { background: rgba(255, 255, 255, 0.55); }
+  .fold-row { display: grid; grid-template-columns: 6.5rem repeat(12, minmax(0, 1fr)); gap: 3px; margin-bottom: 3px; align-items: center; }
+  .fold-row b { font-size: 0.86rem; }
+  .fold-head span { text-align: center; font-size: 0.74rem; color: var(--slate); }
+  .cell { display: block; height: 30px; }
+  :global(html.lc-js) .lc-story .cell { transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--ease); }
+  :global(html.lc-js) .lc-story .folds.is-in .cell { transform: none; }
+  .fold-counts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 0 0; font-size: 0.9rem; }
+  .final-test p { margin: 0 0 6px; }
+
+  .table-wrap { overflow-x: auto; margin-top: 18px; border: 1px solid var(--zebra-b); background: var(--white); }
+  .deck-table { width: 100%; border-collapse: collapse; font-size: 0.94rem; font-variant-numeric: tabular-nums; }
+  .deck-table th { padding: 12px 14px; background: var(--rust); color: var(--white); font-weight: 700; font-size: 0.84rem; text-align: right; line-height: 1.25; }
+  .deck-table td { padding: 11px 14px; text-align: right; white-space: nowrap; }
+  .deck-table th:first-child, .deck-table td:first-child { text-align: left; }
+  .deck-table tbody tr:nth-child(odd) td { background: var(--zebra-a); }
+  .deck-table tbody tr:nth-child(even) td { background: var(--zebra-b); }
+  .deck-table tbody tr.hi td { background: var(--sand); font-weight: 800; color: var(--ink-2); }
+  .deck-table.compact { font-size: 0.92rem; }
+  .stat-band { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 26px; align-items: center; margin-top: 18px; padding: 20px 0 0; border-top: 2px solid var(--rust); }
+  .stat-band strong { font-family: var(--body); font-weight: 800; font-size: clamp(2.6rem, 6vw, 4.2rem); line-height: 1; color: var(--rust); }
+  .stat-band p { margin: 0; line-height: 1.55; }
+
+  /* calibration */
+  .calibration { background: var(--zebra-a); }
+  .cal-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); margin-top: 36px; align-items: start; }
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .duo p { margin: 0; }
+  .cal + .cal { margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--zebra-b); }
+  .cal-h { display: flex; justify-content: space-between; margin: 0 0 10px; }
+  .cal-h span { color: var(--slate); font-size: 0.85rem; }
+  .hb { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .hb li { display: grid; grid-template-columns: 6rem minmax(0, 1fr) 4.5rem; gap: 12px; align-items: center; font-size: 0.9rem; }
+  .hb b { font-weight: 600; }
+  .hb-track { display: block; height: 16px; background: rgba(70, 84, 87, 0.1); }
+  .hb-fill { display: block; height: 100%; width: var(--w); }
+  .hb-val { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .c-steel { background: var(--steel); }
+  .c-rust { background: var(--rust); }
+  .c-brown { background: var(--brown); }
+
+  /* rules */
+  .rules-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr); gap: clamp(24px, 5vw, 64px); margin-top: 36px; align-items: center; }
+  .big-claim { margin: 0 0 22px; font-family: var(--display); font-weight: 400; font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.15; color: var(--ink-2); }
+  .rules-copy p:not(.big-claim) { margin: 0 0 14px; font-size: 1.05rem; line-height: 1.5; }
+  .bars-head, .rule-bars li, .rb-axis { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 7rem; gap: 14px; align-items: center; }
+  .bars-head { margin: 14px 0 6px; font-size: 0.85rem; color: var(--ink); }
+  .rule-bars { list-style: none; margin: 0; padding: 0; }
+  .rule-bars li { padding: 12px 0; }
+  .rule-bars b { font-weight: 500; font-size: 1.02rem; }
+  .rule-bars li.hi b, .rule-bars li.hi .rb-fare { color: var(--rust); font-weight: 800; }
+  .rb-track { position: relative; display: flex; align-items: center; gap: 8px; height: 18px; border-left: 1px solid var(--brown); background: repeating-linear-gradient(90deg, transparent 0 calc(33.333% - 1px), rgba(76, 56, 40, 0.3) calc(33.333% - 1px) 33.333%); }
+  .rb-fill { display: block; height: 14px; width: var(--w); min-width: 2px; max-width: 82%; }
+  .rb-track em { font-style: normal; font-size: 0.88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rb-fare { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .ticks { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--brown); }
+  .ticks i { font-style: normal; }
+  .rules-lower { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); margin-top: 36px; align-items: center; }
+  .rust-strip { background: var(--rust); color: var(--white); }
+  .rust-strip .wrap { padding-top: 34px; padding-bottom: 38px; }
+  .rust-strip .eyebrow { margin-bottom: 14px; }
+  .strip-line { margin: 0; max-width: 54rem; font-family: var(--display); font-size: clamp(1.1rem, 2vw, 1.45rem); line-height: 1.4; }
+  .strip-line strong { color: var(--mustard); font-size: 1.5em; font-weight: 600; margin-right: 6px; }
+
+  /* dashboard on slate */
+  .dash-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); margin-top: 36px; align-items: center; }
+  .dash-shot { margin: 0; }
+  .dash-shot img { display: block; width: 100%; height: auto; background: var(--white); box-shadow: 0 24px 50px rgba(16, 17, 15, 0.4); }
+  .dash-shot figcaption { margin-top: 12px; font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mustard); }
+  .dash-flight { margin: 0 0 16px; font-family: var(--display); font-weight: 600; font-size: clamp(2rem, 3.6vw, 2.8rem); color: var(--mustard); }
+  .dash-num { margin: 0; font-family: var(--display); font-weight: 600; font-size: clamp(1.6rem, 2.6vw, 2.1rem); color: var(--white); }
+  .dash-copy { margin: 0 0 16px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.3); font-size: 1.15rem; }
+  .dashboard .btn { margin-top: 36px; }
+  .dashboard .cols-3 { margin-top: 48px; }
+
+  /* ending, after the last slide */
+  .ending { overflow: hidden; background: var(--slate); color: var(--white); }
+  .ending-img { object-position: center; }
+  .ending-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(70, 84, 87, 0.78), rgba(70, 84, 87, 0.92) 40%, rgba(17, 29, 33, 0.96)); }
+  .takeaways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(20px, 4vw, 48px); list-style: none; margin: 40px 0 36px; padding: 0; }
+  .takeaways li { padding: 18px 0; border-top: 1px solid rgba(213, 164, 107, 0.45); }
+  .t-num { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.12em; color: var(--mustard); }
+  .takeaways h3 { margin: 6px 0 0; font-family: var(--display); font-weight: 500; font-size: clamp(1.15rem, 2vw, 1.4rem); }
+  .takeaways p { margin: 6px 0 0; color: rgba(255, 255, 255, 0.82); line-height: 1.55; }
+  .ending .stack-row span { border-color: rgba(255, 255, 255, 0.35); color: rgba(255, 255, 255, 0.86); }
+  .ending .cover-links { margin-top: 20px; }
+  .fine { margin: 22px 0 0; max-width: 46rem; color: rgba(255, 255, 255, 0.75); }
+  .team-line { margin: 22px 0 0; font-size: 0.92rem; color: rgba(255, 255, 255, 0.86); }
+  .team-line span { margin-right: 10px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mustard); }
+  .lc-end-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin: 22px 0 8px; }
+  .lc-end-nav a { padding: 10px 16px; border: 1px solid rgba(70, 84, 87, 0.3); color: var(--slate); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+  .lc-end-nav a:hover { border-color: var(--rust); color: var(--rust); }
+
+  /* motion: staggered reveals, bars growing, slow cover drift */
+  :global(html.lc-js) .lc-story .rv { opacity: 0; transform: translateY(24px); transition: opacity 0.8s var(--ease) calc(var(--i, 0) * 80ms), transform 0.8s var(--ease) calc(var(--i, 0) * 80ms); }
+  :global(html.lc-js) .lc-story .rv.is-in { opacity: 1; transform: none; }
+  :global(html.lc-js) .lc-story .hb-fill, :global(html.lc-js) .lc-story .f-fill, :global(html.lc-js) .lc-story .rb-fill { width: 0; transition: width 1s var(--ease) 0.35s; }
+  :global(html.lc-js) .lc-story .is-in .hb-fill, :global(html.lc-js) .lc-story .is-in .f-fill, :global(html.lc-js) .lc-story .is-in .rb-fill { width: var(--w); }
+  @media (prefers-reduced-motion: no-preference) {
+    .cover-img { animation: drift 18s ease-out both; }
+    @keyframes drift { from { transform: scale(1.12); } to { transform: scale(1.02); } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.lc-js) .lc-story .rv { opacity: 1; transform: none; transition: none; }
+    :global(html.lc-js) .lc-story .hb-fill, :global(html.lc-js) .lc-story .f-fill, :global(html.lc-js) .lc-story .rb-fill { width: var(--w); transition: none; }
+    :global(html.lc-js) .lc-story .cell { transform: none; transition: none; }
+    .lc-progress-bar span, .lc-progress-dots a, .btn { transition: none; }
+  }
+
+  @media (max-width: 960px) {
+    .data-grid, .route-split, .example, .folds-wrap, .cal-grid, .rules-grid, .rules-lower, .dash-grid { grid-template-columns: minmax(0, 1fr); }
+    .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat-row li:nth-child(3) { padding-left: 0; border-left: 0; }
+  }
+  @media (max-width: 720px) {
+    .duo .huge { font-size: clamp(1.9rem, 9vw, 3rem); }
+    .deck { border-radius: 16px; }
+    .lc-progress-dots, .lc-progress-home { display: none; }
+    .split-photo, .cols-3, .two-src, .takeaways { grid-template-columns: minmax(0, 1fr); }
+    .split-img { min-height: 240px; }
+    .cover { min-height: 640px; }
+    .flight-rows li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
+    .f-meter { grid-column: 1 / -1; grid-row: 2; }
+    .route-grid > li { grid-template-columns: minmax(0, 1fr); }
+    .hb li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+    .hb .hb-track { grid-column: 1 / -1; grid-row: 2; }
+    .hb .hb-val { grid-column: 2; grid-row: 1; }
+    .fold-row { grid-template-columns: 4.2rem repeat(12, minmax(0, 1fr)); gap: 2px; }
+    .fold-head span { font-size: 0.56rem; }
+    .fold-row b { font-size: 0.72rem; }
+    .cell { height: 22px; }
+    .bars-head, .rule-bars li, .rb-axis { grid-template-columns: 4.6rem minmax(0, 1fr) 4.6rem; gap: 8px; }
+    .rb-fare { font-size: 0.95rem; }
+    .bars-head { font-size: 0.74rem; }
+    .stat-band { grid-template-columns: minmax(0, 1fr); }
+    .deck-table { font-size: 0.84rem; }
+  }
+</style>

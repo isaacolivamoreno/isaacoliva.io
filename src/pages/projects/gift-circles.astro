@@ -1,399 +1,756 @@
 ---
-import StoryShell from "../../components/story/StoryShell.astro";
-import StoryEnd from "../../components/story/StoryEnd.astro";
-import Slide from "../../components/story/GiftCirclesSlide.astro";
-import { getProject } from "../../data/projects";
+import Base from "../../layouts/Base.astro";
+import { absoluteUrl, site } from "../../data/site";
+import { getProject, projects } from "../../data/projects";
 
 const project = getProject("gift-circles")!;
+const path = "/projects/gift-circles/";
+const next = projects[projects.findIndex((p) => p.slug === project.slug) + 1];
+const deck = "/media/giftcircles/deck/";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CreativeWork",
+  name: project.title,
+  headline: project.tagline,
+  description: project.lede,
+  url: absoluteUrl(path),
+  author: { "@type": "Person", name: site.name, url: site.url },
+  image: absoluteUrl(project.hero.src),
+};
 
 const chapters = [
   { id: "start", label: "Intro" },
-  { id: "brief", label: "The brief" },
-  { id: "idea", label: "The idea" },
-  { id: "picks", label: "The picks" },
-  { id: "data", label: "The trend data" },
-  { id: "calendar", label: "Dates and reminders" },
-  { id: "card", label: "The handwritten card" },
-  { id: "checks", label: "The checks" },
-  { id: "takeaways", label: "Takeaways" },
+  { id: "problem", label: "Customer problem" },
+  { id: "solution", label: "Solution overview" },
+  { id: "journey", label: "Customer journey" },
+  { id: "profile", label: "Build a profile" },
+  { id: "picks", label: "Picks to Walmart" },
+  { id: "extras", label: "Dates and cards" },
+  { id: "model", label: "Model and validation" },
+  { id: "impact", label: "Business impact" },
+  { id: "rollout", label: "Rollout" },
+  { id: "risks", label: "Risks and privacy" },
+  { id: "end", label: "Thank you" },
 ];
-const total = chapters.length;
-const pad = (v: number) => String(v).padStart(2, "0");
+const total = String(chapters.length).padStart(2, "0");
+const num = (i: number) => String(i).padStart(2, "0");
 
-const challenges = [
-  { t: "Tell Walmart about the recipient", d: "Interests, budget, delivery place and date, through a simple interface." },
-  { t: "Ranked by trending signals", d: "What is popular on social media, top rated, and popular in the region." },
-  { t: "Refine the criteria", d: "Let the selection evolve as the shopper changes their mind." },
-  { t: "Remember, and let me clear it", d: "Know last year's gift, with preferences the shopper can adjust or erase." },
-  { t: "A personal message", d: "In the shopper's style, without writing one from scratch every time." },
-  { t: "End to end", d: "From the recipient's details to the cart and an on-time delivery." },
-];
+// Line icons, drawn at 24px.
+const icons: Record<string, string> = {
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-9 5.7a2 2 0 0 1-2 0L2 7"/>',
+  cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h2l2.7 12.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 1.9-1.6L22 7H5.1"/>',
+  filter: '<path d="M22 3H2l8 9.5V19l4 2v-8.5z"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  trend: '<path d="M22 7 13.5 15.5l-5-5L2 17"/><path d="M16 7h6v6"/>',
+  list: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.7a1 1 0 0 0-.2-.6l-3.5-4.3a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/>',
+};
 
-const steps = [
-  { c: "c1", t: "Snap the vibe", d: "Paste a wishlist or a photo, then edit the interest tags." },
-  { c: "c2", t: "Smart nudge", d: "A prompt with three picks about ten days before the occasion." },
-  { c: "c3", t: "Picks with a reason", d: "Each card says why: trending, highly rated, or popular nearby." },
-  { c: "c4", t: "Group gifting", d: "Share a link, chip in, and check out once the gift is funded." },
-  { c: "c5", t: "Arrives on time", d: "Only gifts that can arrive by the date, with pickup as a backup." },
-  { c: "c6", t: "Handwritten card", d: "Digitize a handwritten note for a card in the package." },
-];
-
-const challengeChips = [
-  "Simple interface",
-  "Trends and refinement",
-  "Preference memory",
-  "Personal messages",
-  "End-to-end delivery",
-  "Registry and cart fit",
-  "Privacy flexibility",
-  "External signals",
-  "Marketplace growth",
-  "Differentiation",
+// Slide 2
+const problems = [
+  { n: "01", icon: "gift", t: "Find a gift that fits", d: "Start with the recipient's interests and remember what they already own." },
+  { n: "02", icon: "tag", t: "Stay on budget", d: "Narrow a large assortment to a few choices within the spending limit." },
+  { n: "03", icon: "cal", t: "Make it personal and on time", d: "Write a message and check whether the gift can arrive by the occasion.", gold: true },
 ];
 
-const pickSteps = [
-  { k: "1", t: "Build a profile", d: "Age, relationship, interests, occasion, budget, needed-by date, and an avoid list." },
-  { k: "2", t: "Filter hard", d: "Price within budget, a fitting age range, and nothing from the avoid list." },
-  { k: "3", t: "Match the trend", d: "Listings are matched to what people post and search for in each interest." },
-  { k: "4", t: "One pick per interest", d: "Each card carries one plain line on why it is trending." },
-  { k: "5", t: "Hand off to Sparky", d: "A prompt of at most 500 characters plus a one-tap Walmart cart link." },
+// Slide 3
+const circle = [
+  { k: "Profile", icon: "user", t: "Remember the person", d: "Save interests, preferences and gift dates." },
+  { k: "Picks", icon: "gift", t: "See why each gift fits", d: "Rank Walmart listings and show the evidence behind trend signals." },
+  { k: "Calendar", icon: "cal", t: "Remember the date", d: "See gift events and preview opt-in reminders." },
+  { k: "Gift card", icon: "mail", t: "Invite others to sign", d: "Add handwriting and collect messages with an invite link." },
+  { k: "Checkout", icon: "cart", t: "Continue in Walmart", d: "Copy the shortlist to Sparky or open the Walmart cart.", gold: true },
 ];
 
-const posts = [
-  { l: "Coffee", v: 12438 },
-  { l: "Espresso and latte", v: 10849 },
-  { l: "Crafts and DIY", v: 7986 },
-  { l: "Sourdough and bread", v: 4495 },
-  { l: "Gardening", v: 4369 },
-  { l: "Plant propagation", v: 2984 },
-];
-const maxPosts = posts[0].v;
-
-const blocked = ["TikTok", "Reddit", "Pinterest per-interest pages", "walmart.com search"];
-
-const dateRows = [
-  { k: "01", t: "Every date in one place", d: "Birthdays, holidays, custom events, and a pick-a-gift-by date, color-coded by recipient." },
-  { k: "02", t: "Month and agenda views", d: "Click a day to see that person's current picks, or add a profile or event on that date." },
-  { k: "03", t: "Export to a calendar", d: "Every event and pick-by date downloads as a .ics file." },
-  { k: "04", t: "Opt-in email reminders", d: "14, 7, and 2 days before each pick-by date, with a confirmation link and one-click unsubscribe." },
+// Slide 4
+const journey = [
+  { icon: "user", t: "Open a recipient profile" },
+  { icon: "gift", t: "Review the recommended gifts" },
+  { icon: "mail", t: "Add a personal card" },
+  { icon: "cart", t: "Continue to Walmart checkout", gold: true },
 ];
 
-const cardRows = [
-  { k: "01", t: "Photograph the ink", d: "A photo of handwriting on white paper becomes a transparent PNG. Only the ink is kept." },
-  { k: "02", t: "Tune it", d: "Ink strength, speck removal, ink color, and trimming of empty space." },
-  { k: "03", t: "Add it to a card", d: "Pick a card style, then place handwriting or typed notes and download the card as a PNG." },
-  { k: "04", t: "Friends add to it", d: "People contribute through an invite link, and the card updates live every few seconds." },
+// Slide 7
+const pipeline = [
+  { n: "01", icon: "filter", t: "Filter", d: "Apply budget, age tolerance and avoid-list checks." },
+  { n: "02", icon: "search", t: "Match", d: "Require a title, tag or category-supported match." },
+  { n: "03", icon: "trend", t: "Rank", d: "Combine match, suitability, quality and supported trends." },
+  { n: "04", icon: "list", t: "Shortlist", d: "Diversify by interest. Show fewer picks when coverage is thin.", gold: true },
 ];
 
-const ptThree = [
-  { l: "Earlier model", v: 79.3, cls: "" },
-  { l: "Social variants", v: 88.3, cls: "hi" },
-  { l: "Flat control", v: 89.2, cls: "warn" },
+// Slide 8
+const metrics = [
+  { icon: "cart", q: "Do more gift shoppers buy?", m: "Purchase conversion per eligible gifting session" },
+  { icon: "gift", q: "Do group gifts change basket size?", m: "Average order value for group vs. solo gift orders" },
+  { icon: "link", q: "Do shared links bring in new customers?", m: "First-time purchasers attributable to shared links" },
+  { icon: "bell", q: "Do reminders bring shoppers back?", m: "Return visits following an opt-in reminder" },
+  { icon: "trend", q: "Do picks drive Marketplace sales?", m: "Marketplace GMV attributable to recommended items", gold: true },
 ];
 
-const takeaways = [
-  { t: "Start from the date.", d: "A reminder before the shopper starts searching is the part the case found missing." },
-  { t: "Show the reason.", d: "Every pick carries a short line on why it is trending, so the ranking stays transparent." },
-  { t: "Coverage is not accuracy.", d: "Trend data on 96.2% of interests does not show that the picks are more accurate. A flat control scored as high." },
-  { t: "Evidence before trend.", d: "The refinement requires proof of the interest first, and returns fewer picks when the catalog has no good match." },
+// Slide 10
+const risks = [
+  { k: "Privacy", icon: "shield", t: "Give shoppers control", d: "Use opt-in email and one-click unsubscribe. Add deletion and social-data controls for a pilot." },
+  { k: "Trend noise", icon: "trend", t: "Show the evidence", d: "Link to the sources behind picks and require evidence before boosting a product." },
+  { k: "Fulfillment", icon: "truck", t: "Confirm at checkout", d: "Check live price, stock and ZIP-level arrival before showing a delivery promise.", gold: true },
 ];
+
+// Six rays of the spark, as in the deck's logo mark.
+const rays = [270, 330, 30, 90, 150, 210].map((a) => {
+  const r = (a * Math.PI) / 180;
+  return { x1: (Math.cos(r) * 9).toFixed(2), y1: (Math.sin(r) * 9).toFixed(2), x2: (Math.cos(r) * 21).toFixed(2), y2: (Math.sin(r) * 21).toFixed(2) };
+});
+const spark = (color = "#FFC220") => rays.map((l) => '<line x1="' + l.x1 + '" y1="' + l.y1 + '" x2="' + l.x2 + '" y2="' + l.y2 + '" stroke="' + color + '" stroke-width="6.5" stroke-linecap="round" />').join("");
+const sparkLines = spark();
+const sparkWhite = spark("#FFFFFF");
 ---
 
-<StoryShell
-  project={project}
-  theme="navy"
-  chapters={chapters}
-  bar="#0071dc"
-  accentText="#0071dc"
-  hero={{
-    line: "Never miss a gift, never miss the date.",
-    tag: "Walmart Case Competition",
-    blurb: "A UC Berkeley MAnalytics team project: a gift finder that ranks real Walmart listings by what is trending, with a calendar, reminders, and a handwritten card. Not affiliated with Walmart.",
-    art: "M60 30 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M110 30 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M160 30 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M210 30 H600",
-    large: true,
-  }}
->
-  <!-- 02 · The brief -->
-  <Slide id="brief" n={2} total={total} eyebrow="The brief">
-    <Fragment slot="title">Gifting takes time. <span class="muted">Walmart asked for a concierge.</span></Fragment>
-    <p class="gc-lede rv" style="--i:1">The case: customers decide what to buy, search a huge assortment, stay in budget, check delivery dates, and add a personal message. Walmart Gift Concierge would bring discovery, personalization, and delivery into one guided experience.</p>
-    <div class="gc-two">
-      <div class="gc-card rv" style="--i:2">
-        <div class="gc-card-h">Six customer challenges from the case</div>
-        <div class="gc-card-b">
-          <ol class="gc-rows">
-            {challenges.map((c, i) => (
-              <li><span class="gc-ic">{pad(i + 1)}</span><div><strong>{c.t}</strong><span class="d">{c.d}</span></div></li>
+<Base title={project.title} description={project.lede} path={path} image={project.hero.src} jsonLd={jsonLd}>
+  <article class="gc" aria-labelledby="story-title">
+    <a class="gc-back" href="/#projects">← All projects</a>
+
+    <nav class="gc-progress" aria-label="Story chapters">
+      <a class="gc-progress-home" href="#start">
+        <svg class="spark" viewBox="-24 -24 48 48" aria-hidden="true"><g set:html={sparkLines}></g></svg>
+        {project.title}
+      </a>
+      <span class="gc-progress-label" aria-hidden="true"><span data-progress-label>{chapters[0].label}</span></span>
+      <span class="gc-progress-count" aria-hidden="true"><span data-progress-num>01</span> / {total}</span>
+      <span class="gc-progress-bar" aria-hidden="true"><span data-progress-bar></span></span>
+      <ol class="gc-progress-dots">
+        {chapters.map((c, i) => (
+          <li><a href={"#" + c.id} data-dot={c.id}><span class="sr-only">{num(i + 1)}: {c.label}</span></a></li>
+        ))}
+      </ol>
+    </nav>
+
+    <div class="deck">
+      <!-- Cover, after slide 1 -->
+      <section class="chap cover" id="start" data-chapter="0">
+        <div class="wrap cover-grid">
+          <div class="cover-copy">
+            <p class="cover-kicker rv" style="--i:0">
+              <svg class="spark" viewBox="-24 -24 48 48" aria-hidden="true"><g set:html={sparkLines}></g></svg>
+              Walmart Gift Concierge Case
+            </p>
+            <h1 id="story-title" class="cover-title rv" style="--i:1"><span>Walmart</span> Gift Circles</h1>
+            <p class="cover-line rv" style="--i:2">Never miss a gift, never miss the date.</p>
+            <p class="cover-lede rv" style="--i:3">{project.lede}</p>
+            <div class="cover-links rv" style="--i:4">
+              {project.links.filter((l) => l.visible).map((l) => (
+                <a class="btn btn-gold" href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+              ))}
+              <a class="btn btn-ghost" href="#problem">Scroll the story <span aria-hidden="true">↓</span></a>
+            </div>
+          </div>
+          <figure class="cover-art rv" style="--i:2" aria-hidden="true">
+            <svg viewBox="0 0 400 400">
+              <circle cx="200" cy="200" r="190" fill="#004F9A" />
+              <circle cx="200" cy="200" r="146" fill="#1687EC" />
+              <g class="cover-spark-big" transform="translate(296 92) scale(1.9)"><g set:html={sparkLines}></g></g>
+              <g class="cover-spark-small" transform="translate(106 106) scale(0.85)"><g set:html={sparkWhite}></g></g>
+              <g class="cover-spark-small" transform="translate(352 286) scale(0.8)"><g set:html={sparkWhite}></g></g>
+              <rect x="74" y="196" width="190" height="132" rx="10" fill="#FFFFFF" />
+              <rect x="64" y="160" width="210" height="44" rx="10" fill="#DCEEFF" />
+              <rect x="150" y="160" width="38" height="168" fill="#FFC220" />
+              <path d="M169 160c-14-8-34-18-46-24a14 14 0 1 1 12-26c12 6 28 26 34 40 6-14 22-34 34-40a14 14 0 1 1 12 26c-12 6-32 16-46 24z" fill="#FFC220" />
+              <rect x="226" y="262" width="108" height="72" rx="6" fill="#FFC220" />
+              <rect x="220" y="246" width="120" height="24" rx="6" fill="#FFD95F" />
+              <rect x="270" y="246" width="20" height="88" fill="#004F9A" />
+              <path d="M280 246c-8-4-18-9-24-12a7 7 0 1 1 6-13c6 3 14 13 18 20 4-7 12-17 18-20a7 7 0 1 1 6 13c-6 3-16 8-24 12z" fill="#004F9A" />
+            </svg>
+          </figure>
+        </div>
+        <p class="wrap cover-foot rv" style="--i:5">
+          <span>Team 4</span><i>/</i><span>Calgorithms</span><i>/</i><span>UC Berkeley MAnalytics</span><i>/</i><span class="pill-gold">Group project</span>
+        </p>
+      </section>
+
+      <!-- Slide 2: customer problem -->
+      <section class="chap tone-white" id="problem" data-chapter="1">
+        <div class="wrap">
+          <p class="kicker rv" style="--i:0">Customer problem</p>
+          <h2 class="title rv" style="--i:1">A gift starts with a person and a deadline</h2>
+          <p class="sub rv" style="--i:2">Shoppers have to turn a personal occasion into a product search, often under time pressure.</p>
+          <div class="cards cards-3">
+            {problems.map((p, i) => (
+              <div class={"card rv" + (p.gold ? " card-gold" : "")} style={"--i:" + (i + 3)}>
+                <div class="card-top"><span class="num-pill">{p.n}</span><span class="ico"><svg viewBox="0 0 24 24" set:html={icons[p.icon]}></svg></span></div>
+                <h3>{p.t}</h3>
+                <p>{p.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 3: solution overview -->
+      <section class="chap tone-mist" id="solution" data-chapter="2">
+        <div class="wrap">
+          <p class="kicker rv" style="--i:0">Solution overview</p>
+          <h2 class="title rv" style="--i:1">One Gift Circle for each recipient</h2>
+          <p class="sub rv" style="--i:2">Save the recipient's details once and use them across future occasions.</p>
+          <ol class="cards cards-5 flow">
+            {circle.map((c, i) => (
+              <li class={"card rv" + (c.gold ? " card-gold" : "")} style={"--i:" + (i + 3)}>
+                <div class="card-top"><span class="card-k">{c.k}</span><span class="ico"><svg viewBox="0 0 24 24" set:html={icons[c.icon]}></svg></span></div>
+                <h3>{c.t}</h3>
+                <p>{c.d}</p>
+              </li>
             ))}
           </ol>
         </div>
-      </div>
-      <div class="gc-col">
-        <figure class="gc-card gc-shot rv" style="--i:3">
-          <div class="gc-card-h">Customer problem</div>
-          <img src="/media/gift-circles/story/brief.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Slide titled A gift starts with a person and a deadline, with three cards: find a gift that fits, stay on budget, and make it personal and on time." />
-          <figcaption>Slide 2, "Customer problem", from the team's submitted deck.</figcaption>
-        </figure>
-        <div class="gc-card rv" style="--i:4">
-          <div class="gc-card-h">And five business questions</div>
-          <div class="gc-card-b"><p>Integrate with Walmart's current interface and registry. Respect privacy and let customers choose what they share. Pick useful external signals. Offer an equivalent when a trending product is not at Walmart. Grow third-party marketplace partnerships.</p></div>
-        </div>
-      </div>
-    </div>
-  </Slide>
+      </section>
 
-  <!-- 03 · The idea -->
-  <Slide id="idea" n={3} total={total} eyebrow="The idea">
-    <Fragment slot="title">Never miss a gift, <span class="muted">never miss the date.</span></Fragment>
-    <p class="gc-lede rv" style="--i:1">The team's proposal puts the brief, the picks, the group, and the delivery promise into one flow inside the existing Walmart experience.</p>
-    <ol class="gc-flow">
-      {steps.map((s, i) => (
-        <li class={"gc-step rv " + s.c} style={"--i:" + (i + 2)}><b>{s.t}</b><span>{s.d}</span></li>
-      ))}
-    </ol>
-    <div class="gc-two">
-      <figure class="gc-card gc-shot gc-slideimg rv" style="--i:8">
-        <a href="/media/gift-circles/story/deck-slide-03.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-slide-03.webp" width="1100" height="619" loading="lazy" decoding="async" alt="Deck slide titled One person. One place. Every important date. with five cards: profile, picks, calendar, gift card, and checkout." /></a>
-        <figcaption>Slide 3 of the submitted deck: the solution overview.</figcaption>
-      </figure>
-      <figure class="gc-card gc-shot gc-slideimg rv" style="--i:9">
-        <a href="/media/gift-circles/story/deck-journey-liam.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-journey-liam.webp" width="1660" height="1080" loading="lazy" decoding="async" alt="Deck slide 4: the gift picks screen for Liam in a dark frame, next to four numbered steps from opening a profile to Walmart checkout." /></a>
-        <figcaption>Slide 4: the journey from a recipient profile to Walmart checkout.</figcaption>
-      </figure>
-    </div>
-    <div class="gc-card rv" style="--i:10; margin-top:22px">
-      <div class="gc-card-h">Case challenges the proposal addresses</div>
-      <div class="gc-card-b">
-        <ul class="gc-chips">
-          {challengeChips.map((c) => <li class="gc-chip">{c}</li>)}
-        </ul>
-        <p style="margin-top:12px">The prototype builds the picks, the calendar and reminders, and the handwritten, shared card.</p>
-      </div>
-    </div>
-  </Slide>
-
-  <!-- 04 · The picks -->
-  <Slide id="picks" n={4} total={total} eyebrow="The prototype">
-    <Fragment slot="title">One pick <span class="muted">for each interest.</span></Fragment>
-    <div class="gc-two">
-      <div class="gc-col">
-      <figure class="gc-card gc-shot rv" style="--i:2">
-        <div class="gc-card-h">Gift picks</div>
-        <a href="/media/gift-circles/story/deck-picks-mom.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-picks-mom.webp" width="2045" height="1138" loading="lazy" decoding="async" alt="Gift picks for Mom: a personalize bar with mom, 55 to 64, female, birthday, budget 25 to 100 dollars, and three cards for fitness, reading and baking with prices and why-it-fits lines." /></a>
-        <figcaption>Picks for Mom from slide 5 of the submitted deck, with a why-it-fits line on each card. Select to open full size.</figcaption>
-      </figure>
-      <div class="gc-card rv" style="--i:3">
-        <div class="gc-card-h">On every card</div>
-        <div class="gc-card-b"><p>A Trending tag only when the signal is real, and one plain line saying why, such as "Trending on Instagram and X: 31 recent mentions". Prices and listings are snapshots of public walmart.com pages, so shoppers confirm price and stock there.</p></div>
-      </div>
-      </div>
-      <div class="gc-col">
-        <ul class="gc-stats gc-stats-2">
-          <li class="gc-stat gc-stat-dark rv" style="--i:3"><strong data-count="197">197</strong><span>Listings</span><small>Real walmart.com products in the shipped catalog</small></li>
-          <li class="gc-stat rv" style="--i:4"><strong data-count="500">500</strong><span>Characters</span><small>Cap on the Sparky prompt</small></li>
-        </ul>
-        <div class="gc-card rv" style="--i:5">
-          <div class="gc-card-h">How a pick is made</div>
-          <div class="gc-card-b">
-            <ol class="gc-rows">
-              {pickSteps.map((s) => (
-                <li><span class="gc-ic">{s.k}</span><div><strong>{s.t}</strong><span class="d">{s.d}</span></div></li>
-              ))}
-            </ol>
-          </div>
-        </div>
-        <figure class="gc-card gc-shot rv" style="--i:6">
-          <a href="/media/gift-circles/story/deck-sparky.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-sparky.webp" width="2046" height="1147" loading="lazy" decoding="async" alt="More for baking: three baking picks with reason tags, and a Send to Sparky panel with a generated prompt and a 402 of 500 characters counter." /></a>
-          <figcaption>Slide 6: more picks for baking, and the Send to Sparky prompt with its 500-character counter.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </Slide>
-
-  <!-- 05 · The data -->
-  <Slide id="data" n={5} total={total} eyebrow="The trend data">
-    <Fragment slot="title">Ranked by <span class="muted">what people are posting.</span></Fragment>
-    <p class="gc-lede rv" style="--i:1">A dated snapshot from December 4, 2026 of public pages and posts, matched to each interest.</p>
-    <div class="gc-two">
-      <div class="gc-col">
-        <ul class="gc-stats">
-          <li class="gc-stat gc-stat-dark rv" style="--i:2"><strong>598</strong><span>X posts read</span><small>59,101 counted over 7 days, in 24 interest groups</small></li>
-          <li class="gc-stat rv" style="--i:3"><strong data-count="23">23</strong><span>of 24 on Instagram</span><small>843 related searches and 276 reels</small></li>
-          <li class="gc-stat gc-stat-text rv" style="--i:4"><strong>Pinterest</strong><span>Category level</span><small>Trends preview, not per interest</small></li>
-        </ul>
-        <div class="gc-card rv" style="--i:5">
-          <div class="gc-card-h">X posts counted in 7 days, by interest group</div>
-          <div class="gc-card-b">
-            <ul class="gc-bars">
-              {posts.map((p, i) => (
-                <li class={"gc-bar-row" + (i === 0 ? " hi" : "")} style={"--i:" + i}>
-                  <span class="l">{p.l}</span>
-                  <span class="gc-track"><i style={"width:" + ((p.v / maxPosts) * 100).toFixed(1) + "%"}></i></span>
-                  <span class="v">{p.v.toLocaleString("en-US")}</span>
+      <!-- Slide 4: customer journey -->
+      <section class="chap tone-navy" id="journey" data-chapter="3">
+        <div class="wrap">
+          <p class="kicker on-dark rv" style="--i:0">Customer journey</p>
+          <h2 class="title on-dark rv" style="--i:1">See Gift Circles in action</h2>
+          <div class="journey">
+            <figure class="screen rv" style="--i:2">
+              <span class="screen-bar" aria-hidden="true"><i></i><i></i><i></i></span>
+              <img src={deck + "journey-liam.webp"} width="1660" height="1044" loading="lazy" decoding="async" alt="Gift Circles picks screen for Liam, age 9, with a profile sidebar, a deadline banner, and one trending pick for each interest under a $40 budget." />
+            </figure>
+            <ol class="steps">
+              {journey.map((s, i) => (
+                <li class={"step rv" + (s.gold ? " step-gold" : "")} style={"--i:" + (i + 3)}>
+                  <span class="num-pill">{i + 1}</span>
+                  <span class="ico"><svg viewBox="0 0 24 24" set:html={icons[s.icon]}></svg></span>
+                  <b>{s.t}</b>
                 </li>
               ))}
-            </ul>
-          </div>
-        </div>
-        <div class="gc-card rv" style="--i:6">
-          <div class="gc-card-h">Blocked, reported, not worked around</div>
-          <div class="gc-card-b">
-            <ul class="gc-chips">
-              {blocked.map((b) => <li class="gc-chip gc-chip-warn">{b}</li>)}
-            </ul>
-          </div>
-        </div>
-      </div>
-      <figure class="gc-card gc-shot rv" style="--i:3">
-        <div class="gc-card-h">About the data, in the app</div>
-        <a href={project.gallery[2].src} target="_blank" rel="noopener noreferrer"><img src={project.gallery[2].src} width="1400" height="963" loading="lazy" decoding="async" alt={project.gallery[2].alt} /></a>
-        <figcaption>The app explains its sources and lists the trend signals for each interest. Select to open full size.</figcaption>
-      </figure>
-    </div>
-  </Slide>
-
-  <!-- 06 · Dates and reminders -->
-  <Slide id="calendar" n={6} total={total} eyebrow="Dates and reminders">
-    <Fragment slot="title">Remember the date <span class="muted">so the shopper does not have to.</span></Fragment>
-    <div class="gc-two gc-two-cal">
-      <div class="gc-col">
-        <figure class="gc-card gc-shot rv" style="--i:2">
-          <div class="gc-card-h">Gift calendar, December 2026</div>
-          <a href="/media/gift-circles/story/calendar.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/calendar.webp" width="1280" height="1059" loading="lazy" decoding="async" alt="Gift calendar for December 2026 in month view, with color-coded birthdays, holidays, and pick-by dates, and a panel of picks for the selected day." /></a>
-          <figcaption>Month view with a selected day and that person's picks. Select to open full size.</figcaption>
-        </figure>
-        <div class="gc-card rv" style="--i:3">
-          <div class="gc-card-b">
-            <ol class="gc-rows">
-              {dateRows.map((r) => (
-                <li><span class="gc-ic">{r.k}</span><div><strong>{r.t}</strong><span class="d">{r.d}</span></div></li>
-              ))}
             </ol>
           </div>
         </div>
-      </div>
-      <figure class="gc-card gc-shot rv" style="--i:4">
-        <div class="gc-card-h">Reminder email</div>
-        <img src="/media/gift-circles/story/email.webp" width="700" height="1146" loading="lazy" decoding="async" alt="A Gift Circles reminder email titled Gift picks for Maya, listing one pick per interest with price, a trending line, and a View on Walmart link." />
-        <figcaption>Emails list the current picks. Without credentials the app writes them to disk and sends nothing.</figcaption>
-      </figure>
-      <figure class="gc-card gc-shot rv" style="--i:5">
-        <a href="/media/gift-circles/story/deck-profile-dates.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-profile-dates.webp" width="2046" height="1144" loading="lazy" decoding="async" alt="Lower part of the gift profile dialog: gift circle members, avoid list, birthday reminder, gift pick-by date and reminders for the gift-picking deadline." /></a>
-        <figcaption>Slide 5: a profile keeps the birthday, the pick-by date and its reminders.</figcaption>
-      </figure>
-    </div>
-  </Slide>
+      </section>
 
-  <!-- 07 · The handwritten card -->
-  <Slide id="card" n={7} total={total} eyebrow="The handwritten card">
-    <Fragment slot="title">A personal note, <span class="muted">written together.</span></Fragment>
-    <p class="gc-lede rv" style="--i:1">The case asked for a message in the shopper's own style. The prototype turns real handwriting into a card that friends can add to.</p>
-    <div class="gc-two gc-two-card">
-      <div class="gc-col">
-        <figure class="gc-card gc-shot rv" style="--i:2">
-          <div class="gc-card-h">Handwriting scanner</div>
-          <img src="/media/gift-circles/story/ink.webp" width="520" height="580" loading="lazy" decoding="async" alt="Handwriting scanner showing the words Happy Birthday and love, Maya as ink on a transparent background, with sliders for ink strength and specks." />
-          <figcaption>Photo of ink on paper, turned into a transparent PNG.</figcaption>
-        </figure>
-        <div class="gc-card rv" style="--i:4">
-          <div class="gc-card-b">
-            <ol class="gc-rows">
-              {cardRows.map((r) => (
-                <li><span class="gc-ic">{r.k}</span><div><strong>{r.t}</strong><span class="d">{r.d}</span></div></li>
-              ))}
-            </ol>
+      <!-- Slide 5: recommender demo, profile -->
+      <section class="chap tone-white" id="profile" data-chapter="4">
+        <div class="wrap">
+          <p class="kicker rv" style="--i:0">Recommender demo</p>
+          <h2 class="title rv" style="--i:1">Build a gift profile</h2>
+          <p class="sub rv" style="--i:2">Jackson is 25, loves baking and already owns a stand mixer.</p>
+          <div class="duo">
+            <figure class="shot rv" style="--i:3">
+              <figcaption><span class="ico ico-sm"><svg viewBox="0 0 24 24" set:html={icons.user}></svg></span>Enter Jackson's interests</figcaption>
+              <div class="shot-frame">
+                <img src={deck + "profile-jackson.webp"} width="2047" height="1129" loading="lazy" decoding="async" alt="New gift profile form filled in for Jackson: age 25, friend, interest baking, already owns a stand mixer, birthday, $40 budget." />
+                <span class="mark mark-a" aria-hidden="true"></span>
+                <span class="mark mark-b" aria-hidden="true"></span>
+              </div>
+            </figure>
+            <figure class="shot rv" style="--i:4">
+              <figcaption><span class="ico ico-sm"><svg viewBox="0 0 24 24" set:html={icons.cal}></svg></span>Set the budget and date</figcaption>
+              <div class="shot-frame">
+                <img src={deck + "profile-dates.webp"} width="2046" height="1144" loading="lazy" decoding="async" alt="Lower half of the profile form with occasion, a $40 budget, the needed-by date, and gift dates that repeat yearly." />
+              </div>
+            </figure>
+          </div>
+          <p class="ribbon rv" style="--i:5"><span>Birthday gift</span><i>·</i><span>$40 budget</span><i>·</i><span>Needed by December 19</span></p>
+        </div>
+      </section>
+
+      <!-- Slide 6: recommender demo, picks -->
+      <section class="chap tone-sky" id="picks" data-chapter="5">
+        <div class="wrap">
+          <p class="kicker rv" style="--i:0">Recommender demo</p>
+          <h2 class="title rv" style="--i:1">From gift picks to Walmart</h2>
+          <p class="sub rv" style="--i:2">Gift Circles surfaces three baking gifts and prepares a shortlist for Sparky.</p>
+          <div class="duo">
+            <figure class="shot rv" style="--i:3">
+              <figcaption><span class="ico ico-sm"><svg viewBox="0 0 24 24" set:html={icons.gift}></svg></span>Recommended gifts</figcaption>
+              <div class="shot-frame">
+                <img src={deck + "picks-jackson.webp"} width="2046" height="1146" loading="lazy" decoding="async" alt="Picks for Jackson: three trending baking gifts under $40, one pick for each interest." />
+              </div>
+              <p class="shot-note">Each pick is under $40 in the catalog snapshot.</p>
+            </figure>
+            <figure class="shot rv" style="--i:4">
+              <figcaption><span class="ico ico-sm ico-gold"><svg viewBox="0 0 24 24" set:html={icons.cart}></svg></span>Continue shopping</figcaption>
+              <div class="shot-frame">
+                <img src={deck + "sparky.webp"} width="2046" height="1147" loading="lazy" decoding="async" alt="Send to Sparky panel with a prompt that fits in 500 characters, a Copy prompt button, and an Add all to Walmart cart button." />
+              </div>
+              <p class="shot-note">Paste into Sparky or open the Walmart cart.</p>
+            </figure>
+          </div>
+          <p class="alert rv" style="--i:5"><span class="ico ico-sm ico-red"><svg viewBox="0 0 24 24" set:html={icons.shield}></svg></span>Confirm current price, stock and delivery on Walmart.</p>
+          <ul class="figures">
+            <li class="rv" style="--i:6"><strong>197</strong><span>Walmart listings in the shipped catalog</span></li>
+            <li class="rv" style="--i:7"><strong>84 of 88</strong><span>Interests with social trend data, 96.2%</span></li>
+            <li class="rv" style="--i:8"><strong>500</strong><span>Character cap on the Sparky prompt</span></li>
+          </ul>
+          <p class="fine rv" style="--i:9">Trend snapshot dated December 4, 2026, drawing on category trends from X, Instagram, and Pinterest. Coverage is not evidence that trends make the picks more accurate.</p>
+        </div>
+      </section>
+
+      <!-- Prototype features beyond the picks -->
+      <section class="chap tone-white" id="extras" data-chapter="6">
+        <div class="wrap">
+          <p class="kicker rv" style="--i:0">Inside the prototype</p>
+          <h2 class="title rv" style="--i:1">Remember the date, sign the card</h2>
+          <p class="sub rv" style="--i:2">Beyond the picks, the prototype has a gift calendar with .ics export, opt-in email reminders, a handwriting-to-PNG scanner, and a collaborative gift card.</p>
+          <div class="mosaic">
+            <figure class="tile tile-cal rv" style="--i:3">
+              <img src={deck + "calendar.webp"} width="1280" height="1059" loading="lazy" decoding="async" alt="Desktop gift calendar for December 2026 with color-coded birthdays, holidays, and pick-by dates, plus the picks for Liam's birthday." />
+              <figcaption><b>Calendar</b> Month and agenda views, with .ics export.</figcaption>
+            </figure>
+            <figure class="tile tile-phone rv" style="--i:4">
+              <img src={deck + "calendar-mobile.webp"} width="780" height="1688" loading="lazy" decoding="async" alt="Mobile calendar with colored dots for each recipient and a Pick by list below it." />
+              <figcaption><b>On a phone</b> Pick-by dates in a list.</figcaption>
+            </figure>
+            <figure class="tile tile-card rv" style="--i:5">
+              <img src={deck + "card.webp"} width="1280" height="1107" loading="lazy" decoding="async" alt="Gift card designer with a scanned handwritten Happy Birthday note and a card preview for Maya with typed messages." />
+              <figcaption><b>Gift card</b> Handwriting scanner and shared messages.</figcaption>
+            </figure>
+            <figure class="tile tile-mail rv" style="--i:6">
+              <img src={deck + "email.webp"} width="700" height="1146" loading="lazy" decoding="async" alt="Gift picks email for Maya with one pick per interest, an Add all to Walmart cart button, and an unsubscribe link." />
+              <figcaption><b>Email</b> Opt-in picks with one-click unsubscribe.</figcaption>
+            </figure>
           </div>
         </div>
-      </div>
-      <div class="gc-col">
-        <figure class="gc-card gc-shot rv" style="--i:3">
-          <div class="gc-card-h">Collaborative gift card</div>
-          <a href="/media/gift-circles/story/card.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/card.webp" width="1280" height="1107" loading="lazy" decoding="async" alt="Gift card designer with a card titled For Maya, handwriting placed on the card, typed messages from contributors, and a list of contributors." /></a>
-          <figcaption>A shared card with handwriting, typed messages, and a contributor list. Select to open full size.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </Slide>
+      </section>
 
-  <!-- 08 · The checks -->
-  <Slide id="checks" n={8} total={total} eyebrow="The checks">
-    <Fragment slot="title">What the checks <span class="muted">actually say.</span></Fragment>
-    <div class="gc-two">
-      <div class="gc-col">
-        <ul class="gc-stats gc-stats-2">
-          <li class="gc-stat gc-stat-dark rv" style="--i:1"><strong>96.2%</strong><span>Trend coverage</span><small>84 of 88 interests had social data</small></li>
-          <li class="gc-stat rv" style="--i:2"><strong data-count="48">48</strong><span>Profiles tested</span><small>0 budget violations, 0 age gaps over 3 years, 0 avoid-list conflicts</small></li>
-        </ul>
-        <div class="gc-card rv" style="--i:3">
-          <div class="gc-card-h">Precision at 3, against team-written labels</div>
-          <div class="gc-card-b">
-            <ul class="gc-bars">
-              {ptThree.map((p, i) => (
-                <li class={"gc-bar-row " + p.cls} style={"--i:" + i}>
-                  <span class="l">{p.l}</span>
-                  <span class="gc-track"><i style={"width:" + p.v + "%"}></i></span>
-                  <span class="v">{p.v}%</span>
-                </li>
-              ))}
-            </ul>
-            <p style="margin-top:12px">The labels are synthetic. A flat control with a constant trend score did as well as the real signal, so the lift comes from matching the interest, not from freshness. The team does not claim that trends make picks more accurate.</p>
+      <!-- Slide 7: model and validation -->
+      <section class="chap tone-mist" id="model" data-chapter="7">
+        <div class="wrap">
+          <p class="kicker rv" style="--i:0">Model and validation</p>
+          <h2 class="title rv" style="--i:1">Match the interest before ranking by trend</h2>
+          <p class="sub rv" style="--i:2">The refinement requires catalog evidence that a product fits the recipient's interest.</p>
+          <ol class="cards cards-4 pipe">
+            {pipeline.map((p, i) => (
+              <li class={"card rv" + (p.gold ? " card-gold" : "")} style={"--i:" + (i + 3)}>
+                <div class="card-top"><span class="num-pill">{p.n}</span><span class="ico"><svg viewBox="0 0 24 24" set:html={icons[p.icon]}></svg></span></div>
+                <h3>{p.t}</h3>
+                <p>{p.d}</p>
+              </li>
+            ))}
+          </ol>
+          <div class="results">
+            <div class="result rv" style="--i:7"><strong>28 fictional profiles</strong><span>56 Python/JavaScript runs agreed</span></div>
+            <div class="result rv" style="--i:8"><strong>68 <i aria-label="to">→</i> 53 picks</strong><span>Profiles with no picks rose from 4 to 7</span></div>
+            <div class="result result-gold rv" style="--i:9"><strong>0 hard-filter violations</strong><span>Across both versions</span></div>
           </div>
+          <p class="fine rv" style="--i:10">An earlier logistic-regression model's precision-at-3 numbers use synthetic, team-written labels, so they compare model variants. They are not evidence about real shoppers.</p>
         </div>
-      </div>
-      <div class="gc-col">
-        <div class="gc-card rv" style="--i:2">
-          <div class="gc-card-h">Recommendation refinement: stricter evidence</div>
-          <div class="gc-card-b">
-            <p>A later refinement requires evidence for the interest before any trend boost. It was checked on 28 fictional profiles, original code against refined code.</p>
-            <table class="gc-table" style="margin-top:10px">
-              <thead><tr><th>Check</th><th>Original</th><th>Refined</th></tr></thead>
+      </section>
+
+      <!-- Slide 8: business impact -->
+      <section class="chap tone-white" id="impact" data-chapter="8">
+        <div class="wrap">
+          <p class="kicker rv" style="--i:0">Business impact</p>
+          <h2 class="title rv" style="--i:1">A pilot can measure orders and repeat visits</h2>
+          <p class="sub rv" style="--i:2">Compare eligible shoppers offered Gift Circles with shoppers using the current gift flow.</p>
+          <div class="table-wrap rv" style="--i:3">
+            <table class="metric-table">
+              <thead><tr><th scope="col">Business question</th><th scope="col">Pilot metric</th></tr></thead>
               <tbody>
-                <tr><td>Picks returned</td><td>68</td><td>53</td></tr>
-                <tr><td>Profiles with 3+ picks</td><td>21</td><td>15</td></tr>
-                <tr><td>Profiles with no picks</td><td>4</td><td>7</td></tr>
-                <tr><td>Filter violations</td><td>0</td><td>0</td></tr>
+                {metrics.map((m) => (
+                  <tr>
+                    <th scope="row"><span class={"ico ico-sm" + (m.gold ? " ico-gold" : "")}><svg viewBox="0 0 24 24" set:html={icons[m.icon]}></svg></span>{m.q}</th>
+                    <td>{m.m}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         </div>
-        <div class="gc-card rv" style="--i:3">
-          <div class="gc-card-h">What it changed</div>
-          <div class="gc-card-b">
-            <p>For a pasta profile, the original included an unrelated pour-over coffee maker. The refined ranker returns two pasta products only.</p>
-            <p>The tradeoff is fewer picks. The shipped catalog is narrow, so more verified listings would be needed for better coverage.</p>
+      </section>
+
+      <!-- Slide 9: rollout -->
+      <section class="chap tone-sky" id="rollout" data-chapter="9">
+        <div class="wrap">
+          <p class="kicker rv" style="--i:0">Rollout and prototype</p>
+          <h2 class="title rv" style="--i:1">From prototype to a Walmart pilot</h2>
+          <p class="sub rv" style="--i:2">The demo uses a catalog snapshot. A customer pilot needs live product data.</p>
+          <div class="cards cards-3 road">
+            <div class="card rv" style="--i:3">
+              <div class="card-top"><span class="card-k">Working prototype</span><span class="ico"><svg viewBox="0 0 24 24" set:html={icons.user}></svg></span></div>
+              <h3>From profile to Sparky</h3>
+              <ol class="mini-flow">
+                <li>Recipient profile</li>
+                <li>Ranked gift picks</li>
+                <li>Copy shortlist to Sparky</li>
+              </ol>
+              <p>Runs locally today</p>
+            </div>
+            <div class="card rv" style="--i:4">
+              <div class="card-top"><span class="card-k">Before a pilot</span><span class="ico"><svg viewBox="0 0 24 24" set:html={icons.truck}></svg></span></div>
+              <h3>Verify availability</h3>
+              <p>Connect live prices and inventory.</p>
+              <p>Check arrival dates by ZIP code.</p>
+            </div>
+            <div class="card card-gold rv" style="--i:5">
+              <div class="card-top"><span class="card-k">Proposed pilot</span><span class="ico"><svg viewBox="0 0 24 24" set:html={icons.cal}></svg></span></div>
+              <h3>Start with one season</h3>
+              <p>Invite a small group of eligible Walmart shoppers.</p>
+              <p>Compare with the current gift flow.</p>
+            </div>
           </div>
         </div>
-        <figure class="gc-card gc-shot gc-slideimg rv" style="--i:4">
-          <a href="/media/gift-circles/story/deck-slide-07.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-slide-07.webp" width="1100" height="619" loading="lazy" decoding="async" alt="Deck slide titled Match the interest before ranking by trend, with four steps filter, match, rank and shortlist, and figures: 28 fictional profiles, 68 to 53 picks, 0 hard-filter violations." /></a>
-          <figcaption>Slide 7 of the submitted deck: the refinement steps and its results.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </Slide>
+      </section>
 
-  <!-- 09 · Takeaways -->
-  <Slide id="takeaways" n={9} total={total} eyebrow="Takeaways">
-    <Fragment slot="title">What to keep <span class="muted">from Gift Circles.</span></Fragment>
-    <ol class="gc-takes">
-      {takeaways.map((t, i) => (
-        <li class="gc-card rv" style={"--i:" + (i + 1)}>
-          <div class="gc-card-h">{pad(i + 1)}</div>
-          <div class="gc-card-b"><h3>{t.t}</h3><p>{t.d}</p></div>
-        </li>
-      ))}
-    </ol>
-    <div class="gc-two">
-      <figure class="gc-card gc-shot gc-slideimg rv" style="--i:5">
-        <a href="/media/gift-circles/story/deck-slide-08.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-slide-08.webp" width="1100" height="619" loading="lazy" decoding="async" alt="Deck slide 8: business impact table with a blue header row." /></a>
-        <figcaption>Slide 8 of the submitted deck: business impact.</figcaption>
-      </figure>
-      <figure class="gc-card gc-shot gc-slideimg rv" style="--i:6">
-        <a href="/media/gift-circles/story/deck-profile-jackson.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-profile-jackson.webp" width="2047" height="1129" loading="lazy" decoding="async" alt="New gift profile dialog for Jackson, age 4 to 7, nephew, with interest tags, budget, and a wishlist pasted in." /></a>
-        <figcaption>Slide 5: building a gift profile for Jackson from a pasted wishlist.</figcaption>
-      </figure>
+      <!-- Slide 10: risks and privacy -->
+      <section class="chap tone-white" id="risks" data-chapter="10">
+        <div class="wrap">
+          <p class="kicker rv" style="--i:0">Risks and privacy</p>
+          <h2 class="title rv" style="--i:1">Protect recipient data and verify the promise</h2>
+          <p class="sub rv" style="--i:2">Three controls matter before customers rely on Gift Circles.</p>
+          <div class="cards cards-3">
+            {risks.map((r, i) => (
+              <div class={"card rv" + (r.gold ? " card-gold" : "")} style={"--i:" + (i + 3)}>
+                <div class="card-top"><span class="card-k">{r.k}</span><span class="ico"><svg viewBox="0 0 24 24" set:html={icons[r.icon]}></svg></span></div>
+                <h3>{r.t}</h3>
+                <p>{r.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 11: close -->
+      <section class="chap close" id="end" data-chapter="11">
+        <div class="wrap close-grid">
+          <div>
+            <p class="kicker on-dark rv" style="--i:0">Thank you for your time</p>
+            <h2 class="close-title rv" style="--i:1">Never miss a gift, never miss the date.</h2>
+            <p class="team rv" style="--i:2"><span>Team 4 · Group project</span>{project.team.map((t) => t.name).join(" · ")}</p>
+            <p class="stack rv" style="--i:3">{project.stack.map((s) => <span>{s}</span>)}</p>
+            <div class="close-links rv" style="--i:4">
+              {project.links.filter((l) => l.visible).map((l) => (
+                <a class="btn btn-gold" href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+              ))}
+            </div>
+            {project.note && <p class="close-note rv" style="--i:5">{project.note}</p>}
+          </div>
+          <div class="close-mark rv" style="--i:2" aria-hidden="true">
+            <svg viewBox="-60 -60 120 120"><circle r="58" fill="#0071DC" /><g transform="scale(2.1)"><g set:html={sparkLines}></g></g></svg>
+          </div>
+        </div>
+        <nav class="wrap close-nav rv" style="--i:6" aria-label="More projects">
+          <a href="/#projects">← All projects</a>
+          {next && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}
+        </nav>
+      </section>
     </div>
-    <div class="gc-end">
-      <StoryEnd project={project} i={6} note={false} teamLabel="Team 4 Calgorithms" />
-    </div>
-  </Slide>
-</StoryShell>
+  </article>
+</Base>
+
+<script>
+  const root = document.documentElement;
+  const chaps = (Array.from(document.querySelectorAll(".gc .chap")) as HTMLElement[]);
+  const label = document.querySelector("[data-progress-label]");
+  const numEl = document.querySelector("[data-progress-num]");
+  const bar = (document.querySelector("[data-progress-bar]") as HTMLElement | null);
+  const dots = Array.from(document.querySelectorAll("[data-dot]"));
+  const labels = dots.map((d) => d.textContent?.split(": ").slice(1).join(": ") ?? "");
+
+  if ("IntersectionObserver" in window) {
+    root.classList.add("gc-js");
+    const items = (Array.from(document.querySelectorAll(".gc .rv")) as HTMLElement[]);
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add("is-in");
+          reveal.unobserve(e.target);
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -6% 0px" },
+    );
+    items.forEach((el) => reveal.observe(el));
+
+    const setActive = (i: number) => {
+      if (label) label.textContent = labels[i] || "";
+      if (numEl) numEl.textContent = String(i + 1).padStart(2, "0");
+      if (bar) bar.style.transform = "scaleX(" + (i + 1) / chaps.length + ")";
+      dots.forEach((d, j) => (j === i ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
+    };
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.chapter));
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    chaps.forEach((c) => spy.observe(c));
+    setActive(0);
+  }
+</script>
+
+<style>
+  @font-face { font-family: "GC Figtree"; src: url("/fonts/giftcircles/Figtree-Variable.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+
+  .gc {
+    /* Team 4 deck palette */
+    --blue: #0071dc;
+    --blue-dark: #004f9a;
+    --blue-bright: #1687ec;
+    --navy: #082a4d;
+    --slate: #435c72;
+    --gold: #ffc220;
+    --gold-soft: #ffd95f;
+    --gold-pale: #fff1c6;
+    --sky: #eaf4fd;
+    --mist: #f2f8fd;
+    --ice: #dceeff;
+    --tick: #89c4f5;
+    --white: #ffffff;
+    --red: #d7424f;
+    --line: rgba(8, 42, 77, 0.1);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --display: "GC Figtree", "Instrument Sans Variable", system-ui, sans-serif;
+    font-family: var(--display);
+    color: var(--navy);
+    margin: 0 calc(-1 * clamp(8px, 1.4vw, 10px));
+  }
+  .gc .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .gc-back { display: inline-flex; margin: 0 0 14px 10px; color: var(--slate); font-size: 0.9rem; text-decoration: none; }
+  .gc-back:hover { color: var(--blue); }
+
+  /* Sticky chapter pill */
+  .gc-progress {
+    position: sticky; top: 12px; z-index: 30;
+    display: flex; align-items: center; gap: 14px;
+    width: fit-content; max-width: 100%; margin: 0 auto 14px;
+    padding: 8px 12px 8px 14px; overflow: hidden;
+    background: rgba(255, 255, 255, 0.92);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid var(--ice); border-radius: 999px;
+    box-shadow: 0 10px 26px rgba(8, 42, 77, 0.12);
+    font-size: 0.8rem;
+  }
+  .gc-progress-home { display: inline-flex; align-items: center; gap: 6px; color: var(--navy); font-weight: 750; text-decoration: none; white-space: nowrap; }
+  .gc-progress-home .spark { width: 16px; height: 16px; }
+  .gc-progress-label { min-width: 9.5rem; color: var(--slate); white-space: nowrap; }
+  .gc-progress-count { color: var(--slate); opacity: 0.75; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .gc-progress-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--sky); }
+  .gc-progress-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), var(--gold)); transform: scaleX(0.08); transform-origin: left; transition: transform 0.5s var(--ease); }
+  .gc-progress-dots { display: flex; gap: 5px; list-style: none; margin: 0; padding: 0; }
+  .gc-progress-dots a { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--ice); transition: background 0.3s, transform 0.3s; }
+  .gc-progress-dots a[aria-current] { background: var(--blue); transform: scale(1.3); }
+
+  .spark line { stroke: var(--gold); stroke-width: 6.5; stroke-linecap: round; }
+
+  /* The deck: one continuous strip of slide-toned sections */
+  .deck { border-radius: 22px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(8, 42, 77, 0.35); background: var(--white); }
+  .chap { position: relative; padding: clamp(64px, 9vw, 112px) 0; scroll-margin-top: 70px; }
+  .wrap { width: min(100% - clamp(36px, 7vw, 96px), 980px); margin: 0 auto; }
+  .tone-white { background: var(--white); }
+  .tone-mist { background: var(--mist); }
+  .tone-sky { background: linear-gradient(180deg, var(--sky), var(--mist)); }
+  .tone-white + .tone-white, .tone-mist + .tone-mist { border-top: 1px solid var(--line); }
+
+  /* Slide header language: blue small caps over a short gold bar */
+  .kicker {
+    position: relative; margin: 0; padding-top: 14px;
+    color: var(--blue); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .kicker::before { content: ""; position: absolute; top: 0; left: 0; width: 52px; height: 4px; border-radius: 2px; background: var(--gold); }
+  .kicker.on-dark { color: var(--tick); }
+  .title { margin: 10px 0 0; max-width: 22ch; font-size: clamp(2rem, 4.6vw, 3.4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.04; color: var(--navy); }
+  .title.on-dark { color: var(--white); }
+  .sub { margin: 16px 0 0; max-width: 44rem; color: var(--slate); font-size: clamp(1.02rem, 1.6vw, 1.2rem); line-height: 1.5; }
+  .fine { margin: 22px 0 0; max-width: 46rem; color: var(--slate); font-size: 0.86rem; line-height: 1.55; }
+
+  /* Cover, after slide 1 */
+  .cover {
+    background:
+      radial-gradient(60% 80% at 85% 30%, rgba(22, 135, 236, 0.55), transparent 70%),
+      radial-gradient(50% 60% at 0% 100%, rgba(0, 79, 154, 0.6), transparent 70%),
+      var(--blue);
+    color: var(--white);
+    padding-top: clamp(56px, 8vw, 96px);
+    padding-bottom: clamp(40px, 5vw, 56px);
+  }
+  .cover-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(20px, 4vw, 48px); align-items: center; }
+  .cover-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+  .cover-kicker .spark { width: 26px; height: 26px; }
+  .cover-title { margin: 22px 0 0; font-size: clamp(3.2rem, 8.6vw, 6.4rem); font-weight: 850; letter-spacing: -0.045em; line-height: 0.95; }
+  .cover-title span { display: block; color: var(--ice); }
+  .cover-line { margin: 22px 0 0; font-size: clamp(1.2rem, 2.3vw, 1.6rem); font-weight: 500; }
+  .cover-lede { margin: 16px 0 0; max-width: 36rem; color: rgba(255, 255, 255, 0.82); font-size: 0.98rem; line-height: 1.55; }
+  .cover-links, .close-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 11px 18px; border-radius: 999px; font-weight: 750; font-size: 0.92rem; text-decoration: none; transition: transform 0.25s var(--ease), box-shadow 0.25s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-gold { background: var(--gold); color: var(--navy); box-shadow: 0 8px 20px -8px rgba(255, 194, 32, 0.8); }
+  .btn-ghost { color: var(--white); border: 1.5px solid rgba(255, 255, 255, 0.55); }
+  .cover-art { margin: 0; }
+  .cover-art svg { display: block; width: 100%; max-width: 420px; margin-left: auto; height: auto; }
+  .cover-art .spark-ray, .cover-art line { stroke: var(--gold); stroke-width: 6.5; stroke-linecap: round; }
+  .cover-spark-small line { stroke: var(--white); }
+  .cover-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: clamp(36px, 5vw, 56px); padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.28); font-weight: 750; font-size: 0.95rem; }
+  .cover-foot i { font-style: normal; opacity: 0.6; }
+  .pill-gold { padding: 4px 11px; border-radius: 999px; background: var(--gold-pale); color: var(--navy); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* Deck cards: pale blue, thin top tick, round icon bubble, gold accent on the last */
+  .cards { display: grid; gap: 14px; margin: 38px 0 0; padding: 0; list-style: none; }
+  .cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cards-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .card {
+    position: relative; padding: 18px 18px 22px;
+    background: var(--mist); border: 1px solid var(--ice); border-radius: 14px;
+    transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+  }
+  .tone-mist .card, .tone-sky .card { background: var(--white); }
+  .card:nth-child(even) { background: var(--sky); }
+  .card::before { content: ""; position: absolute; top: -1px; left: 16px; width: 30px; height: 3px; border-radius: 2px; background: var(--tick); }
+  .card-gold::before { background: var(--gold); }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 18px 30px -18px rgba(0, 79, 154, 0.45); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; }
+  .card h3 { margin: 14px 0 0; font-size: clamp(1.1rem, 1.6vw, 1.32rem); font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; color: var(--navy); }
+  .card p { margin: 10px 0 0; color: var(--slate); font-size: 0.95rem; line-height: 1.5; }
+  .card-k { color: var(--blue); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+  .num-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; height: 26px; padding: 0 12px; border-radius: 999px; background: var(--blue); color: var(--white); font-size: 0.78rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ico { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--ice); color: var(--blue-dark); }
+  .ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card-gold .ico, .step-gold .ico, .ico-gold { background: var(--gold-pale); color: var(--navy); }
+  .ico-sm { width: 30px; height: 30px; }
+  .ico-sm svg { width: 16px; height: 16px; }
+  .ico-red { background: rgba(215, 66, 79, 0.12); color: var(--red); }
+
+  /* Solution flow: a dotted thread through the five cards */
+  .flow { position: relative; }
+  .flow::before { content: ""; position: absolute; left: 6%; right: 6%; top: 50%; border-top: 2px dashed var(--tick); z-index: 0; }
+  .flow .card { z-index: 1; }
+
+  /* Journey, after slide 4's dark screen frame */
+  .tone-navy {
+    background:
+      radial-gradient(50% 70% at 100% 0%, rgba(0, 113, 220, 0.45), transparent 70%),
+      linear-gradient(180deg, var(--navy), #0b3561);
+    color: var(--white);
+  }
+  .journey { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(22px, 4vw, 44px); align-items: center; margin-top: 36px; }
+  .screen { margin: 0; padding: 0 10px 10px; background: #061f3a; border-radius: 16px; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(137, 196, 245, 0.25); }
+  .screen-bar { display: flex; gap: 6px; padding: 10px 4px; }
+  .screen-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(137, 196, 245, 0.45); }
+  .screen-bar i:first-child { background: var(--gold); }
+  .screen img { display: block; width: 100%; height: auto; border-radius: 8px; }
+  .steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .step { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(137, 196, 245, 0.22); }
+  .step .num-pill { min-width: 34px; height: 30px; padding: 0 10px; }
+  .step .ico { width: 34px; height: 34px; }
+  .step .ico svg { width: 17px; height: 17px; }
+  .step b { font-size: 1.05rem; font-weight: 750; line-height: 1.25; }
+  .step-gold { border-color: rgba(255, 194, 32, 0.55); }
+
+  /* Screenshot pairs with the deck's red callout boxes */
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 32px; }
+  .shot { margin: 0; }
+  .shot figcaption { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--navy); font-weight: 800; font-size: 1.02rem; }
+  .shot-frame { position: relative; border-radius: 12px; overflow: hidden; background: var(--white); border: 1px solid var(--ice); box-shadow: 0 16px 32px -20px rgba(8, 42, 77, 0.45); }
+  .shot-frame img { display: block; width: 100%; height: auto; }
+  .shot-note { margin: 12px 0 0; color: var(--slate); font-size: 0.93rem; }
+  .mark { position: absolute; border: 2.5px solid var(--red); border-radius: 4px; box-shadow: 0 0 0 3px rgba(215, 66, 79, 0.15); pointer-events: none; }
+  .mark-a { left: 24.6%; top: 35.4%; width: 41.8%; height: 6.4%; }
+  .mark-b { left: 45.6%; top: 59.6%; width: 20.8%; height: 6.4%; }
+  .ribbon { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin: 22px 0 0; padding: 12px 18px; border-radius: 10px; background: var(--sky); border-left: 4px solid var(--blue); color: var(--blue-dark); font-weight: 800; }
+  .ribbon i { font-style: normal; color: var(--gold); }
+  .alert { display: inline-flex; align-items: center; gap: 10px; margin: 22px 0 0; padding: 10px 16px 10px 10px; border-radius: 999px; background: var(--white); border: 1.5px solid rgba(215, 66, 79, 0.45); color: var(--navy); font-size: 0.93rem; font-weight: 650; }
+  .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 30px 0 0; padding: 0; list-style: none; }
+  .figures li { padding: 18px 20px; border-radius: 14px; background: var(--white); border: 1px solid var(--ice); }
+  .figures li:nth-child(2) { background: var(--blue); border-color: var(--blue); color: var(--white); }
+  .figures li:nth-child(2) span { color: var(--ice); }
+  .figures li:nth-child(3) strong { color: var(--navy); box-shadow: inset 0 -0.32em 0 var(--gold-soft); }
+  .figures strong { display: inline-block; font-size: clamp(1.9rem, 3.6vw, 2.7rem); font-weight: 850; letter-spacing: -0.03em; line-height: 1; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .figures li:nth-child(2) strong { color: var(--white); }
+  .figures span { display: block; margin-top: 8px; color: var(--slate); font-size: 0.9rem; }
+
+  /* Prototype mosaic */
+  .mosaic { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.72fr); gap: 16px; margin-top: 34px; align-items: start; }
+  .tile { margin: 0; border-radius: 14px; overflow: hidden; background: var(--mist); border: 1px solid var(--ice); }
+  .tile img { display: block; width: 100%; height: auto; background: var(--white); }
+  .tile figcaption { padding: 12px 14px; color: var(--slate); font-size: 0.85rem; line-height: 1.4; border-top: 1px solid var(--ice); }
+  .tile figcaption b { display: block; color: var(--navy); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+  .tile-phone figcaption, .tile-mail figcaption { border-top: 3px solid var(--gold); }
+
+  /* Validation results, set big like the slide */
+  .pipe .card { padding-bottom: 24px; }
+  .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 34px; }
+  .result { padding: 20px 4px 4px; border-top: 3px solid var(--blue); }
+  .result-gold { border-top-color: var(--gold); }
+  .result strong { display: block; color: var(--blue); font-size: clamp(1.5rem, 2.8vw, 2.1rem); font-weight: 850; letter-spacing: -0.025em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .result strong i { font-style: normal; color: var(--gold); }
+  .result-gold strong { color: var(--blue-dark); }
+  .result span { display: block; margin-top: 8px; color: var(--slate); font-size: 0.95rem; }
+
+  /* Business impact table, slide 8 */
+  .table-wrap { margin-top: 32px; overflow-x: auto; border-radius: 12px; border: 1px solid var(--ice); }
+  .metric-table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  .metric-table thead th { padding: 14px 18px; background: var(--blue); color: var(--white); text-align: left; font-weight: 800; }
+  .metric-table tbody th, .metric-table td { padding: 14px 18px; text-align: left; vertical-align: middle; }
+  .metric-table tbody th { display: flex; align-items: center; gap: 12px; color: var(--navy); font-weight: 800; }
+  .metric-table td { color: var(--navy); }
+  .metric-table tbody tr:nth-child(odd) { background: var(--sky); }
+  .metric-table tbody tr:last-child { box-shadow: inset 4px 0 0 var(--gold); }
+
+  /* Rollout mini flow, slide 9 */
+  .road .card { display: flex; flex-direction: column; }
+  .mini-flow { display: grid; gap: 18px; margin: 16px 0 4px; padding: 0; list-style: none; }
+  .mini-flow li { position: relative; padding: 9px 12px; border-radius: 8px; background: var(--ice); color: var(--navy); font-weight: 800; text-align: center; font-size: 0.95rem; }
+  .mini-flow li + li::before { content: ""; position: absolute; left: 50%; top: -15px; transform: translateX(-50%); border: 6px solid transparent; border-top: 7px solid var(--blue); }
+
+  /* Close, after slide 11 */
+  .close { background: radial-gradient(60% 80% at 90% 40%, rgba(0, 113, 220, 0.55), transparent 70%), var(--blue-dark); color: var(--white); }
+  .close-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr); gap: 32px; align-items: center; }
+  .close-title { margin: 12px 0 0; max-width: 16ch; font-size: clamp(2.2rem, 5.4vw, 4rem); font-weight: 850; letter-spacing: -0.035em; line-height: 1.02; }
+  .team { margin: 26px 0 0; max-width: 46rem; color: var(--ice); font-size: 1rem; line-height: 1.65; }
+  .team span { display: inline-block; margin-right: 10px; padding: 3px 10px; border-radius: 999px; background: var(--gold); color: var(--navy); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 2px; }
+  .stack { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+  .stack span { padding: 4px 11px; border-radius: 999px; border: 1px solid rgba(220, 238, 255, 0.4); color: var(--ice); font-size: 0.8rem; }
+  .close-note { margin: 20px 0 0; color: rgba(220, 238, 255, 0.75); font-size: 0.85rem; }
+  .close-mark svg { display: block; width: 100%; max-width: 240px; margin-left: auto; }
+  .close-mark line { stroke: var(--gold); stroke-width: 6.5; stroke-linecap: round; }
+  .close-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 46px; padding-top: 18px; border-top: 1px solid rgba(220, 238, 255, 0.25); }
+  .close-nav a { color: var(--white); font-weight: 700; text-decoration: none; }
+  .close-nav a:hover { color: var(--gold); }
+
+  .gc a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+
+  /* Staggered reveals */
+  :global(html.gc-js) .gc .rv { opacity: 0; transform: translateY(24px); transition: opacity 0.8s var(--ease) calc(var(--i, 0) * 70ms), transform 0.8s var(--ease) calc(var(--i, 0) * 70ms); }
+  :global(html.gc-js) .gc .rv.is-in { opacity: 1; transform: none; }
+  :global(html.gc-js) .gc .cover-art.rv { transform: scale(0.92) rotate(-4deg); }
+  :global(html.gc-js) .gc .cover-art.rv.is-in { transform: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cover-spark-big { animation: gc-twinkle 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes gc-twinkle { 50% { opacity: 0.75; } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.gc-js) .gc .rv, :global(html.gc-js) .gc .rv.is-in, :global(html.gc-js) .gc .cover-art.rv { opacity: 1; transform: none; transition: none; }
+    .card, .btn, .gc-progress-bar span, .gc-progress-dots a { transition: none; }
+  }
+
+  @media (max-width: 960px) {
+    .cards-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .flow::before { display: none; }
+    .journey { grid-template-columns: minmax(0, 1fr); }
+    .mosaic { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .tile-cal, .tile-card { grid-column: 1 / -1; }
+  }
+  @media (max-width: 760px) {
+    .gc { margin: 0; }
+    .gc-progress-dots, .gc-progress-home { display: none; }
+    .gc-progress-label { min-width: 0; }
+    .deck { border-radius: 16px; }
+    .cover-grid, .close-grid { grid-template-columns: minmax(0, 1fr); }
+    .cover-art svg { max-width: 260px; margin: 0 auto; }
+    .close-mark { display: none; }
+    .cards-3, .cards-4, .cards-5, .duo, .figures, .results { grid-template-columns: minmax(0, 1fr); }
+    .metric-table tbody tr { display: grid; }
+    .metric-table thead th:last-child { display: none; }
+    .metric-table td { padding-top: 0; padding-left: 60px; color: var(--slate); }
+    .alert { border-radius: 14px; }
+  }
+</style>

@@ -98,16 +98,15 @@ export const projects: Project[] = [
     },
     gallery: [
       {
-        src: "/media/last-connection/decision.webp",
-        alt: "Bar charts comparing missed connections and average simulated fare for the earliest flight, the cheapest flight, and the 90 percent rule.",
-        caption:
-          "Booking-rule backtest for Downtown Berkeley. Earliest flight, cheapest flight, and the 90% catch rule with fallback.",
+        src: "/media/last-connection/deck/dashboard-demo.webp",
+        alt: "Last Connection connection planner recommending UA 1299 from LAX to Downtown Berkeley, with flight options and the last rail itinerary.",
+        caption: "Dashboard demo from the team's slides. Ticket prices in the demo are illustrative.",
         fit: "contain",
       },
       {
-        src: "/media/last-connection/report-models.webp",
-        alt: "Page from the course report showing the model comparison on held-out SFO arrivals.",
-        caption: "Model comparison page from the final report.",
+        src: "/media/last-connection/deck/arrival-delay-chart.webp",
+        alt: "Bar chart of 2025 SFO gate arrival delay: 59.1 percent early, 16.8 percent 0 to 14 minutes late, 15.7 percent 15 to 59 minutes late, 8.4 percent 60 or more minutes late.",
+        caption: "SFO arrival delays in 2025, from the team's slides.",
         fit: "contain",
       },
     ],
@@ -117,13 +116,12 @@ export const projects: Project[] = [
       { value: "0.024", label: "Random Forest Brier score" },
       { value: "98,682", label: "Held-out arrivals, Berkeley" },
     ],
-    role: "Isaac owned the flight data: arrival-date reconstruction, connection outcomes, and the chronological train/test split. He also made the first commit, then the dashboard redesign and the final report.",
     team: [
-      { name: "Isaac Oliva-Moreno", detail: "Flight data, dashboard, report" },
-      { name: "Ruoyu Yan", detail: "Dashboard" },
-      { name: "Hanle Zhu", detail: "Modeling" },
-      { name: "Carine van Wiechen", detail: "Decision analysis" },
-      { name: "Yuxin Wu", detail: "Transit data" },
+      { name: "Isaac Oliva-Moreno" },
+      { name: "Ruoyu Yan" },
+      { name: "Hanle Zhu" },
+      { name: "Carine van Wiechen" },
+      { name: "Yuxin Wu" },
     ],
     stack: [
       "Python",
@@ -138,11 +136,6 @@ export const projects: Project[] = [
       {
         label: "Live dashboard",
         href: "https://lastconnection.isaacoliva.io",
-        visible: true,
-      },
-      {
-        label: "Final report (PDF)",
-        href: "/docs/ieor242a-last-connection-report.pdf",
         visible: true,
       },
       {
@@ -162,12 +155,12 @@ export const projects: Project[] = [
       {
         heading: "What the test set showed",
         paragraphs: [
-          "On the held-out January–August 2026 test, 98,682 arrivals in the Downtown Berkeley scenario, the selected Random Forest reached a Brier score of 0.024002. That is 6.25% lower than the empirical delay baseline at 0.025603.",
+          "On the held-out January to August 2026 test, 98,682 arrivals in the Downtown Berkeley scenario, the selected Random Forest reached a Brier score of 0.024002. That is 6.25% lower than the empirical delay baseline at 0.025603.",
           "A backtest of 13,947 origin-and-night comparisons to Downtown Berkeley tried three booking rules. Taking the cheapest flight missed the connection 6.14% of the time, at an average simulated fare of $187.74. Picking the cheapest flight with at least a 90% catch estimate, and falling back when none qualified, cut the miss rate to 1.06%. The average fare was $190.95, $3.21 more. The earliest-flight rule missed only 0.04% of connections and averaged $250.28.",
         ],
       },
     ],
-    note: "Flights near the deadline were sometimes over-confident. In the 85–90% predicted band, the average prediction was 87.6% and the observed catch rate was 79.2%.",
+    note: "Flights near the deadline were sometimes over-confident. In the 85 to 90% predicted band, the average prediction was 87.6% and the observed catch rate was 79.2%.",
   },
   {
     slug: "beatbase",
@@ -344,12 +337,11 @@ export const projects: Project[] = [
       { value: "74.9%", label: "Within 10 percentage points" },
       { value: "0.1093", label: "RMSE" },
     ],
-    role: "Isaac did most of the coding. Catherine Zheng, Yuhao, and Chengbang Liu (the EDA notebook) are the teammates named on the source repository.",
     team: [
-      { name: "Isaac Oliva-Moreno", detail: "Most of the coding" },
-      { name: "Catherine Zheng", detail: "catou88" },
-      { name: "Yuhao", detail: "ZH-YUH" },
-      { name: "Chengbang Liu", detail: "EDA notebook" },
+      { name: "Isaac Oliva-Moreno" },
+      { name: "Catherine Zheng" },
+      { name: "Yuhao" },
+      { name: "Chengbang Liu" },
     ],
     stack: [
       "Python",
@@ -451,11 +443,10 @@ export const projects: Project[] = [
       { value: "0.856", label: "Watch-only AUC" },
       { value: "15.4%", label: "Missed drowsy rate" },
     ],
-    role: "Isaac built the web app, the facial model, the fusion API, and the driver UI. That work landed as the merged web-app pull request: the dashboard, the facial model, score fusion, and the API notes.",
     team: [
-      { name: "Isaac Oliva-Moreno", detail: "Web app, facial model, fusion API, driver UI" },
+      { name: "Isaac Oliva-Moreno" },
       { name: "Sane-Wu" },
-      { name: "Eloy", detail: "ebonniol" },
+      { name: "Eloy" },
       { name: "Fleurine Jaegler" },
     ],
     stack: [
@@ -543,12 +534,15 @@ export const projects: Project[] = [
       { value: "48", label: "Profiles with no budget, age, or avoid-list violations" },
       { value: "500", label: "Character cap on the Sparky prompt" },
     ],
-    role: "On December 4, 2026 Isaac wrote the initial app, server, trend data, and Cloud Run deploy setup, then added the test suite and dev requirements so CI tests could run.",
     team: [
-      { name: "Isaac Oliva-Moreno", detail: "Initial app, server, trend data, tests" },
-      { name: "Catherine Zheng", detail: "catou88" },
-      { name: "Hanle Zhu", detail: "hanlezhu" },
-      { name: "baoscamellia", detail: "Recommendation refinement" },
+      { name: "Isaac Oliva-Moreno" },
+      { name: "Yuxin Wu" },
+      { name: "Beilin Bao" },
+      { name: "Yuhao Zhang" },
+      { name: "Catherine Zheng" },
+      { name: "Siyi Shen" },
+      { name: "Hanle Zhu" },
+      { name: "Camellia Bao" },
     ],
     stack: [
       "JavaScript",
