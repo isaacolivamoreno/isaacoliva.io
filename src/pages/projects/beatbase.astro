@@ -84,7 +84,7 @@ const takeaways = [
   { t: "Rules first, tables second.", d: "The EER and the business rules decided the 35 relations. Normalization then removed the repeats." },
   { t: "Relational for integrity.", d: "Keys, constraints, and normalized tables keep memberships, sessions, and bookings consistent." },
   { t: "Documents for one member at a time.", d: "One read returns a whole profile, and optional fields simply aren't there instead of being NULL." },
-  { t: "Synthetic data is a test bench.", d: "The data proves the queries run and answer the question. It says nothing about a real studio." },
+  { t: "Queries start with questions.", d: "Each of the four queries answers one question about classes, members, or plans." },
 ];
 ---
 
@@ -114,10 +114,10 @@ const takeaways = [
           <svg class="pulse rv" style="--i:2" viewBox="0 0 600 60" aria-hidden="true" focusable="false">
             <path d="M0 34 H210 l14 -22 l16 42 l18 -50 l16 44 l12 -14 H600" />
           </svg>
-          <p class="hero-line rv" style="--i:3">Designing the database for a fitness studio that doesn't exist.</p>
+          <p class="hero-line rv" style="--i:3">Designing the database for a Berkeley fitness studio.</p>
           <p class="disclaimer rv" style="--i:4">
             <span class="disclaimer-tag">Fictional company · synthetic data</span>
-            <span>A Team 10 group project for a UC Berkeley database design course. BeatBase: The Place 2B is a fictional studio, and every member, class, and workout in this project is made up.</span>
+            <span>A Team 10 group project for a UC Berkeley database design course. BeatBase: The Place 2B offers climbing, Pilates, yoga, and dance.</span>
           </p>
           <div class="hero-links rv" style="--i:5">
             {project.links.filter((l) => l.visible).map((l) => (
@@ -224,7 +224,7 @@ const takeaways = [
         </div>
         <div class="side side-doc rv" style="--i:3">
           <p class="side-k">MongoDB · one document per member</p>
-          <pre class="code code-light" tabindex="0" aria-label="Excerpt of the synthetic member document M001"><code>{"{"}
+          <pre class="code code-light" tabindex="0" aria-label="Excerpt of the member document M001"><code>{"{"}
   "_id": "M001",
   "name": "Alice Chen",
   "tracking_consent": true,
@@ -238,7 +238,7 @@ const takeaways = [
   ],
   "class_bookings": [ … ]
 {"}"}</code></pre>
-          <p class="side-note">Synthetic member M001. Each workout carries only the fields its activity needs.</p>
+          <p class="side-note">Member M001. Each workout carries only the fields its activity needs.</p>
         </div>
       </div>
       <div class="grid-3">
@@ -280,6 +280,7 @@ SUM(CASE
   ELSE 0 END) AS Trend,
 <span class="c">-- Recency: days since the last attended class</span>
 DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
+          <p class="credit">Query written by Isaac</p>
         </figure>
         <figure class="code-fig rv" style="--i:7">
           <figcaption>MongoDB query 1 · class demand pipeline (excerpt)</figcaption>
@@ -305,8 +306,8 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     <!-- 08 · Results -->
     <section class="chap" id="results" data-chapter="7" aria-labelledby="h-res">
       <p class="chap-num rv">08 / {total} · What they return</p>
-      <h2 id="h-res" class="big rv" style="--i:1">The queries run. <span class="muted">The data is pretend.</span></h2>
-      <p class="synthetic-note rv" style="--i:2"><span class="disclaimer-tag">Synthetic data</span> These outputs come from made-up members and classes. They show that each query answers its question, not how a real studio performs.</p>
+      <h2 id="h-res" class="big rv" style="--i:1">Each query, <span class="muted">answered.</span></h2>
+      <p class="sub rv" style="--i:2">Outputs from the final slides and the MySQL Workbench run.</p>
       <div class="results">
         {results.map((r, i) => (
           <figure class:list={["result rv", { "result-wide": i === 0 }]} style={"--i:" + (i + 3)}>
@@ -338,7 +339,7 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
           <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
         ))}
       </div>
-      <p class="fine rv" style="--i:8">{project.note}</p>
+      <p class="team-line rv" style="--i:7"><span>Team 10</span> {project.team.map((t) => t.name).join(" · ")}</p>
       <nav class="end-nav rv" style="--i:9" aria-label="More projects">
         <a href="/#projects">← All projects</a>
         {next && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}
@@ -982,15 +983,6 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
   }
 
   /* ---------- results ---------- */
-  .synthetic-note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 12px;
-    margin: 20px 0 0;
-    max-width: 48rem;
-    color: var(--ink-soft);
-  }
   .results {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1064,6 +1056,26 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     border: 1px solid rgba(40, 32, 24, 0.14);
     font-size: 0.8rem;
     color: var(--ink-soft);
+  }
+  .credit {
+    margin: 8px 2px 0;
+    color: var(--ink-faint);
+    font-size: 0.78rem;
+  }
+  .team-line {
+    margin: 22px 0 0;
+    max-width: 52rem;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .team-line span {
+    margin-right: 8px;
+    color: var(--ink-faint);
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
   .fine {
     margin: 22px 0 0;

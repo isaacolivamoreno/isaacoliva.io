@@ -179,9 +179,9 @@ export const projects: Project[] = [
     badge: "Fictional company · synthetic data",
     lede: "BeatBase is a fictional fitness studio in Berkeley that offers climbing, Pilates, yoga, and dance, designed as a database course project; all of its data is synthetic (made up). The relational model tracks memberships, classes, and attendance. The document model keeps one member’s wearables, workouts, and bookings together.",
     hero: {
-      src: "/media/beatbase/title.webp",
-      alt: "BeatBase title slide: relational and document database design for a fitness and wellness center, Team 10.",
-      caption: "Title slide from the final presentation.",
+      src: "/media/beatbase/cover.webp",
+      alt: "BeatBase cover: the member engagement question, excerpts of the MySQL and MongoDB queries, a k-means chart of member frequency against trend, and a bar chart of membership starts by month.",
+      caption: "Member engagement and membership starts: query excerpts and charts.",
       fit: "cover",
     },
     gallery: [
