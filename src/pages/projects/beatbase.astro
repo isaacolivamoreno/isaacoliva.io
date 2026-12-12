@@ -1,0 +1,1345 @@
+---
+import Base from "../../layouts/Base.astro";
+import { absoluteUrl, site } from "../../data/site";
+import { getProject, projects } from "../../data/projects";
+
+const project = getProject("beatbase")!;
+const path = "/projects/beatbase/";
+const next = projects[projects.findIndex((p) => p.slug === "beatbase") + 1];
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CreativeWork",
+  name: project.title,
+  headline: project.tagline,
+  description: project.lede,
+  url: absoluteUrl(path),
+  author: { "@type": "Person", name: site.name, url: site.url },
+  image: absoluteUrl(project.hero.src),
+};
+
+const chapters = [
+  { id: "start", label: "BeatBase" },
+  { id: "brief", label: "The brief" },
+  { id: "eer", label: "The EER" },
+  { id: "inheritance", label: "Inheritance" },
+  { id: "normalization", label: "Normalization" },
+  { id: "two-models", label: "MySQL vs MongoDB" },
+  { id: "queries", label: "Four questions" },
+  { id: "results", label: "What they return" },
+  { id: "my-part", label: "My part" },
+  { id: "takeaways", label: "Takeaways" },
+];
+const total = String(chapters.length).padStart(2, "0");
+const num = (i: number) => String(i).padStart(2, "0");
+
+const counts = [
+  { n: 35, label: "Relations", note: "35 CREATE TABLE statements in the MySQL DDL" },
+  { n: 11, label: "Subclasses", note: "Under Person, Activity, and Product_Type" },
+  { n: 6, label: "Weak entities", note: "Membership, Fitness_Goal, Activity_Record, Class_Session, Product_Instance, Equipment_Unit" },
+  { n: 8, label: "N:M relationships", note: "Prefers, Books, Buys, Supplies, Uses, Cleans, and more" },
+  { n: 5, label: "1:N relationships", note: "Membership_Plan → Membership, Instructor → Class_Session, and more" },
+  { n: 2, label: "Multivalued attributes", note: "Certifications, Goal_Update_Time" },
+];
+
+const trees = [
+  { root: "Person", kids: [{ name: "Member" }, { name: "Employee", kids: ["Instructor", "Non_Instructor"] }] },
+  { root: "Activity", kids: [{ name: "Weights" }, { name: "Cardio" }, { name: "Climbing" }, { name: "Fitness_Class" }] },
+  { root: "Product_Type", kids: [{ name: "Shirts" }, { name: "Bottles" }, { name: "Drinks" }] },
+];
+
+const forms = [
+  {
+    nf: "1NF",
+    before: "An instructor's certifications sit in one cell: \"CPR, First Aid\".",
+    after: "One row per certification in Certifications (Person_ID, Certification).",
+  },
+  {
+    nf: "2NF",
+    before: "Class_Session repeats Class_Name, which depends only on Activity_ID.",
+    after: "Class_Name lives in Fitness_Class. The session keeps its key (Activity_ID, Session_Start_Date, Session_Start_Hour).",
+  },
+  {
+    nf: "3NF",
+    before: "Membership repeats Plan_Name, which Plan_ID already determines.",
+    after: "Plan_Name lives in Membership_Plan. Membership keeps only Plan_ID.",
+  },
+];
+
+const sqlTables = ["Person", "Membership", "Membership_Plan", "Wearable_Device", "Activity_Record", "Heart_Rate_Reading", "Class_Session", "Books", "Instructor"];
+
+const queries = [
+  { db: "MySQL", n: "Q1", title: "Class demand & scheduling", q: "Which classes attract demand, and which turn bookings into attendance?", how: "A CTE joins Class_Session, Fitness_Class, and Books, then rolls sessions up by class and status." },
+  { db: "MySQL", n: "Q2", title: "Member engagement", q: "Who attends most, and who is fading?", how: "Frequency, trend, and recency per active member, then k-means (k = 4) in Python with pandas and scikit-learn.", mine: true },
+  { db: "MongoDB", n: "Q3", title: "Class demand & attendance", q: "Help BeatBase plan classes and assign instructors.", how: "$unwind the embedded class_bookings, then $group by class and session status." },
+  { db: "MongoDB", n: "Q4", title: "Membership starts by plan", q: "See which plans members choose and plan promotions.", how: "$unwind memberships, $group by month and plan, then pivot to Basic / Premium / Student." },
+];
+
+const results = [
+  { src: "/media/beatbase/story/engagement.webp", w: 1400, h: 788, alt: "Slide for MySQL query 2: a member-engagement table with four k-means segments and a scatter plot of class frequency against recent trend.", cap: "MySQL query 2, member engagement: the query's three features and the four k-means segments it produced." },
+  { src: "/media/beatbase/mysql.webp", w: 900, h: 507, alt: "MySQL Workbench screenshots of the class-demand query and of the table constraints.", cap: "MySQL query 1 running in MySQL Workbench next to the implemented keys and constraints." },
+  { src: "/media/beatbase/story/mongo-class-demand.webp", w: 1400, h: 788, alt: "Slide for MongoDB query 1 with its attendance and waitlist formulas, a small results table, and the aggregation pipeline.", cap: "MongoDB query 1: the aggregation pipeline and its output on the five sample documents." },
+];
+
+const mine = [
+  { k: "Design Project 1", t: "Data analysis", d: "I was on the team's data-analysis group with Shubhra Singhal, which owned the two analytical MySQL queries." },
+  { k: "MySQL · Python", t: "Interesting Query 2: member engagement", d: "I wrote the engagement query (90-day frequency, 30-day trend, recency, and a no-class-in-30-days flag) and the k-means segmentation on top of it." },
+  { k: "Design Project 2", t: "MongoDB setup and data loading", d: "I set up the MongoDB side and loaded the member documents so the team could run its pipelines." },
+  { k: "Portfolio repo", t: "Re-ran everything", d: "For the public repo I re-ran the SQL on MariaDB 11.8 and the pipelines on a local MongoDB. The output matched the slides and the report." },
+];
+
+const takeaways = [
+  { t: "Rules first, tables second.", d: "The EER and the business rules decided the 35 relations. Normalization then removed the repeats." },
+  { t: "Relational for integrity.", d: "Keys, constraints, and normalized tables keep memberships, sessions, and bookings consistent." },
+  { t: "Documents for one member at a time.", d: "One read returns a whole profile, and optional fields simply aren't there instead of being NULL." },
+  { t: "Synthetic data is a test bench.", d: "The data proves the queries run and answer the question. It says nothing about a real studio." },
+];
+---
+
+<Base title={project.title} description={project.lede} path={path} image={project.hero.src} jsonLd={jsonLd}>
+  <article class="story" aria-labelledby="story-title">
+    <a class="back" href="/#projects">← All projects</a>
+
+    <nav class="progress" aria-label="Story chapters">
+      <a class="progress-home" href="#start">BeatBase</a>
+      <span class="progress-label" aria-hidden="true"><span data-progress-label>{chapters[0].label}</span></span>
+      <span class="progress-count" aria-hidden="true"><span data-progress-num>01</span> / {total}</span>
+      <span class="progress-bar" aria-hidden="true"><span data-progress-bar></span></span>
+      <ol class="progress-dots">
+        {chapters.map((c, i) => (
+          <li><a href={"#" + c.id} data-dot={c.id}><span class="sr-only">{num(i + 1)}: {c.label}</span></a></li>
+        ))}
+      </ol>
+    </nav>
+
+    <!-- 01 · Hero -->
+    <section class="chap chap-hero" id="start" data-chapter="0">
+      <div class="folder theme-yellow">
+        <span class="folder-tab">Project {project.number}</span>
+        <div class="folder-body">
+          <p class="eyebrow rv" style="--i:0">{project.meta}</p>
+          <h1 id="story-title" class="mega rv" style="--i:1">BeatBase</h1>
+          <svg class="pulse rv" style="--i:2" viewBox="0 0 600 60" aria-hidden="true" focusable="false">
+            <path d="M0 34 H210 l14 -22 l16 42 l18 -50 l16 44 l12 -14 H600" />
+          </svg>
+          <p class="hero-line rv" style="--i:3">Designing the database for a fitness studio that doesn't exist.</p>
+          <p class="disclaimer rv" style="--i:4">
+            <span class="disclaimer-tag">Fictional company · synthetic data</span>
+            <span>BeatBase: The Place 2B was invented for a UC Berkeley database design course. Every member, class, and workout in this project is made up.</span>
+          </p>
+          <div class="hero-links rv" style="--i:5">
+            {project.links.filter((l) => l.visible).map((l) => (
+              <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+            ))}
+          </div>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#brief">Scroll the story <span aria-hidden="true">↓</span></a>
+    </section>
+
+    <!-- 02 · The brief -->
+    <section class="chap" id="brief" data-chapter="1" aria-labelledby="h-brief">
+      <p class="chap-num rv">02 / {total} · The brief</p>
+      <h2 id="h-brief" class="big rv" style="--i:1">25 employees. About 500 clients a year. <span class="muted">Climbing, Pilates, yoga, and dance under one roof.</span></h2>
+      <div class="grid-4">
+        <div class="card rv" style="--i:2"><span class="card-k">01 · Client</span><p>A Berkeley wellness center that tracks workouts with wearables, with members' consent.</p></div>
+        <div class="card rv" style="--i:3"><span class="card-k">02 · Problem</span><p>Operations and wearable data span many activities, so class planning, member analysis, and progress tracking are hard.</p></div>
+        <div class="card rv" style="--i:4"><span class="card-k">03 · Requirements</span><p>Bring memberships, classes, instructors, and workouts into one place. Support attendance analysis and progress summaries.</p></div>
+        <div class="card rv" style="--i:5"><span class="card-k">04 · Business rule</span><p>Each member gets a personal wearable. Workout, attendance, and fitness records belong to that member.</p></div>
+      </div>
+    </section>
+
+    <!-- 03 · EER -->
+    <section class="chap" id="eer" data-chapter="2" aria-labelledby="h-eer">
+      <p class="chap-num rv">03 / {total} · Requirements → EER</p>
+      <h2 id="h-eer" class="big rv" style="--i:1">The whole studio on one diagram.</h2>
+      <div class="eer-layout">
+        <figure class="eer-frame rv" style="--i:2">
+          <span class="tape tape-a" aria-hidden="true"></span>
+          <span class="tape tape-b" aria-hidden="true"></span>
+          <a href="/media/beatbase/design/eer-final-full.webp" target="_blank" rel="noopener noreferrer">
+            <img src="/media/beatbase/design/eer-final.webp" width="2000" height="1624" loading="lazy" decoding="async" alt="Final BeatBase extended entity-relationship diagram for the MySQL design, covering people, memberships, activities, class sessions, products, suppliers, and equipment." />
+          </a>
+          <figcaption>Final EER diagram (MySQL design). Select it to open full size.</figcaption>
+        </figure>
+        <ul class="counts">
+          {counts.map((c, i) => (
+            <li class="rv" style={"--i:" + (i + 3)}>
+              <strong data-count={c.n}>{c.n}</strong>
+              <span>{c.label}</span>
+              <small>{c.note}</small>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- 04 · Inheritance -->
+    <section class="chap" id="inheritance" data-chapter="3" aria-labelledby="h-inh">
+      <p class="chap-num rv">04 / {total} · Superclasses and subclasses</p>
+      <h2 id="h-inh" class="big rv" style="--i:1">Three families. <span class="muted">Eleven subclasses.</span></h2>
+      <p class="sub rv" style="--i:2">A climbing session and a yoga class are both an Activity, but they need different columns. Subclasses keep the shared fields in one place and the specific ones where they belong.</p>
+      <div class="trees">
+        {trees.map((t, i) => (
+          <div class="tree rv" style={"--i:" + (i + 3)}>
+            <span class="node node-root">{t.root}</span>
+            <ul>
+              {t.kids.map((k) => (
+                <li>
+                  <span class="node">{k.name}</span>
+                  {k.kids && (
+                    <ul>
+                      {k.kids.map((g) => <li><span class="node node-leaf">{g}</span></li>)}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 05 · Normalization -->
+    <section class="chap" id="normalization" data-chapter="4" aria-labelledby="h-norm">
+      <p class="chap-num rv">05 / {total} · Normalization</p>
+      <h2 id="h-norm" class="big rv" style="--i:1">Every fact, stored once.</h2>
+      <p class="sub rv" style="--i:2">The deck tests the schema against hypothetical violations, one per normal form.</p>
+      <ol class="forms">
+        {forms.map((f, i) => (
+          <li class="form rv" style={"--i:" + (i + 3)}>
+            <span class="nf">{f.nf}</span>
+            <p class="before"><span class="lbl">Before</span>{f.before}</p>
+            <span class="arrow" aria-hidden="true">→</span>
+            <p class="after"><span class="lbl">After</span>{f.after}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <!-- 06 · Two models -->
+    <section class="chap" id="two-models" data-chapter="5" aria-labelledby="h-two">
+      <p class="chap-num rv">06 / {total} · MySQL vs MongoDB</p>
+      <h2 id="h-two" class="big rv" style="--i:1">Same five members. <span class="muted">Two shapes.</span></h2>
+      <div class="versus">
+        <div class="side side-sql rv" style="--i:2">
+          <p class="side-k">MySQL · relational</p>
+          <p class="side-big"><strong>9</strong> tables · <strong>~83</strong> rows · up to <strong>8</strong> joins</p>
+          <ul class="table-chips">
+            {sqlTables.map((t) => <li>{t}</li>)}
+          </ul>
+          <p class="side-note">To show one full member profile, the data is spread across nine tables.</p>
+        </div>
+        <div class="side side-doc rv" style="--i:3">
+          <p class="side-k">MongoDB · one document per member</p>
+          <pre class="code code-light" tabindex="0" aria-label="Excerpt of the synthetic member document M001"><code>{"{"}
+  "_id": "M001",
+  "name": "Alice Chen",
+  "tracking_consent": true,
+  "memberships": [ {"{"} "plan_name": "Premium", … {"}"} ],
+  "workout_history": [
+    {"{"} "activity_type": "cardio",
+      "details": {"{"} "cardio_distance_km": 4.8 {"}"} {"}"},
+    {"{"} "activity_type": "climbing",
+      "details": {"{"} "climbing_is_completed": true {"}"} {"}"},
+    …
+  ],
+  "class_bookings": [ … ]
+{"}"}</code></pre>
+          <p class="side-note">Synthetic member M001. Each workout carries only the fields its activity needs.</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card rv" style="--i:4"><span class="card-k">Unused fields</span><p>30 of Alice's 40 activity-specific cells would be NULL in one shared activity table.</p></div>
+        <div class="card rv" style="--i:5"><span class="card-k">Cross-table rules</span><p>Checking attendance against session status may need a trigger in SQL.</p></div>
+        <div class="card rv" style="--i:6"><span class="card-k">Nested readings</span><p>Jordan's 17 heart-rate readings would each need their own relational row.</p></div>
+      </div>
+    </section>
+
+    <!-- 07 · Queries -->
+    <section class="chap" id="queries" data-chapter="6" aria-labelledby="h-q">
+      <p class="chap-num rv">07 / {total} · Analytical queries</p>
+      <h2 id="h-q" class="big rv" style="--i:1">Four questions, <span class="muted">two engines.</span></h2>
+      <ol class="queries">
+        {queries.map((q, i) => (
+          <li class:list={["query rv", { "query-mine": q.mine }]} style={"--i:" + (i + 2)}>
+            <div class="query-top">
+              <span class:list={["db", q.db === "MySQL" ? "db-sql" : "db-mongo"]}>{q.db}</span>
+              {q.mine && <span class="mine-tag">My query</span>}
+            </div>
+            <h3>{q.title}</h3>
+            <p class="query-q">{q.q}</p>
+            <p class="query-how">{q.how}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="code-pair">
+        <figure class="code-fig rv" style="--i:6">
+          <figcaption>MySQL query 2 · engagement features (excerpt)</figcaption>
+          <pre class="code" tabindex="0"><code><span class="c">-- Frequency: classes attended in the last 90 days</span>
+SUM(CASE WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 90 DAY
+    THEN 1 ELSE 0 END) AS Freq_90d,
+<span class="c">-- Trend: last 30 days vs. previous 30 days</span>
+SUM(CASE WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 30 DAY THEN 1
+         WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 60 DAY THEN -1
+         ELSE 0 END) AS Trend,
+<span class="c">-- Recency: days since the last attended class</span>
+DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
+        </figure>
+        <figure class="code-fig rv" style="--i:7">
+          <figcaption>MongoDB query 1 · class demand pipeline (excerpt)</figcaption>
+          <pre class="code" tabindex="0"><code>db.members.aggregate([
+  {"{"} $unwind: "$class_bookings" {"}"},
+  {"{"} $group: {"{"}
+      _id: {"{"} class_name: "$class_bookings.class_name",
+             session_status: "$class_bookings.session_status" {"}"},
+      total_requests: {"{"} $sum: 1 {"}"},
+      waitlisted: {"{"} $sum: {"{"} $cond: [
+        {"{"} $eq: ["$class_bookings.booking_status", "waitlisted"] {"}"},
+        1, 0 ] {"}"} {"}"}
+  {"}"} {"}"},
+  …
+])</code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 08 · Results -->
+    <section class="chap" id="results" data-chapter="7" aria-labelledby="h-res">
+      <p class="chap-num rv">08 / {total} · What they return</p>
+      <h2 id="h-res" class="big rv" style="--i:1">The queries run. <span class="muted">The data is pretend.</span></h2>
+      <p class="synthetic-note rv" style="--i:2"><span class="disclaimer-tag">Synthetic data</span> These outputs come from made-up members and classes. They show that each query answers its question, not how a real studio performs.</p>
+      <div class="results">
+        {results.map((r, i) => (
+          <figure class:list={["result rv", { "result-wide": i === 0 }]} style={"--i:" + (i + 3)}>
+            <img src={r.src} width={r.w} height={r.h} loading="lazy" decoding="async" alt={r.alt} />
+            <figcaption>{r.cap}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+
+    <!-- 09 · My part -->
+    <section class="chap" id="my-part" data-chapter="8" aria-labelledby="h-mine">
+      <div class="folder theme-ink">
+        <span class="folder-tab">Isaac's part</span>
+        <div class="folder-body">
+          <p class="chap-num chap-num-on-dark rv">09 / {total} · My part</p>
+          <h2 id="h-mine" class="big rv" style="--i:1">One team of twelve. <span class="muted-dark">Here's what I owned.</span></h2>
+          <ol class="mine">
+            {mine.map((m, i) => (
+              <li class="rv" style={"--i:" + (i + 2)}>
+                <span class="mine-k">{m.k}</span>
+                <h3>{m.t}</h3>
+                <p>{m.d}</p>
+              </li>
+            ))}
+          </ol>
+          <p class="team rv" style="--i:6"><span class="mine-k">Team 10</span> {project.team.map((t) => t.name).join(" · ")}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 · Takeaways -->
+    <section class="chap" id="takeaways" data-chapter="9" aria-labelledby="h-take">
+      <p class="chap-num rv">10 / {total} · Takeaways</p>
+      <h2 id="h-take" class="big rv" style="--i:1">What I'd keep from BeatBase.</h2>
+      <ol class="takeaways">
+        {takeaways.map((t, i) => (
+          <li class="rv" style={"--i:" + (i + 2)}>
+            <span class="t-num">{num(i + 1)}</span>
+            <h3>{t.t}</h3>
+            <p>{t.d}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="stack-row rv" style="--i:6">
+        {[...project.stack, "draw.io"].map((s) => <span>{s}</span>)}
+      </p>
+      <div class="end-links rv" style="--i:7">
+        {project.links.filter((l) => l.visible).map((l) => (
+          <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+        ))}
+      </div>
+      <p class="fine rv" style="--i:8">{project.note}</p>
+      <nav class="end-nav rv" style="--i:9" aria-label="More projects">
+        <a href="/#projects">← All projects</a>
+        {next && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}
+      </nav>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .story {
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --y: var(--yellow-bg);
+    padding-left: clamp(8px, 2vw, 28px);
+    padding-right: clamp(8px, 2vw, 28px);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* ---------- progress pill ---------- */
+  .progress {
+    position: sticky;
+    top: 12px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 auto;
+    width: fit-content;
+    max-width: 100%;
+    padding: 8px 10px 8px 16px;
+    background: rgba(255, 252, 249, 0.9);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 1px 2px rgba(40, 30, 20, 0.05), 0 10px 26px rgba(40, 30, 20, 0.08);
+    font-size: 0.8rem;
+    overflow: hidden;
+  }
+  .progress-home {
+    font-weight: 650;
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  .progress-label {
+    color: var(--ink-soft);
+    min-width: 8.5rem;
+    white-space: nowrap;
+  }
+  .progress-count {
+    color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .progress-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(40, 32, 24, 0.06);
+  }
+  .progress-bar span {
+    display: block;
+    height: 100%;
+    background: #d9a80f;
+    transform: scaleX(0.1);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease);
+  }
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .progress-dots a {
+    display: block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(40, 32, 24, 0.16);
+    transition: background 0.3s, transform 0.3s;
+  }
+  .progress-dots a[aria-current] {
+    background: var(--ink);
+    transform: scale(1.25);
+  }
+
+  /* ---------- chapters ---------- */
+  .chap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: min(calc(100svh - 60px), 980px);
+    padding: 72px 0;
+    scroll-margin-top: 64px;
+  }
+  .chap + .chap {
+    border-top: 1px solid var(--line);
+  }
+  .chap-hero {
+    padding-top: 36px;
+  }
+  .chap-num {
+    margin: 0 0 14px;
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .big {
+    margin: 0;
+    max-width: 18ch;
+    font-size: clamp(2.1rem, 5.4vw, 4.2rem);
+    font-weight: 580;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  .muted {
+    color: var(--ink-faint);
+  }
+  .sub {
+    margin: 18px 0 0;
+    max-width: 40rem;
+    color: var(--ink-soft);
+    font-size: 1.08rem;
+  }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 18px 18px 20px;
+  }
+  .card p {
+    margin: 8px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+  .card-k,
+  .side-k,
+  .mine-k {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .grid-4,
+  .grid-3 {
+    display: grid;
+    gap: 12px;
+    margin-top: 34px;
+  }
+  .grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 14px;
+  }
+
+  /* ---------- folders ---------- */
+  .folder {
+    position: relative;
+    margin-top: 34px;
+    background: var(--panel);
+    color: var(--panel-ink);
+    border-radius: 24px;
+  }
+  .folder-tab {
+    position: absolute;
+    top: -30px;
+    left: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 8.6rem;
+    height: 34px;
+    padding: 6px 14px 0;
+    background: var(--panel);
+    color: var(--panel-ink);
+    border-radius: 11px 18px 0 0;
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .folder-body {
+    padding: clamp(30px, 5vw, 60px) clamp(22px, 4.6vw, 56px) clamp(30px, 4.6vw, 52px);
+  }
+
+  /* ---------- hero ---------- */
+  .eyebrow {
+    margin: 0;
+    color: var(--panel-muted);
+    font-size: 0.78rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .mega {
+    margin: 14px 0 0;
+    font-size: clamp(4rem, 14vw, 10.5rem);
+    font-weight: 620;
+    letter-spacing: -0.065em;
+    line-height: 0.86;
+  }
+  .pulse {
+    display: block;
+    width: min(100%, 560px);
+    height: auto;
+    margin-top: 14px;
+    overflow: visible;
+  }
+  .pulse path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 760;
+    stroke-dashoffset: 0;
+  }
+  :global(html.story-js) .chap-hero .pulse path {
+    stroke-dashoffset: 760;
+  }
+  :global(html.story-js) .chap-hero.is-in .pulse path {
+    animation: draw 1.8s var(--ease) 0.35s forwards;
+  }
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .hero-line {
+    margin: 20px 0 0;
+    max-width: 26ch;
+    font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+    font-weight: 520;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+  .disclaimer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 26px 0 0;
+    max-width: 46rem;
+    color: var(--panel-muted);
+    font-size: 0.95rem;
+  }
+  .disclaimer-tag {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--yellow-bg);
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+  .hero-links,
+  .end-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 26px;
+  }
+  .hero-links a,
+  .end-links a,
+  .end-nav a {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 14px;
+    border-radius: var(--radius-pill);
+    background: #fff;
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 560;
+  }
+  .scroll-cue {
+    align-self: center;
+    margin-top: 26px;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+  .scroll-cue span {
+    display: inline-block;
+  }
+
+  /* ---------- EER ---------- */
+  .eer-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+    margin-top: 34px;
+  }
+  .eer-frame {
+    position: relative;
+    margin: 0;
+    background: #fff;
+    padding: 10px 10px 12px;
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.12);
+    transform: rotate(-1.2deg);
+  }
+  .eer-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .eer-frame figcaption {
+    margin-top: 8px;
+    color: var(--ink-faint);
+    font-size: 0.78rem;
+  }
+  .tape {
+    position: absolute;
+    width: 82px;
+    height: 24px;
+    background: rgba(240, 197, 58, 0.55);
+    z-index: 1;
+  }
+  .tape-a {
+    top: -10px;
+    left: 18px;
+    transform: rotate(-8deg);
+  }
+  .tape-b {
+    top: -10px;
+    right: 18px;
+    transform: rotate(7deg);
+  }
+  .counts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .counts li {
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    padding: 14px 14px 12px;
+  }
+  .counts li:first-child {
+    background: var(--yellow-bg);
+  }
+  .counts strong {
+    display: block;
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+    font-weight: 620;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .counts span {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .counts small {
+    display: block;
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font-size: 0.74rem;
+    line-height: 1.35;
+  }
+
+  /* ---------- trees ---------- */
+  .trees {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 14px;
+    margin-top: 34px;
+  }
+  .tree {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 20px;
+  }
+  .tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 18px;
+    border-left: 2px solid var(--line);
+    margin-left: 12px;
+  }
+  .tree > ul {
+    margin-top: 12px;
+  }
+  .tree li {
+    position: relative;
+    padding: 6px 0 6px 12px;
+  }
+  .tree li::before {
+    content: "";
+    position: absolute;
+    left: -18px;
+    top: 50%;
+    width: 24px;
+    border-top: 2px solid var(--line);
+  }
+  .tree li:has(> ul)::before {
+    top: 21px;
+  }
+  .tree li > ul {
+    margin-top: 6px;
+  }
+  .node {
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 10px;
+    background: var(--sheet);
+    border: 1px solid rgba(40, 32, 24, 0.1);
+    font-size: 0.88rem;
+    font-weight: 560;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  .node-root {
+    background: var(--ink);
+    color: var(--ink-fg);
+    border-color: var(--ink);
+  }
+  .node-leaf {
+    background: #fbf2d2;
+    border-color: rgba(217, 168, 15, 0.35);
+  }
+
+  /* ---------- normalization ---------- */
+  .forms {
+    display: grid;
+    gap: 12px;
+    list-style: none;
+    margin: 34px 0 0;
+    padding: 0;
+  }
+  .form {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) 28px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 18px 20px;
+  }
+  .nf {
+    font-size: 1.6rem;
+    font-weight: 640;
+    letter-spacing: -0.04em;
+  }
+  .form p {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .before {
+    color: var(--ink-faint);
+  }
+  .lbl {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 0.66rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .after .lbl {
+    color: #9a7408;
+  }
+  .arrow {
+    font-size: 1.3rem;
+    color: var(--ink-faint);
+    text-align: center;
+  }
+
+  /* ---------- versus ---------- */
+  .versus {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 14px;
+    margin-top: 34px;
+  }
+  .side {
+    border-radius: var(--radius-card);
+    padding: 22px;
+  }
+  .side-sql {
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  .side-doc {
+    background: var(--yellow-bg);
+    color: var(--yellow-fg);
+  }
+  .side-doc .side-k {
+    color: var(--yellow-muted);
+  }
+  .side-big {
+    margin: 10px 0 0;
+    font-size: 1.15rem;
+  }
+  .side-big strong {
+    font-size: 1.9rem;
+    font-weight: 640;
+    letter-spacing: -0.04em;
+  }
+  .table-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+  }
+  .table-chips li {
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: var(--sheet);
+    border: 1px dashed rgba(40, 32, 24, 0.22);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.76rem;
+  }
+  .side-note {
+    margin: 14px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+  }
+  .side-doc .side-note {
+    color: var(--yellow-muted);
+  }
+
+  /* ---------- code ---------- */
+  .code {
+    margin: 12px 0 0;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: var(--ink-bg);
+    color: #efe8d8;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .code-light {
+    background: rgba(255, 252, 249, 0.72);
+    color: var(--ink);
+  }
+  .code .c {
+    color: #c9b37a;
+  }
+
+  /* ---------- queries ---------- */
+  .queries {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    margin: 34px 0 0;
+    padding: 0;
+  }
+  .query {
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 18px;
+  }
+  .query-mine {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+  .query-top {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .db,
+  .mine-tag {
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    font-size: 0.66rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .db-sql {
+    background: #dfe8fb;
+    color: #23407e;
+  }
+  .db-mongo {
+    background: #dcefe2;
+    color: #1c5a35;
+  }
+  .mine-tag {
+    background: var(--ink);
+    color: var(--yellow-bg);
+  }
+  .query h3 {
+    margin: 14px 0 0;
+    font-size: 1.12rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .query-q {
+    margin: 8px 0 0;
+    font-size: 0.92rem;
+  }
+  .query-how {
+    margin: 10px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+  }
+  .code-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .code-fig {
+    margin: 0;
+    min-width: 0;
+  }
+  .code-fig figcaption {
+    font-size: 0.74rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  /* ---------- results ---------- */
+  .synthetic-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    margin: 20px 0 0;
+    max-width: 48rem;
+    color: var(--ink-soft);
+  }
+  .results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 28px;
+  }
+  .result {
+    margin: 0;
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 10px;
+  }
+  .result-wide {
+    grid-column: 1 / -1;
+  }
+  .result img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
+  .result figcaption {
+    margin: 10px 6px 4px;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+  }
+
+  /* ---------- my part ---------- */
+  .chap-num-on-dark,
+  .muted-dark {
+    color: var(--ink-muted);
+  }
+  .theme-ink .mine-k {
+    color: rgba(247, 242, 232, 0.55);
+  }
+  .mine {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    margin: 30px 0 0;
+    padding: 0;
+  }
+  .mine li {
+    border-radius: 18px;
+    background: rgba(247, 242, 232, 0.07);
+    border: 1px solid rgba(247, 242, 232, 0.12);
+    padding: 18px;
+  }
+  .mine li:nth-child(2) {
+    background: var(--yellow-bg);
+    color: var(--yellow-fg);
+    border-color: transparent;
+  }
+  .mine li:nth-child(2) .mine-k {
+    color: var(--yellow-muted);
+  }
+  .mine h3 {
+    margin: 8px 0 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .mine p {
+    margin: 8px 0 0;
+    font-size: 0.93rem;
+    opacity: 0.86;
+  }
+  .team {
+    margin: 22px 0 0;
+    color: var(--ink-muted);
+    font-size: 0.86rem;
+  }
+  .team .mine-k {
+    display: inline;
+    margin-right: 6px;
+  }
+
+  /* ---------- takeaways ---------- */
+  .takeaways {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    margin: 34px 0 0;
+    padding: 0;
+  }
+  .takeaways li {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 20px;
+  }
+  .t-num {
+    font-size: 0.74rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    color: #9a7408;
+  }
+  .takeaways h3 {
+    margin: 6px 0 0;
+    font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+  .takeaways p {
+    margin: 8px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.93rem;
+  }
+  .stack-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 26px 0 0;
+  }
+  .stack-row span {
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(40, 32, 24, 0.14);
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+  .fine {
+    margin: 22px 0 0;
+    max-width: 46rem;
+    color: var(--ink-faint);
+    font-size: 0.85rem;
+  }
+  .end-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 30px;
+  }
+
+  /* ---------- reveal motion ---------- */
+  :global(html.story-js) .rv {
+    opacity: 0;
+    transform: translateY(26px);
+    transition:
+      opacity 0.75s var(--ease) calc(var(--i, 0) * 80ms),
+      transform 0.75s var(--ease) calc(var(--i, 0) * 80ms);
+  }
+  :global(html.story-js) .is-in .rv {
+    opacity: 1;
+    transform: none;
+  }
+  :global(html.story-js) .eer-frame.rv {
+    transform: translateY(26px) rotate(-1.2deg);
+  }
+  :global(html.story-js) .is-in .eer-frame.rv {
+    transform: rotate(-1.2deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-cue span {
+      animation: bob 1.8s ease-in-out infinite;
+    }
+    @keyframes bob {
+      50% {
+        transform: translateY(4px);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.story-js) .rv,
+    :global(html.story-js) .is-in .rv {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+    :global(html.story-js) .eer-frame.rv,
+    :global(html.story-js) .is-in .eer-frame.rv {
+      transform: none;
+    }
+    :global(html.story-js) .chap-hero .pulse path {
+      stroke-dashoffset: 0;
+      animation: none;
+    }
+    .progress-bar span,
+    .progress-dots a {
+      transition: none;
+    }
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 900px) {
+    .grid-4,
+    .queries {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .eer-layout,
+    .versus,
+    .code-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .trees {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .trees .tree:first-child {
+      grid-column: 1 / -1;
+    }
+    .counts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 760px) {
+    .chap {
+      min-height: 0;
+      padding: 56px 0;
+    }
+    .chap-hero {
+      padding-top: 24px;
+    }
+    .progress-dots,
+    .progress-home {
+      display: none;
+    }
+    .progress {
+      padding-left: 14px;
+    }
+    .grid-4,
+    .grid-3,
+    .queries,
+    .trees,
+    .mine,
+    .takeaways,
+    .results {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .counts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .form {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    .arrow {
+      display: none;
+    }
+    .eer-frame,
+    :global(html.story-js) .is-in .eer-frame.rv {
+      transform: none;
+    }
+    :global(html.story-js) .eer-frame.rv {
+      transform: translateY(26px);
+    }
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const chaps = Array.from(document.querySelectorAll<HTMLElement>(".chap"));
+  const label = document.querySelector<HTMLElement>("[data-progress-label]");
+  const numEl = document.querySelector<HTMLElement>("[data-progress-num]");
+  const bar = document.querySelector<HTMLElement>("[data-progress-bar]");
+  const dots = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-dot]"));
+  const labels = dots.map((d) => d.textContent?.split(": ").slice(1).join(": ") ?? "");
+
+  if ("IntersectionObserver" in window) {
+    root.classList.add("story-js");
+
+    const countUp = (el: HTMLElement) => {
+      const target = Number(el.dataset.count);
+      if (reduce || !target) return;
+      const start = performance.now();
+      const dur = 900;
+      const tick = (now: number) => {
+        const p = Math.min(1, (now - start) / dur);
+        el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const el = e.target as HTMLElement;
+          el.classList.add("is-in");
+          el.querySelectorAll<HTMLElement>("[data-count]").forEach(countUp);
+          reveal.unobserve(el);
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
+    );
+    chaps.forEach((c) => reveal.observe(c));
+
+    const setActive = (i: number) => {
+      if (label) label.textContent = labels[i] || "";
+      if (numEl) numEl.textContent = String(i + 1).padStart(2, "0");
+      if (bar) bar.style.transform = "scaleX(" + (i + 1) / chaps.length + ")";
+      dots.forEach((d, j) => (j === i ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
+    };
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.chapter));
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    chaps.forEach((c) => spy.observe(c));
+    setActive(0);
+  }
+<\/script>
