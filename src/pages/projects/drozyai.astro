@@ -1,0 +1,683 @@
+---
+import StoryShell from "../../components/story/StoryShell.astro";
+import Chapter from "../../components/story/Chapter.astro";
+import StoryEnd from "../../components/story/StoryEnd.astro";
+import { getProject } from "../../data/projects";
+
+const project = getProject("drozyai")!;
+const photo = (name: string) => project.photos!.images.find((im) => im.src.endsWith("/" + name + ".webp"))!;
+
+const chapters = [
+  { id: "start", label: "Intro" },
+  { id: "goal", label: "The goal" },
+  { id: "pipeline", label: "The pipeline" },
+  { id: "signals", label: "Signals and data" },
+  { id: "scores", label: "The scores" },
+  { id: "advisor", label: "The advisor" },
+  { id: "speed", label: "Speed" },
+  { id: "hackathon", label: "At the hackathon" },
+  { id: "takeaways", label: "Takeaways" },
+];
+const total = chapters.length;
+
+const goals = [
+  { n: "01", k: "Accurate", d: "High AUC and a low missed-drowsy rate." },
+  { n: "02", k: "Personalised", d: "Each driver has a different resting heart rate, blink rate, and baseline." },
+  { n: "03", k: "Offline", d: "No network, no cloud, no privacy leak." },
+  { n: "04", k: "Explainable", d: "The driver should understand why the alert fired." },
+];
+
+const flow = [
+  { c: "blue", t: "Watch + camera", d: "Heart signals and a face view" },
+  { c: "orange", t: "Per-second features", d: "60-second windows" },
+  { c: "blue", t: "Two models", d: "One for the watch, one for the camera" },
+  { c: "yellow", t: "Late fusion", d: "Mean of the two scores" },
+  { c: "red", t: "Local advisor", d: "A small model on the device" },
+  { c: "green", t: "Driver", d: "Traffic light and voice" },
+];
+
+const watchFeatures = ["Mean heart rate", "HRV (RMSSD)", "Skin temperature trend", "Motion variance"];
+const camFeatures = ["Eye openness", "Eye closure (PERCLOS)", "Blink rate and timing", "Yawns and mouth opening"];
+
+// Axis starts at 0.80, like a deck chart, so the gaps are readable.
+const aucs = [
+  { name: "Watch only", v: 0.856 },
+  { name: "Camera only", v: 0.944 },
+  { name: "Fused (mean)", v: 0.966, hi: true },
+];
+const axis = (v: number) => ((v - 0.8) / 0.2) * 100;
+
+const models = [
+  { name: "Watch only", auc: "0.856", miss: "38.5%", fa: "51.0" },
+  { name: "Camera only", auc: "0.944", miss: "19.7%", fa: "39.9" },
+  { name: "Fused (mean)", auc: "0.966", miss: "15.4%", fa: "21.4", hi: true },
+];
+const fusions = [
+  { name: "Max", auc: "0.943", miss: "6.2%", fa: "102.3" },
+  { name: "Mean (chosen)", auc: "0.966", miss: "15.4%", fa: "21.4", hi: true },
+  { name: "Product", auc: "0.968", miss: "53.2%", fa: "2.9" },
+];
+
+const advisorSteps = [
+  { t: "Per-window weights", d: "The advisor decides how much to trust each model for the window at hand." },
+  { t: "Baseline-aware", d: "Features are compared with the driver's own first five minutes. Above and below are computed in Python and handed to the model as facts." },
+  { t: "Short narrative", d: "Two or three sentences with the specific features, magnitudes, and timings." },
+  { t: "Rule-based fallback", d: "If the model returns invalid JSON or fails, a rule-based advisor still produces a valid action." },
+  { t: "Action stays in band", d: "The action always matches the green, orange, or red score band. A story that contradicts it is rewritten." },
+];
+
+// Stage times from the report (Wi-Fi off, Apple Silicon Mac). Bars are scaled to the 630 ms upper total.
+const latency = [
+  { name: "Watch model", val: "23 ms", w: (23 / 630) * 100 },
+  { name: "Camera model", val: "11 ms", w: (11 / 630) * 100 },
+  { name: "Fusion", val: "0.01 ms", w: 0.4 },
+  { name: "Advisor", val: "376–597 ms", w: (597 / 630) * 100, note: "Language model plus rules" },
+  { name: "Total time to alert", val: "410–630 ms", w: 100, hi: true },
+];
+
+const takeaways = [
+  { t: "Two signals beat one.", d: "Fusing the watch and camera scores reached AUC 0.966, above 0.856 and 0.944 on their own." },
+  { t: "Count the misses and the false alarms.", d: "The three fusion rules each traded misses against false alarms. The mean kept both in the middle: 15.4% missed and 21.4 false alarms an hour." },
+  { t: "The model explains, it does not decide.", d: "The classifiers score the driver. The local language model only turns the score into a reason, with a rule-based fallback." },
+  { t: "It all runs on the device.", d: "Sub-second from signal to alert with Wi-Fi off, no cloud and no privacy leak." },
+];
+---
+
+<StoryShell
+  project={project}
+  theme="yellow"
+  chapters={chapters}
+  bar="#d9a400"
+  accentText="#7a5c00"
+  hero={{
+    line: project.tagline,
+    tag: "24-hour hackathon · team project",
+    blurb: project.lede,
+    art: "M0 30 C70 30 90 6 160 6 C230 6 250 30 300 30 C350 30 370 54 440 54 C510 54 530 30 600 30",
+    large: true,
+  }}
+>
+  <Chapter id="goal" n={2} total={total} eyebrow="The goal">
+    <Fragment slot="title">Alert before micro-sleep. <span class="muted">Stay quiet otherwise.</span></Fragment>
+    <p class="sub rv" style="--i:2">Drowsiness degrades reaction time, lane-keeping, and attention long before a driver falls asleep. The team set four requirements for a system that earns a driver's trust.</p>
+    <ol class="dz-goals">
+      {goals.map((g, i) => (
+        <li class="rv" style={"--i:" + (i + 3)}><span class="card-k">{g.n}</span><h3>{g.k}</h3><p>{g.d}</p></li>
+      ))}
+    </ol>
+    <div class="dz-vs">
+      <div class="dz-vs-a rv" style="--i:7"><span class="card-k">Alert too late</span><p>It misses the drowsy driver.</p></div>
+      <div class="dz-vs-mid rv" style="--i:8" aria-hidden="true">vs</div>
+      <div class="dz-vs-b rv" style="--i:9"><span class="card-k">Alert too often</span><p>Alert fatigue sets in, and drivers switch the system off.</p></div>
+    </div>
+  </Chapter>
+
+  <Chapter id="pipeline" n={3} total={total} eyebrow="The pipeline">
+    <Fragment slot="title">From two sensors <span class="muted">to one alert.</span></Fragment>
+    <ol class="dz-flow">
+      {flow.map((f, i) => (
+        <li class={"dz-box dz-" + f.c + " rv"} style={"--i:" + (i + 2)}>
+          <b>{f.t}</b>
+          <span>{f.d}</span>
+        </li>
+      ))}
+    </ol>
+    <div class="dz-two">
+      <figure class="dz-fig dz-fig-tall rv" style="--i:8">
+        <img src={photo("booth-watch").src} width="768" height="1024" loading="lazy" decoding="async" alt={photo("booth-watch").alt} />
+        <figcaption>The watch prototype on a wrist at the ASUS booth, with the demo on the screens behind it.</figcaption>
+      </figure>
+      <div class="dz-copy rv" style="--i:9">
+        <span class="card-k">How it fits together</span>
+        <p>A watch and a camera each feed their own model. The two scores are fused into one calibrated risk score.</p>
+        <p>A local language model then turns that score into a short reason and a recommended action for the driver.</p>
+        <p class="dz-lights" aria-label="Green, orange, and red score bands"><i class="g"></i><i class="o"></i><i class="r"></i><span>The driver sees a traffic light and hears a voice prompt.</span></p>
+      </div>
+    </div>
+  </Chapter>
+
+  <Chapter id="signals" n={4} total={total} eyebrow="Signals and data">
+    <Fragment slot="title">Two signals, <span class="muted">one dataset.</span></Fragment>
+    <div class="dz-sig">
+      <div class="dz-sig-a rv" style="--i:2">
+        <span class="card-k">The watch</span>
+        <p class="dz-sig-big"><strong>4</strong> features per 60-second window</p>
+        <ul class="dz-chips">{watchFeatures.map((f) => <li>{f}</li>)}</ul>
+        <p class="dz-note">Skin conductance (EDA) was dropped because the deployment watch cannot collect it. Removing it cost only 0.01 AUC.</p>
+      </div>
+      <div class="dz-sig-b rv" style="--i:3">
+        <span class="card-k">The camera</span>
+        <p class="dz-sig-big"><strong>11</strong> facial features per 60-second window</p>
+        <ul class="dz-chips">{camFeatures.map((f) => <li>{f}</li>)}</ul>
+        <p class="dz-note">Eye closure and blink rate are direct signals of drowsiness. Heart rate and skin temperature are indirect.</p>
+      </div>
+    </div>
+    <p class="sub rv" style="--i:4">Both models train on UL-DD, a drowsiness dataset with smartwatch and facial-video recordings. Sessions are labeled drowsy when the Karolinska Sleepiness Scale rating is 7 or higher.</p>
+    <ul class="counts counts-4">
+      <li class="rv" style="--i:5"><strong data-count="19">19</strong><span>Subjects</span><small>One awake and one drowsy session each</small></li>
+      <li class="rv" style="--i:6"><strong data-count="35">35</strong><span>Usable sessions</span><small>About 40 minutes each</small></li>
+      <li class="rv" style="--i:7"><strong>84,000</strong><span>Per-second rows</span><small>Watch and camera aligned into one table</small></li>
+      <li class="rv" style="--i:8"><strong>KSS 7+</strong><span>Labeled drowsy</span><small>A rating every four minutes</small></li>
+    </ul>
+  </Chapter>
+
+  <Chapter id="scores" n={5} total={total} eyebrow="The scores">
+    <Fragment slot="title">Fused beats <span class="muted">either alone.</span></Fragment>
+    <p class="sub rv" style="--i:2">AUC from the project report, higher is better. The bar axis starts at 0.80.</p>
+    <div class="dz-two dz-two-wide">
+      <div>
+        <ul class="s-bars">
+          {aucs.map((a, i) => (
+            <li class={"s-bar rv" + (a.hi ? " s-bar-hi" : "")} style={"--i:" + (i + 3)}>
+              <b>{a.name}</b>
+              <span class="s-track"><span style={"--w:" + axis(a.v) + "%"}></span></span>
+              <span class="s-val">{a.v.toFixed(3)}</span>
+            </li>
+          ))}
+        </ul>
+        <div class="s-table-wrap rv" style="--i:6">
+          <table class="s-table">
+            <thead><tr><th>Model</th><th>AUC</th><th>Missed drowsy</th><th>False alarms / h</th></tr></thead>
+            <tbody>
+              {models.map((m) => (
+                <tr class={m.hi ? "hi" : ""}><td>{m.name}</td><td>{m.auc}</td><td>{m.miss}</td><td>{m.fa}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="dz-fine rv" style="--i:7">The report lists the watch model at 0.856 in its headline metrics and 0.853 in the 5-fold cross-validation table.</p>
+      </div>
+      <figure class="dz-fig dz-fig-report rv" style="--i:5">
+        <a href="/docs/drozyai-project-report.pdf" target="_blank" rel="noopener noreferrer">
+          <img src={project.gallery[0].src} width="662" height="936" loading="lazy" decoding="async" alt={project.gallery[0].alt} />
+        </a>
+        <figcaption>{project.gallery[0].caption} Select it to open the full report.</figcaption>
+      </figure>
+    </div>
+
+    <h3 class="dz-h3 rv" style="--i:8">Three ways to fuse the scores</h3>
+    <div class="s-table-wrap rv" style="--i:9">
+      <table class="s-table">
+        <thead><tr><th>Fusion</th><th>AUC</th><th>Missed drowsy</th><th>False alarms / h</th></tr></thead>
+        <tbody>
+          {fusions.map((m) => (
+            <tr class={m.hi ? "hi" : ""}><td>{m.name}</td><td>{m.auc}</td><td>{m.miss}</td><td>{m.fa}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="dz-fine rv" style="--i:10">Max misses the fewest drowsy moments but raises the most false alarms. Product nearly silences false alarms but misses over half. The mean had the best balance, so the team chose it.</p>
+  </Chapter>
+
+  <Chapter id="advisor" n={6} total={total} eyebrow="The advisor">
+    <Fragment slot="title">A small model <span class="muted">that explains.</span></Fragment>
+    <p class="sub rv" style="--i:2">The language model is the advisor, not the classifier. It runs locally through Ollama with llama3.2:3b and turns the fused score and its context into a recommendation the driver can read.</p>
+    <div class="dz-two dz-two-even">
+      <div class="dz-code-wrap rv" style="--i:3">
+        <span class="card-k">Example advisor output, from the report</span>
+        <pre class="dz-code" tabindex="0"><code>{"{"}
+  "fused_score": 0.62,
+  "action": "take a break at the next rest area",
+  "reason": "Your blink rate has been below your baseline for the last 4 minutes, and your perclos is well above it. A break now will prevent further fatigue.",
+  "weights": {"{"} "watch": 0.38, "vision": 0.62 {"}"},
+  "confidence": 0.86
+{"}"}</code></pre>
+      </div>
+      <figure class="dz-fig rv" style="--i:4">
+        <img src={project.hero.src} width="1600" height="1100" loading="lazy" decoding="async" alt={project.hero.alt} />
+        <figcaption>{project.hero.caption}</figcaption>
+      </figure>
+    </div>
+    <ol class="s-steps">
+      {advisorSteps.map((s, i) => (
+        <li class="rv" style={"--i:" + (i + 5)}><h3>{s.t}</h3><p>{s.d}</p></li>
+      ))}
+    </ol>
+  </Chapter>
+
+  <Chapter id="speed" n={7} total={total} eyebrow="Speed">
+    <Fragment slot="title">Under a second, <span class="muted">offline.</span></Fragment>
+    <p class="sub rv" style="--i:2">Measured with Wi-Fi off on an Apple Silicon Mac. The language model is the dominant cost, and the whole path from signal to alert is still sub-second.</p>
+    <ul class="s-bars">
+      {latency.map((l, i) => (
+        <li class={"s-bar rv" + (l.hi ? " s-bar-hi" : "")} style={"--i:" + (i + 3)}>
+          <b>{l.name}{l.note && <small>{l.note}</small>}</b>
+          <span class="s-track"><span style={"--w:" + l.w + "%"}></span></span>
+          <span class="s-val">{l.val}</span>
+        </li>
+      ))}
+    </ul>
+    <p class="dz-fine rv" style="--i:8">Bars are scaled to the 630 ms upper total.</p>
+  </Chapter>
+
+  <Chapter id="hackathon" n={8} total={total} eyebrow="At the hackathon">
+    <Fragment slot="title">Twenty-four hours <span class="muted">at the ASUS booth.</span></Fragment>
+    <ul class="counts counts-4">
+      <li class="rv" style="--i:2"><strong>24 h</strong><span>To build it</span></li>
+      <li class="rv" style="--i:3"><strong data-count="4">4</strong><span>Teammates</span></li>
+      <li class="rv" style="--i:4"><strong>ASUS</strong><span>Local AI track</span></li>
+      <li class="rv" style="--i:5"><strong>SF Tech Week</strong><span>UCSC AI Hackathon</span></li>
+    </ul>
+    <div class="dz-mosaic">
+      <figure class="dz-m-main rv" style="--i:6">
+        <img src={photo("booth-team").src} width="1024" height="768" loading="lazy" decoding="async" alt={photo("booth-team").alt} />
+      </figure>
+      <figure class="rv" style="--i:7">
+        <img src={photo("desk").src} width="800" height="600" loading="lazy" decoding="async" alt={photo("desk").alt} />
+      </figure>
+      <figure class="rv" style="--i:8">
+        <img src={photo("live-dashboard").src} width="800" height="520" loading="lazy" decoding="async" alt={photo("live-dashboard").alt} />
+      </figure>
+    </div>
+    <p class="dz-fine rv" style="--i:9">{project.photos!.caption}. The demo ran locally. There is no hosted version.</p>
+  </Chapter>
+
+  <Chapter id="takeaways" n={9} total={total} eyebrow="Takeaways">
+    <Fragment slot="title">What to keep <span class="muted">from DrozyAI.</span></Fragment>
+    <ol class="takeaways">
+      {takeaways.map((t, i) => (
+        <li class="rv" style={"--i:" + (i + 2)}>
+          <span class="t-num">{String(i + 1).padStart(2, "0")}</span>
+          <h3>{t.t}</h3>
+          <p>{t.d}</p>
+        </li>
+      ))}
+    </ol>
+    <StoryEnd project={project} i={6} note={false} teamLabel="Team of four" />
+  </Chapter>
+</StoryShell>
+
+<style is:global>
+  .story .dz-goals {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    margin: 34px 0 0;
+    padding: 0;
+  }
+  .story .dz-goals li {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 18px 18px 22px;
+  }
+  .story .dz-goals li:first-child {
+    background: var(--panel);
+    color: var(--panel-ink);
+  }
+  .story .dz-goals li:first-child .card-k,
+  .story .dz-goals li:first-child p {
+    color: var(--panel-muted);
+  }
+  .story .dz-goals h3 {
+    margin: 22px 0 0;
+    font-size: clamp(1.3rem, 2.3vw, 1.75rem);
+    font-weight: 620;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+  }
+  .story .dz-goals p {
+    margin: 10px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.93rem;
+  }
+  .story .dz-vs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    margin-top: 14px;
+  }
+  .story .dz-vs > div:not(.dz-vs-mid) {
+    border-radius: var(--radius-card);
+    padding: 18px 20px;
+  }
+  .story .dz-vs p {
+    margin: 6px 0 0;
+    font-size: 1.05rem;
+    font-weight: 560;
+    letter-spacing: -0.02em;
+  }
+  .story .dz-vs-a {
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  .story .dz-vs-b {
+    background: var(--panel);
+    color: var(--panel-ink);
+  }
+  .story .dz-vs-b .card-k {
+    color: var(--panel-muted);
+  }
+  .story .dz-vs-mid {
+    color: var(--ink-faint);
+    font-size: 0.8rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* pipeline, in the boxed-flow style of the slide deck */
+  .story .dz-flow {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 26px;
+    list-style: none;
+    margin: 34px 0 0;
+    padding: 0;
+  }
+  .story .dz-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 150px;
+    padding: 16px 14px;
+    border: 3px solid var(--c);
+    border-radius: 18px;
+    background: var(--bg);
+    color: var(--c);
+    text-align: center;
+  }
+  .story .dz-box b {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .story .dz-box span {
+    color: var(--ink);
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  .story .dz-box + .dz-box::before {
+    content: "";
+    position: absolute;
+    left: -21px;
+    top: 50%;
+    border-left: 11px solid #4b4b4b;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+    transform: translateY(-50%);
+  }
+  .story .dz-blue { --c: #2a4a7f; --bg: #e7eef9; }
+  .story .dz-orange { --c: #b4601b; --bg: #fdeacc; }
+  .story .dz-yellow { --c: #5d4600; --bg: #f0c53a; }
+  .story .dz-yellow span { color: #1b1812; }
+  .story .dz-red { --c: #a62b2b; --bg: #fbe0df; }
+  .story .dz-green { --c: #2d7a33; --bg: #e1f0df; }
+
+  .story .dz-two {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 28px;
+    align-items: center;
+    margin-top: 30px;
+  }
+  .story .dz-two-wide { grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr); align-items: start; }
+  .story .dz-two-wide .s-bars { margin-top: 0; }
+  .story .dz-two-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .story .dz-fig {
+    margin: 0;
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 10px;
+  }
+  .story .dz-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
+  .story .dz-fig-tall img {
+    max-height: 520px;
+    object-fit: cover;
+  }
+  .story .dz-fig figcaption {
+    margin: 10px 6px 4px;
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+  }
+  .story .dz-copy p {
+    margin: 12px 0 0;
+    max-width: 34rem;
+    font-size: 1.1rem;
+    letter-spacing: -0.01em;
+  }
+  .story .dz-lights {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .story .dz-lights i {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+  }
+  .story .dz-lights .g { background: #3aa655; }
+  .story .dz-lights .o { background: #ee9a2a; }
+  .story .dz-lights .r { background: #d9443a; }
+  .story .dz-lights span {
+    margin-left: 6px;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+  }
+
+  .story .dz-sig {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 30px;
+  }
+  .story .dz-sig > div {
+    border-radius: var(--radius-card);
+    padding: 22px;
+  }
+  .story .dz-sig-a {
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  .story .dz-sig-b {
+    background: var(--panel);
+    color: var(--panel-ink);
+  }
+  .story .dz-sig-b .card-k,
+  .story .dz-sig-b .dz-note {
+    color: var(--panel-muted);
+  }
+  .story .dz-sig-big {
+    margin: 10px 0 0;
+    font-size: 1.1rem;
+  }
+  .story .dz-sig-big strong {
+    font-size: 2.2rem;
+    font-weight: 640;
+    letter-spacing: -0.04em;
+  }
+  .story .dz-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+  }
+  .story .dz-chips li {
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--sheet);
+    border: 1px solid rgba(40, 32, 24, 0.14);
+    font-size: 0.85rem;
+    font-weight: 560;
+    color: var(--ink);
+  }
+  .story .dz-sig-b .dz-chips li {
+    background: rgba(255, 252, 249, 0.6);
+  }
+  .story .dz-note {
+    margin: 14px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+  }
+  .story .dz-sig + .sub {
+    margin-top: 26px;
+  }
+  .story #signals .counts-4 {
+    margin-top: 18px;
+  }
+
+  .story .dz-h3 {
+    margin: 34px 0 0;
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  .story .dz-h3 + .s-table-wrap {
+    margin-top: 14px;
+  }
+  .story .dz-fine {
+    margin: 12px 2px 0;
+    max-width: 46rem;
+    color: var(--ink-faint);
+    font-size: 0.82rem;
+  }
+  .story .dz-fig-report img {
+    max-height: 560px;
+    object-fit: contain;
+    background: #fff;
+  }
+  .story .dz-code-wrap {
+    min-width: 0;
+  }
+  .story .dz-code {
+    margin: 12px 0 0;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: var(--ink-bg);
+    color: #efe8d8;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .story #advisor .s-steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .story .s-bar small {
+    margin-top: 2px;
+  }
+
+  .story .dz-mosaic {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .story .dz-mosaic figure {
+    margin: 0;
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 8px;
+    min-height: 0;
+  }
+  .story .dz-mosaic img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 13px;
+  }
+  .story .dz-m-main {
+    grid-row: 1 / 3;
+  }
+
+  @media (max-width: 1100px) {
+    .story .dz-goals {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .story .dz-flow {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 26px;
+    }
+    .story .dz-box:nth-child(4)::before {
+      display: none;
+    }
+    .story #advisor .s-steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 900px) {
+    .story .dz-two,
+    .story .dz-two-wide,
+    .story .dz-two-even {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .story .dz-fig-tall img {
+      max-height: 420px;
+    }
+  }
+  @media (max-width: 760px) {
+    .story .dz-vs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .story .dz-vs-mid {
+      text-align: center;
+    }
+    .story .dz-flow {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    .story .dz-box {
+      min-height: 0;
+    }
+    .story .dz-box + .dz-box::before {
+      left: 50%;
+      top: -19px;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 11px solid #4b4b4b;
+      border-bottom: 0;
+      transform: translateX(-50%);
+    }
+    .story .dz-box:nth-child(4)::before {
+      display: block;
+    }
+    .story .dz-goals,
+    .story .dz-sig,
+    .story #advisor .s-steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .story .dz-mosaic {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+    .story .dz-code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 0.74rem;
+    }
+    .story #scores .s-table {
+      font-size: 0.82rem;
+    }
+    .story #scores .s-table th,
+    .story #scores .s-table td {
+      padding: 10px 7px;
+      white-space: normal;
+    }
+    .story #scores .s-table th {
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+    }
+    .story .dz-m-main {
+      grid-row: auto;
+    }
+  }
+</style>
