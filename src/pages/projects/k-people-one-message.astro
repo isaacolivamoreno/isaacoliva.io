@@ -1,0 +1,830 @@
+---
+import Base from "../../layouts/Base.astro";
+import ArrowUpRight from "../../components/ArrowUpRight.astro";
+import { absoluteUrl, site } from "../../data/site";
+import { getProject, projects } from "../../data/projects";
+
+const project = getProject("k-people-one-message")!;
+const path = "/projects/k-people-one-message/";
+const idx = projects.findIndex((p) => p.slug === project.slug);
+const next = projects[idx + 1] ?? projects[0];
+const media = "/media/k-people-one-message/";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CreativeWork",
+  name: project.title,
+  headline: project.tagline,
+  description: project.lede,
+  url: absoluteUrl(path),
+  author: { "@type": "Person", name: site.name, url: site.url },
+  image: absoluteUrl(project.hero.src),
+};
+
+const chapters = [
+  { id: "start", label: "Intro" },
+  { id: "question", label: "The question" },
+  { id: "data", label: "Data and pipeline" },
+  { id: "model", label: "One model, nine ways" },
+  { id: "training", label: "Training results" },
+  { id: "bridge", label: "The bridge" },
+  { id: "choosing", label: "Choosing ten" },
+  { id: "greedy", label: "Greedy vs. exact" },
+  { id: "names", label: "Key experiment" },
+  { id: "scale", label: "At scale, and limits" },
+  { id: "next", label: "Now: k people" },
+  { id: "end", label: "Thank you" },
+];
+const total = String(chapters.length).padStart(2, "0");
+const num = (i: number) => String(i).padStart(2, "0");
+
+// Slide 4: the nine optimizers, grouped as in the deck.
+const optimizerGroups = [
+  { k: "Basic steps", items: ["GD", "SGD", "Momentum", "Nesterov"] },
+  { k: "Adaptive step sizes", items: ["AdaGrad", "RMSProp", "Adam"] },
+  { k: "Curvature / no gradient", items: ["L-BFGS", "SPSA"] },
+];
+
+// Slide 7: seed-picking methods.
+const methods = [
+  { ic: "IP", t: "Integer program (Gurobi)", d: "Exact best ten for the sampled scenarios", tone: "blue" },
+  { ic: "G", t: "Greedy", d: "Add the person who adds the most reach, ten times", tone: "green" },
+  { ic: "C", t: "CELF", d: "Same greedy rule, skips repeat work", tone: "green" },
+  { ic: "R", t: "Continuous relaxation", d: "Seeds as fractions, gradient steps, keep top ten", tone: "soft" },
+  { ic: "S", t: "SPSA", d: "Gradient-free: compares two random nudges", tone: "orange" },
+];
+
+// Slide 8: reach compared with the integer program (mean across ten networks, selection scenarios).
+const reach = [
+  { t: "Integer program", v: 100.0, tone: "bar" },
+  { t: "CELF (greedy)", v: 99.77, tone: "green" },
+  { t: "Nesterov", v: 99.68, tone: "soft" },
+  { t: "Frank-Wolfe", v: 99.58, tone: "soft" },
+  { t: "Degree discount", v: 92.09, tone: "pale" },
+  { t: "Highest degree", v: 85.74, tone: "pale" },
+];
+const axisMin = 80;
+const pct = (v: number) => ((v - axisMin) / (100 - axisMin)) * 100;
+
+// Network motif from the cover slide: blue nodes, a few red seeds.
+const nodes = [
+  [60, 40], [120, 22], [176, 52], [196, 112], [160, 166], [96, 176], [40, 132], [26, 78],
+  [104, 96], [146, 102], [74, 120], [130, 140],
+];
+const edges = [
+  [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0], [0, 8], [8, 9], [9, 3], [8, 10],
+  [10, 6], [9, 11], [11, 4], [11, 5], [1, 8], [2, 9], [10, 11],
+];
+const seeds = [1, 4, 10];
+---
+
+<Base title={project.title} description={project.lede} path={path} image={project.hero.src} jsonLd={jsonLd}>
+  <article class="kp" aria-labelledby="story-title">
+    <a class="kp-back" href="/#projects">← All projects</a>
+
+    <nav class="kp-bar" aria-label="Story chapters">
+      <a class="kp-brand" href="#start">kpeople<span>.onemessage</span></a>
+      <span class="kp-search" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+        <span data-progress-label>{chapters[0].label}</span>
+      </span>
+      <span class="kp-count" aria-hidden="true"><span data-progress-num>01</span> / {total}</span>
+      <span class="kp-bar-line" aria-hidden="true"><span data-progress-bar></span></span>
+      <ol class="kp-dots">
+        {chapters.map((c, i) => (
+          <li><a href={"#" + c.id} data-dot={c.id}><span class="sr-only">{num(i + 1)}: {c.label}</span></a></li>
+        ))}
+      </ol>
+    </nav>
+
+    <div class="kp-deck">
+      <!-- Cover, after slide 1: a profile page -->
+      <section class="chap kp-cover" id="start" data-chapter="0">
+        <div class="k-wrap">
+          <div class="k-card cover-card rv" style="--i:0">
+            <figure class="cover-photo">
+              <img src={media + "network-seeds.webp"} width="1563" height="1173" decoding="async" fetchpriority="high" alt="The SNAP ego-Facebook friendship network, with ten chosen seed users marked as red dots." />
+            </figure>
+            <div class="cover-profile">
+              <div class="cover-avatar" aria-hidden="true">
+                <svg viewBox="0 0 220 200">
+                  {edges.map(([a, b]) => (
+                    <line x1={nodes[a][0]} y1={nodes[a][1]} x2={nodes[b][0]} y2={nodes[b][1]} />
+                  ))}
+                  {nodes.map(([x, y], i) => (
+                    <circle cx={x} cy={y} r={seeds.includes(i) ? 11 : 9} class={seeds.includes(i) ? "seed" : ""} />
+                  ))}
+                </svg>
+              </div>
+              <div class="cover-copy">
+                <p class="cover-kicker">Final project</p>
+                <h1 id="story-title" class="cover-title">K People, One Message</h1>
+                <p class="cover-sub">How model training and seed selection shape simulated message spread in Facebook networks</p>
+              </div>
+            </div>
+            <div class="cover-chips">
+              <span class="k-chip">Optimization Analytics</span>
+              <span class="k-chip">UC Berkeley</span>
+              <span class="k-chip">Fall 2026</span>
+              <span class="k-chip star">Group project</span>
+              <span class="k-chip note">In progress</span>
+            </div>
+          </div>
+
+          <div class="cover-lower">
+            <div class="k-card rv" style="--i:1">
+              <div class="k-card-h">Info</div>
+              <dl class="k-card-b info">
+                <div><dt>Course</dt><dd>Optimization Analytics</dd></div>
+                <div><dt>School</dt><dd>UC Berkeley</dd></div>
+                <div><dt>Term</dt><dd>Fall 2026</dd></div>
+                <div><dt>Data</dt><dd>SNAP ego-Facebook</dd></div>
+              </dl>
+            </div>
+            <div class="k-card rv" style="--i:2">
+              <div class="k-card-h">About</div>
+              <div class="k-card-b">
+                <p class="lede">{project.lede}</p>
+                <a class="k-btn" href="#question">Scroll the story <span aria-hidden="true">↓</span></a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 2: the question, as a news-feed post -->
+      <section class="chap tone-stage" id="question" data-chapter="1">
+        <div class="k-wrap">
+          <p class="k-eyebrow rv" style="--i:0"><b>02 / {total}</b> The question</p>
+          <h2 class="k-head rv" style="--i:1">If we can tell only ten people, which ten spread it farthest?</h2>
+          <div class="q-grid">
+            <article class="k-card post rv" style="--i:2">
+              <header class="post-head">
+                <span class="post-avatar" aria-hidden="true"></span>
+                <span><b class="post-who">Our team</b><span class="post-when">posted a question</span></span>
+              </header>
+              <p class="post-text">Imagine you can tell only ten people about a campus event, and you want the news to keep spreading through their friends. Which ten should you tell first?</p>
+              <figure class="post-img">
+                <img src={media + "network-seeds.webp"} width="1563" height="1173" loading="lazy" decoding="async" alt="Friendship network with ten seed users marked in red, spread across different friend groups." />
+              </figure>
+              <footer class="post-actions" aria-hidden="true"><span>Like</span><span>Comment</span><span>Share</span></footer>
+            </article>
+            <div class="q-side">
+              <div class="k-card rv" style="--i:3">
+                <div class="k-card-h">Seeds</div>
+                <p class="k-card-b">The first ten people we tell. The <span class="t-red">red dots</span> in the picture.</p>
+              </div>
+              <div class="k-card rv" style="--i:4">
+                <div class="k-card-h">Influence maximization</div>
+                <p class="k-card-b">Picking seeds so the message reaches the most people.</p>
+              </div>
+              <div class="k-card rv" style="--i:5">
+                <div class="k-card-h">The catch</div>
+                <p class="k-card-b">Popular people often share friends. Someone from a <b>different circle</b> can spread it farther.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 3: data and pipeline -->
+      <section class="chap tone-page" id="data" data-chapter="2">
+        <div class="k-wrap">
+          <p class="k-eyebrow rv" style="--i:0"><b>03 / {total}</b> Data and pipeline</p>
+          <h2 class="k-head rv" style="--i:1">One public friendship network, three steps</h2>
+          <div class="k-stats three">
+            <div class="k-stat rv" style="--i:2"><span class="n">4,039</span><span class="l">people</span></div>
+            <div class="k-stat rv" style="--i:3"><span class="n">88,234</span><span class="l">friendships</span></div>
+            <div class="k-stat rv" style="--i:4"><span class="n">10</span><span class="l">ego networks (one person's friend group each)</span></div>
+          </div>
+          <p class="k-note rv" style="--i:5">
+            Public <a href="https://snap.stanford.edu/data/ego-Facebook.html" target="_blank" rel="noopener noreferrer">SNAP ego-Facebook data <ArrowUpRight /></a>, with anonymized yes/no profile features like school or employer.
+          </p>
+          <div class="k-card rv" style="--i:6">
+            <div class="k-card-h">How the project works</div>
+            <ol class="k-card-b pipe">
+              <li class="pipe-step c-orange"><span class="sq">1</span><span><b>Train a model</b>Nine ways to fit one friendship model</span></li>
+              <li class="pipe-step c-blue"><span class="sq">2</span><span><b>Set forwarding chances</b>Model scores become a chance per friendship</span></li>
+              <li class="pipe-step c-red"><span class="sq">3</span><span><b>Pick ten seeds</b>Simulate spread, choose, score on fresh runs</span></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 4: one model, nine ways to train it -->
+      <section class="chap tone-white" id="model" data-chapter="3">
+        <div class="k-wrap">
+          <p class="k-eyebrow rv" style="--i:0"><b>04 / {total}</b> <span class="part c-orange">Part 1</span> Training</p>
+          <h2 class="k-head rv" style="--i:1">One model, nine ways to train it</h2>
+          <div class="duo">
+            <div class="k-card rv" style="--i:2">
+              <div class="k-card-h">The model: logistic regression</div>
+              <div class="k-card-b">
+                <p class="k-lead">Each shared attribute gets a weight. The score says how friend-like a pair looks.</p>
+                {optimizerGroups.map((g) => (
+                  <div class="opt-group">
+                    <p class="opt-k">{g.k}</p>
+                    <p>{g.items.map((o) => <span class="k-chip">{o}</span>)}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div class="k-card rv" style="--i:3">
+              <div class="k-card-h">Intuition: walking down a landscape</div>
+              <div class="k-card-b">
+                <svg class="landscape" viewBox="0 0 420 250" role="img" aria-label="A loss curve shaped like a valley, with steps walking down from a start point to the lowest loss.">
+                  <path class="curve" d="M20 30 C 90 40, 120 200, 230 214 S 360 120, 400 40" />
+                  <text x="34" y="22" class="lbl">start</text>
+                  <circle cx="44" cy="40" r="8" class="dot-r" />
+                  <circle cx="96" cy="96" r="8" class="dot-r" />
+                  <circle cx="138" cy="160" r="8" class="dot-r" />
+                  <circle cx="184" cy="200" r="8" class="dot-r" />
+                  <path class="step" d="M50 48 L 88 88 M102 106 L 132 150 M146 170 L 176 194" />
+                  <circle cx="230" cy="214" r="9" class="dot-g" />
+                  <text x="230" y="242" text-anchor="middle" class="lbl b">lowest loss = best weights</text>
+                </svg>
+                <p class="k-small"><b>Loss</b> = how wrong the model is (the height). <b>Optimizer</b> = the rule for each step downhill.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 5: training results -->
+      <section class="chap tone-pale" id="training" data-chapter="4">
+        <div class="k-wrap">
+          <p class="k-eyebrow rv" style="--i:0"><b>05 / {total}</b> <span class="part c-orange">Part 1</span> Training results</p>
+          <h2 class="k-head rv" style="--i:1">Fast methods nearly tie the best</h2>
+          <div class="train-grid">
+            <figure class="k-card rv" style="--i:2">
+              <figcaption class="k-card-h">Training loss on ego network 107</figcaption>
+              <div class="k-card-b fig-b">
+                <img src={media + "loss-ego107.webp"} width="1560" height="960" loading="lazy" decoding="async" alt="Log-scale chart of the gap to the best training loss over 300 iterations on ego network 107. L-BFGS drops almost straight down, Adam improves slowly, and SPSA barely moves." />
+                <p class="k-small">Lower is better. L-BFGS stopped after 37 iterations.</p>
+              </div>
+            </figure>
+            <div class="train-stats">
+              <div class="k-stat rv" style="--i:3"><span class="n">0.714</span><span class="t">6.70 s</span><span class="l"><b>L-BFGS:</b> best mean test AUC</span></div>
+              <div class="k-stat good rv" style="--i:4"><span class="n">0.712</span><span class="t">0.26 to 0.29 s</span><span class="l"><b>AdaGrad, RMSProp, Adam:</b> about 25 times faster</span></div>
+              <div class="k-stat bad rv" style="--i:5"><span class="n">0.665</span><span class="t">3.20 s</span><span class="l"><b>SPSA:</b> last at this budget</span></div>
+              <p class="k-small rv" style="--i:6">AUC: chance a real friend pair scores above a non-friend pair. Averaged over 10 networks; time summed.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 6: the bridge -->
+      <section class="chap tone-white" id="bridge" data-chapter="5">
+        <div class="k-wrap">
+          <p class="k-eyebrow rv" style="--i:0"><b>06 / {total}</b> <span class="part c-blue">Bridge</span> From score to chance</p>
+          <h2 class="k-head rv" style="--i:1">The bridge: from model score to forwarding chance</h2>
+          <div class="duo">
+            <div class="bridge-side">
+              <div class="k-card rv" style="--i:2">
+                <div class="k-card-h">For each friendship u to v</div>
+                <div class="k-card-b">
+                  <p class="formula">p<sub>uv</sub> = 0.1 × σ(w · φ<sub>uv</sub>)</p>
+                  <ul class="defs">
+                    <li><b>φ<sub>uv</sub></b>: what the two friends share</li>
+                    <li><b>w</b>: the trained weights</li>
+                    <li><b>σ</b>: squashes any score into 0 to 1</li>
+                    <li><b>0.1</b>: caps every chance at 10% (our assumption)</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="k-stat rv" style="--i:3"><span class="n">5.3% to 6.3%</span><span class="l">average forwarding chance per network (L-BFGS model)</span></div>
+            </div>
+            <figure class="k-card rv" style="--i:4">
+              <figcaption class="k-card-h">Stronger ties forward more often</figcaption>
+              <div class="k-card-b fig-b">
+                <img src={media + "bridge-curve.webp"} width="1440" height="930" loading="lazy" decoding="async" alt="S-shaped curve of forwarding chance against model score, capped at 10 percent. Weak ties rarely forward; strong ties forward more." />
+              </div>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 7: simulating the spread -->
+      <section class="chap tone-stage" id="choosing" data-chapter="6">
+        <div class="k-wrap">
+          <p class="k-eyebrow rv" style="--i:0"><b>07 / {total}</b> <span class="part c-red">Part 2</span> Choosing ten</p>
+          <h2 class="k-head rv" style="--i:1">Simulating the spread, then choosing ten</h2>
+          <div class="duo">
+            <div class="k-card rv" style="--i:2">
+              <div class="k-card-h">One simulated spread (independent cascade)</div>
+              <div class="k-card-b">
+                <svg class="cascade" viewBox="0 0 420 220" role="img" aria-label="Small network: one seed reaches its connected group through open links; closed links stop the spread to a second group.">
+                  <line x1="70" y1="70" x2="150" y2="50" class="open" />
+                  <line x1="70" y1="70" x2="110" y2="150" class="open" />
+                  <line x1="150" y1="50" x2="200" y2="120" class="open" />
+                  <line x1="110" y1="150" x2="200" y2="120" class="open" />
+                  <line x1="200" y1="120" x2="290" y2="80" class="closed" />
+                  <line x1="200" y1="120" x2="290" y2="170" class="closed" />
+                  <line x1="290" y1="80" x2="370" y2="120" class="open" />
+                  <line x1="290" y1="170" x2="370" y2="120" class="open" />
+                  <circle cx="70" cy="70" r="16" class="n-seed" />
+                  <circle cx="150" cy="50" r="13" class="n-on" />
+                  <circle cx="110" cy="150" r="13" class="n-on" />
+                  <circle cx="200" cy="120" r="13" class="n-on" />
+                  <circle cx="290" cy="80" r="13" class="n-off" />
+                  <circle cx="290" cy="170" r="13" class="n-off" />
+                  <circle cx="370" cy="120" r="13" class="n-off" />
+                  <text x="40" y="200" class="lbl">reached group</text>
+                  <text x="292" y="212" class="lbl">not reached</text>
+                  <text x="300" y="132" class="lbl">closed links</text>
+                </svg>
+                <p class="k-small">Each link is open with chance p<sub>uv</sub>. A <span class="t-orange">seed</span> reaches its whole connected group.</p>
+                <p class="k-small"><b>200</b> scenarios to choose. <b>1,000</b> fresh ones to score.</p>
+              </div>
+            </div>
+            <div class="k-card rv" style="--i:3">
+              <div class="k-card-h">Seed-picking methods</div>
+              <ul class="k-card-b rows">
+                {methods.map((m) => (
+                  <li class="k-row">
+                    <span class={"ic c-" + m.tone}>{m.ic}</span>
+                    <span><b class="t">{m.t}</b><span class="d">{m.d}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 8: greedy nearly matched the exact solver -->
+      <section class="chap tone-white" id="greedy" data-chapter="7">
+        <div class="k-wrap">
+          <p class="k-eyebrow rv" style="--i:0"><b>08 / {total}</b> <span class="part c-red">Part 2</span> Results</p>
+          <h2 class="k-head rv" style="--i:1">Greedy nearly matched the exact solver</h2>
+          <div class="greedy-grid">
+            <div class="greedy-side">
+              <div class="k-stat good big rv" style="--i:2"><span class="n">99.77%</span><span class="l">of the integer program's reach, using greedy (CELF), on the scenarios used to choose seeds</span></div>
+              <div class="k-card rv" style="--i:3">
+                <div class="k-card-h">Average time per network</div>
+                <div class="k-card-b times">
+                  <div><span class="n g">~1 ms</span><span class="l">greedy (CELF)</span></div>
+                  <div><span class="n">~6.4 s</span><span class="l">integer program</span></div>
+                </div>
+              </div>
+              <p class="k-small rv" style="--i:4">On fresh scenarios, greedy's ten did better on <b>8 of 10</b> networks.</p>
+            </div>
+            <div class="k-card rv" style="--i:5">
+              <div class="k-card-h">Reach compared with the integer program</div>
+              <div class="k-card-b">
+                <ul class="bars">
+                  {reach.map((r) => (
+                    <li>
+                      <span class="bars-t">{r.t}</span>
+                      <span class="bars-track"><span class={"bars-fill c-" + r.tone} style={"width:" + pct(r.v).toFixed(2) + "%"}></span></span>
+                      <span class="bars-v">{r.v.toFixed(2)}%</span>
+                    </li>
+                  ))}
+                </ul>
+                <p class="bars-axis" aria-hidden="true"><span>80</span><span>85</span><span>90</span><span>95</span><span>100</span></p>
+                <p class="k-small">Mean across ten networks, selection scenarios. Axis starts at 80%.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 9: key experiment -->
+      <section class="chap tone-pale" id="names" data-chapter="8">
+        <div class="k-wrap">
+          <p class="k-eyebrow rv" style="--i:0"><b>09 / {total}</b> <span class="part c-green">Key experiment</span></p>
+          <h2 class="k-head rv" style="--i:1">Does the training optimizer change the ten names?</h2>
+          <div class="names-grid">
+            <figure class="k-card rv" style="--i:2">
+              <figcaption class="k-card-h">Compared with L-BFGS (greedy picks, 10 networks)</figcaption>
+              <div class="k-card-b fig-b">
+                <img src={media + "names-in-common.webp"} width="1875" height="1140" loading="lazy" decoding="async" alt="Two bar charts. Names in common with L-BFGS out of 10: redraw scenarios 3.57, GD 6.90, SGD 6.14, Momentum 6.70, Nesterov 6.64, AdaGrad 7.60, RMSProp 7.44, Adam 7.44, SPSA 4.92, flat chance 4.22. Reach difference in percent: 0.37, 0.18, 0.19, 0.22, 0.17, 0.20, 0.22, 0.19, 0.30, 0.47." />
+              </div>
+            </figure>
+            <div class="names-side">
+              <div class="k-stat bad rv" style="--i:3"><span class="n">3.57 names</span><span class="l">in common when we only redraw the scenarios. Reach changed 0.37%.</span></div>
+              <div class="k-stat rv" style="--i:4"><span class="n">4.92 to 7.60</span><span class="l">names in common when we change the optimizer. Largest reach gap 1.41%.</span></div>
+              <div class="k-stat mute rv" style="--i:5"><span class="n">0.33% fewer</span><span class="l">people reached with one flat chance on every link.</span></div>
+            </div>
+          </div>
+          <p class="takeaway rv" style="--i:6"><b>Takeaway:</b> different groups of ten reach about the same number of people.</p>
+        </div>
+      </section>
+
+      <!-- Slide 10: at scale, and limits -->
+      <section class="chap tone-blue" id="scale" data-chapter="9">
+        <div class="k-wrap">
+          <p class="k-eyebrow on-dark rv" style="--i:0"><b>10 / {total}</b> At scale</p>
+          <h2 class="k-head on-dark rv" style="--i:1">What we would do at scale, and our limits</h2>
+          <div class="duo">
+            <div class="k-card rv" style="--i:2">
+              <div class="k-card-h">Recommended at scale</div>
+              <div class="k-card-b">
+                <p class="combo"><span class="k-chip star">Mini-batch Adam</span><span aria-hidden="true">+</span><span class="k-chip ok">CELF</span></p>
+                <ul class="rows">
+                  <li class="k-row"><span class="ic c-orange">1</span><span><b class="t">Train on small batches</b><span class="d">Fast, and nearly as good as L-BFGS</span></span></li>
+                  <li class="k-row"><span class="ic c-green">2</span><span><b class="t">Pick seeds with CELF</b><span class="d">Nearly matches the exact solver</span></span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="k-card rv" style="--i:3">
+              <div class="k-card-h">Limits</div>
+              <ul class="k-card-b rows">
+                <li class="k-row"><span class="ic c-warn">!</span><span><b class="t">Simulated forwarding</b><span class="d">Spread is simulated, not observed</span></span></li>
+                <li class="k-row"><span class="ic c-warn">!</span><span><b class="t">No observed sharing data</b><span class="d">The data has friendships and profiles only</span></span></li>
+                <li class="k-row"><span class="ic c-warn">!</span><span><b class="t">Small scaling test</b><span class="d">4,039 people with a fixed 1% chance</span></span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="k-stats three">
+            <div class="k-stat rv" style="--i:4"><span class="n">~1/25</span><span class="l">of L-BFGS training time with Adam</span></div>
+            <div class="k-stat rv" style="--i:5"><span class="n">0.19%</span><span class="l">average reach difference from L-BFGS</span></div>
+            <div class="k-stat good rv" style="--i:6"><span class="n">≥ 99.15%</span><span class="l">of the best IP solutions found, CELF on 4,039 people</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Project update: from ten people to k people -->
+      <section class="chap tone-page" id="next" data-chapter="10">
+        <div class="k-wrap">
+          <p class="k-eyebrow rv" style="--i:0"><b>11 / {total}</b> <span class="part c-yellow">In progress</span> Project update</p>
+          <h2 class="k-head rv" style="--i:1">From ten people to k people</h2>
+          <p class="k-lead wide rv" style="--i:2">The first round asked which ten people should hear a message first. The project now asks two follow-up questions, which is where the name K People, One Message comes from.</p>
+          <div class="duo">
+            <div class="k-card rv" style="--i:3">
+              <div class="k-card-h">How much does one more invitation help?</div>
+              <div class="k-card-b">
+                <p>Choose the best group for each seed count in each of the ten ego networks, using the same 200 scenarios to choose and the same 1,000 fresh scenarios to score.</p>
+                <p class="kchips">{[1, 2, 3, 5, 7, 10].map((k) => <span class="k-chip">k = {k}</span>)}</p>
+                <p class="k-small">The plan is to plot average unique reach at each k and see where the gain per extra invitation slows down.</p>
+              </div>
+            </div>
+            <div class="k-card rv" style="--i:4">
+              <div class="k-card-h">Whom should we choose when costs vary?</div>
+              <div class="k-card-b">
+                <p>Maximize expected unique reach subject to a budget, Σ c<sub>i</sub>x<sub>i</sub> ≤ B, with illustrative fees set by friend count within each ego network.</p>
+                <ul class="fees">
+                  <li><span class="fee f-hi">$500</span>top 10%</li>
+                  <li><span class="fee f-mid">$250</span>next 30%</li>
+                  <li><span class="fee f-lo">$100</span>the rest</li>
+                </ul>
+                <p class="k-small">Planned budgets: $500, $1,000, and $1,500. The fees are assumptions supplied by the team, not data from Facebook.</p>
+              </div>
+            </div>
+          </div>
+          <p class="takeaway soft rv" style="--i:5"><b>In progress:</b> results from these experiments will be added here when the project is finished.</p>
+        </div>
+      </section>
+
+      <!-- Slide 11: thank you -->
+      <section class="chap tone-stage close" id="end" data-chapter="11">
+        <div class="k-wrap close-grid">
+          <div class="k-card rv" style="--i:0">
+            <div class="k-card-b close-b">
+              <h2 class="close-title">Thank you!</h2>
+              <p class="k-lead">Questions? Leave them on our wall.</p>
+              <p class="wall" aria-hidden="true">Write a comment...</p>
+              <p class="refs">Data: SNAP ego-Facebook (McAuley and Leskovec, NeurIPS 2012). Methods build on Kempe, Kleinberg and Tardos (KDD 2003), Leskovec et al. (KDD 2007), Spall (1992).</p>
+            </div>
+          </div>
+          <div class="k-card rv" style="--i:1">
+            <div class="k-card-h">Group project</div>
+            <div class="k-card-b">
+              <p class="close-label"><span class="k-chip star">Group project</span><span class="k-chip">Optimization Analytics</span></p>
+              {project.team.length > 0 && <p class="team">{project.team.map((t) => t.name).join(" · ")}</p>}
+              <p class="stack-k">Built with</p>
+              <p class="tools">{project.stack.map((s) => <span>{s}</span>)}</p>
+              {project.note && <p class="k-small">{project.note}</p>}
+            </div>
+          </div>
+        </div>
+        <nav class="k-wrap close-nav rv" style="--i:2" aria-label="More projects">
+          <a href="/#projects">← All projects</a>
+          {next && next.slug !== project.slug && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}
+        </nav>
+      </section>
+    </div>
+  </article>
+</Base>
+
+<script>
+  const root = document.documentElement;
+  const chaps = (Array.from(document.querySelectorAll(".kp .chap")) as HTMLElement[]);
+  const label = document.querySelector("[data-progress-label]");
+  const numEl = document.querySelector("[data-progress-num]");
+  const bar = (document.querySelector("[data-progress-bar]") as HTMLElement | null);
+  const dots = Array.from(document.querySelectorAll("[data-dot]"));
+  const labels = dots.map((d) => d.textContent?.split(": ").slice(1).join(": ") ?? "");
+
+  if ("IntersectionObserver" in window) {
+    root.classList.add("kp-js");
+    const items = (Array.from(document.querySelectorAll(".kp .rv")) as HTMLElement[]);
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add("is-in");
+          reveal.unobserve(e.target);
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -6% 0px" },
+    );
+    items.forEach((el) => reveal.observe(el));
+
+    const setActive = (i: number) => {
+      if (label) label.textContent = labels[i] || "";
+      if (numEl) numEl.textContent = String(i + 1).padStart(2, "0");
+      if (bar) bar.style.transform = "scaleX(" + (i + 1) / chaps.length + ")";
+      dots.forEach((d, j) => (j === i ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
+    };
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.chapter));
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    chaps.forEach((c) => spy.observe(c));
+    setActive(0);
+  }
+</script>
+
+<style>
+  .kp {
+    /* K People, One Message deck palette: classic social network blues, card greys, and the deck's red, green, orange and yellow accents */
+    --stage: #e9ebee;
+    --page: #f7f7f7;
+    --card: #ffffff;
+    --card-h: #edeff4;
+    --bar: #3b5998;
+    --bar-dark: #29487d;
+    --bar-deep: #1d3461;
+    --link: #3b5998;
+    --soft: #8b9dc3;
+    --pale: #dfe3ee;
+    --line: #dddfe2;
+    --line-blue: #bdc7d8;
+    --grey: #90949c;
+    --text: #1d2129;
+    --muted: #606770;
+    --green: #42b72a;
+    --green-ink: #2f7f1e;
+    --red: #d9534f;
+    --red-ink: #a94442;
+    --red-pale: #fdecea;
+    --red-line: #f2c4c0;
+    --orange: #f0883e;
+    --orange-ink: #b4581a;
+    --yellow: #e2c822;
+    --yellow-pale: #fff9d7;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --font: Tahoma, Verdana, "Segoe UI", "DejaVu Sans", "Lucida Grande", sans-serif;
+    font-family: var(--font);
+    color: var(--text);
+    margin: 0 calc(-1 * clamp(8px, 1.4vw, 10px));
+  }
+  .kp .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .kp-back { display: inline-flex; margin: 0 0 14px 10px; color: var(--muted); font-size: 0.9rem; text-decoration: none; }
+  .kp-back:hover { color: var(--link); }
+
+  /* Sticky chapter bar: the deck's blue top bar with its search box */
+  .kp-bar {
+    position: sticky; top: 12px; z-index: 30;
+    display: flex; align-items: center; gap: 14px;
+    width: fit-content; max-width: 100%; margin: 0 auto 14px;
+    padding: 7px 14px; overflow: hidden;
+    background: var(--bar); border: 1px solid var(--bar-dark); border-radius: 4px;
+    box-shadow: 0 8px 22px rgba(29, 52, 97, 0.22);
+    font-size: 0.8rem; color: #fff;
+  }
+  .kp-brand { color: #fff; font-weight: 700; font-size: 1rem; letter-spacing: -0.03em; text-decoration: none; white-space: nowrap; }
+  .kp-brand span { font-weight: 400; opacity: 0.75; }
+  .kp-search { display: inline-flex; align-items: center; gap: 7px; min-width: 12rem; padding: 4px 10px; background: #fff; border: 1px solid var(--bar-dark); border-radius: 3px; color: var(--muted); white-space: nowrap; }
+  .kp-search svg { width: 13px; height: 13px; fill: none; stroke: var(--grey); stroke-width: 2.4; stroke-linecap: round; }
+  .kp-count { color: var(--pale); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kp-bar-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--bar-dark); }
+  .kp-bar-line span { display: block; height: 100%; background: var(--green); transform: scaleX(0.08); transform-origin: left; transition: transform 0.5s var(--ease); }
+  .kp-dots { display: flex; gap: 5px; list-style: none; margin: 0; padding: 0; }
+  .kp-dots a { display: block; width: 8px; height: 8px; border-radius: 2px; background: var(--soft); transition: background 0.3s, transform 0.3s; }
+  .kp-dots a[aria-current] { background: #fff; transform: scale(1.25); }
+
+  /* One continuous strip of slide-toned sections */
+  .kp-deck { border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--stage); box-shadow: 0 30px 60px -34px rgba(29, 52, 97, 0.4); }
+  .chap { position: relative; padding: clamp(60px, 8.5vw, 104px) 0; scroll-margin-top: 70px; }
+  .k-wrap { width: min(100% - clamp(32px, 7vw, 96px), 1020px); margin: 0 auto; }
+  .tone-stage { background: var(--stage); }
+  .tone-page { background: var(--page); }
+  .tone-white { background: var(--card); }
+  .tone-pale { background: linear-gradient(180deg, var(--pale), var(--stage)); }
+  .tone-blue { background: linear-gradient(180deg, var(--bar), var(--bar-dark)); }
+  .chap + .chap { border-top: 1px solid var(--line); }
+
+  /* Headline language from the deck: link-blue bold heads, small grey eyebrow */
+  .k-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .k-eyebrow b { color: var(--link); }
+  .k-eyebrow.on-dark, .k-eyebrow.on-dark b { color: var(--pale); }
+  .part { padding: 2px 8px; border-radius: 3px; color: #fff; letter-spacing: 0.05em; }
+  .part.c-orange { background: var(--orange-ink); }
+  .part.c-blue { background: var(--bar); }
+  .part.c-red { background: var(--red-ink); }
+  .part.c-green { background: var(--green-ink); }
+  .part.c-yellow { background: var(--yellow); color: var(--text); }
+  .k-head { margin: 12px 0 26px; max-width: 28ch; color: var(--link); font-size: clamp(1.9rem, 4.4vw, 3.1rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; }
+  .k-head.on-dark { color: #fff; }
+  .k-lead { margin: 0 0 14px; font-size: 1.05rem; line-height: 1.5; }
+  .k-lead.wide { max-width: 46rem; margin-bottom: 24px; }
+  .k-small { margin: 12px 0 0; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
+  .k-note { margin: 16px 0 20px; color: var(--muted); font-size: 0.92rem; }
+  .k-note a { color: var(--link); font-weight: 700; text-decoration: none; }
+  .k-note a:hover { text-decoration: underline; }
+  .t-red { color: var(--red-ink); font-weight: 700; }
+  .t-orange { color: var(--orange-ink); font-weight: 700; }
+
+  /* Cards with grey header bars */
+  .k-card { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); min-width: 0; }
+  .k-card-h { display: block; padding: 11px 18px; background: var(--card-h); border-bottom: 1px solid var(--line-blue); border-radius: 4px 4px 0 0; color: var(--text); font-weight: 700; font-size: 0.95rem; }
+  .k-card-b { margin: 0; padding: 18px 20px; font-size: 0.98rem; line-height: 1.5; }
+  .k-card-b p { margin: 0 0 10px; }
+  .k-card-b p:last-child { margin-bottom: 0; }
+  .fig-b img { display: block; width: 100%; height: auto; }
+
+  .k-chip { display: inline-block; margin: 0 6px 8px 0; padding: 5px 10px; background: var(--card-h); border: 1px solid var(--line-blue); border-radius: 3px; color: var(--link); font-size: 0.85rem; font-weight: 700; }
+  .k-chip.star { background: var(--bar); border-color: var(--bar-dark); color: #fff; }
+  .k-chip.ok { background: var(--green); border-color: var(--green-ink); color: #fff; }
+  .k-chip.note { background: var(--yellow-pale); border-color: var(--yellow); color: var(--text); }
+  .k-btn { display: inline-flex; gap: 6px; margin-top: 6px; padding: 8px 14px; background: var(--bar); border: 1px solid var(--bar-dark); border-radius: 3px; color: #fff; font-weight: 700; font-size: 0.9rem; text-decoration: none; }
+  .k-btn:hover { background: var(--bar-dark); }
+
+  /* Stat boxes: "friend count" style */
+  .k-stats { display: grid; gap: 14px; }
+  .k-stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .k-stat { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; padding: 16px 18px; background: #fff; border: 1px solid var(--line-blue); border-radius: 4px; }
+  .k-stat .n { color: var(--link); font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+  .k-stat .t { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+  .k-stat .l { grid-column: 1 / -1; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
+  .k-stat.good { border-color: var(--green); box-shadow: inset 4px 0 0 var(--green); }
+  .k-stat.good .n { color: var(--green-ink); }
+  .k-stat.bad { border-color: var(--red-line); box-shadow: inset 4px 0 0 var(--red); }
+  .k-stat.bad .n { color: var(--red-ink); }
+  .k-stat.mute { box-shadow: inset 4px 0 0 var(--grey); }
+  .k-stat.mute .n { color: var(--muted); }
+  .k-stat.big .n { font-size: clamp(2.6rem, 6vw, 3.8rem); }
+
+  /* Cover: a profile page with the network as its cover photo */
+  .kp-cover { background: linear-gradient(180deg, var(--bar) 0 190px, var(--stage) 190px); padding-top: clamp(36px, 5vw, 56px); }
+  .cover-card { overflow: hidden; }
+  .cover-photo { margin: 0; height: clamp(180px, 26vw, 300px); background: #fff; border-bottom: 1px solid var(--line); overflow: hidden; }
+  .cover-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 46%; }
+  .cover-profile { display: flex; align-items: flex-start; gap: clamp(16px, 2.6vw, 28px); padding: 0 clamp(18px, 3vw, 30px); margin-top: clamp(-70px, -6vw, -40px); }
+  .cover-avatar { flex: none; width: clamp(110px, 15vw, 168px); aspect-ratio: 1; padding: 10px; background: #fff; border: 1px solid var(--line-blue); border-radius: 4px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); position: relative; }
+  .cover-avatar svg { display: block; width: 100%; height: 100%; }
+  .cover-avatar line { stroke: var(--soft); stroke-width: 3; }
+  .cover-avatar circle { fill: #fff; stroke: var(--bar); stroke-width: 4; }
+  .cover-avatar circle.seed { fill: var(--red); stroke: var(--red-ink); }
+  .cover-copy { min-width: 0; padding-top: calc(clamp(40px, 6vw, 70px) + 16px); }
+  .cover-kicker { margin: 0 0 6px; color: var(--muted); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .cover-title { margin: 0; color: var(--link); font-size: clamp(2.2rem, 5.6vw, 4.2rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
+  .cover-sub { margin: 10px 0 0; max-width: 40rem; color: var(--text); font-size: clamp(1rem, 1.7vw, 1.2rem); line-height: 1.4; }
+  .cover-chips { padding: 18px clamp(18px, 3vw, 30px) 12px; }
+  .cover-lower { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: 14px; margin-top: 14px; }
+  .info { display: grid; gap: 8px; }
+  .info div { display: grid; grid-template-columns: 4.6rem 1fr; gap: 8px; font-size: 0.92rem; }
+  .info dt { color: var(--muted); }
+  .info dd { margin: 0; color: var(--text); font-weight: 700; }
+  .lede { font-size: 1.02rem; }
+
+  /* News-feed post */
+  .q-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .q-side { display: grid; gap: 14px; }
+  .post-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 8px; }
+  .post-avatar { width: 44px; height: 44px; border-radius: 4px; background: var(--pale); border: 1px solid var(--line-blue); }
+  .post-who { display: block; color: var(--link); font-size: 1rem; }
+  .post-when { display: block; color: var(--grey); font-size: 0.82rem; }
+  .post-text { margin: 4px 18px 14px; font-size: 1.05rem; line-height: 1.5; }
+  .post-img { margin: 0 18px 14px; border: 1px solid var(--line); background: #fff; }
+  .post-img img { display: block; width: 100%; height: auto; }
+  .post-actions { display: flex; gap: 30px; padding: 10px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.86rem; font-weight: 700; }
+
+  /* Pipeline: the deck's numbered squares, colored by part */
+  .pipe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; list-style: none; }
+  .pipe-step { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 4px; border-top: 4px solid var(--c); font-size: 0.9rem; color: var(--muted); }
+  .pipe-step b { display: block; color: var(--link); font-size: 0.98rem; margin-bottom: 2px; }
+  .pipe-step .sq { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 3px; background: var(--c); color: #fff; font-weight: 700; }
+  .c-orange { --c: var(--orange-ink); }
+  .c-blue { --c: var(--bar); }
+  .c-red { --c: var(--red-ink); }
+  .c-green { --c: var(--green-ink); }
+  .c-soft { --c: var(--soft); }
+  .c-warn { --c: var(--red); }
+
+  .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .opt-group { margin-top: 10px; }
+  .opt-k { margin: 0 0 6px !important; color: var(--muted); font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+  .landscape { display: block; width: 100%; height: auto; }
+  .landscape .curve { fill: none; stroke: var(--bar); stroke-width: 4; }
+  .landscape .step { fill: none; stroke: var(--bar-dark); stroke-width: 2.5; stroke-dasharray: 5 5; }
+  .landscape .dot-r { fill: var(--red); }
+  .landscape .dot-g { fill: var(--green); stroke: #fff; stroke-width: 3; }
+  .landscape .lbl, .cascade .lbl { fill: var(--muted); font: 700 14px var(--font); }
+  .landscape .lbl.b { fill: var(--green-ink); }
+
+  .train-grid, .names-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .train-stats, .names-side, .bridge-side, .greedy-side { display: grid; gap: 12px; }
+
+  .formula { margin: 4px 0 14px !important; color: var(--link); font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; letter-spacing: -0.02em; }
+  .defs { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--muted); font-size: 0.92rem; }
+  .defs b { color: var(--text); }
+
+  .cascade { display: block; width: 100%; height: auto; }
+  .cascade .open { stroke: var(--bar); stroke-width: 3.5; }
+  .cascade .closed { stroke: var(--line-blue); stroke-width: 3; stroke-dasharray: 6 6; }
+  .cascade .n-seed { fill: var(--orange); stroke: var(--orange-ink); stroke-width: 3; }
+  .cascade .n-on { fill: var(--bar); }
+  .cascade .n-off { fill: var(--line); stroke: var(--grey); stroke-width: 2; }
+
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .k-card-b.rows { padding: 12px 20px; }
+  .k-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--stage); }
+  .k-row:last-child { border-bottom: 0; }
+  .k-row .ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 3px; background: var(--card-h); border: 1px solid var(--line-blue); border-left: 4px solid var(--c, var(--bar)); color: var(--link); font-weight: 700; font-size: 0.9rem; }
+  .k-row .t { display: block; color: var(--link); font-size: 0.98rem; }
+  .k-row .d { display: block; color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+  .k-row .ic.c-warn { background: var(--red-pale); border-color: var(--red-line); border-left-color: var(--red); color: var(--red-ink); }
+
+  /* Rebuilt bar chart from slide 8 */
+  .greedy-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); gap: 16px; align-items: start; }
+  .times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .times .n { display: block; color: var(--link); font-size: 1.7rem; font-weight: 700; letter-spacing: -0.03em; }
+  .times .n.g { color: var(--green-ink); }
+  .times .l { color: var(--muted); font-size: 0.86rem; }
+  .bars { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
+  .bars li { display: grid; grid-template-columns: 8.6rem minmax(0, 1fr) 4.6rem; align-items: center; gap: 10px; font-size: 0.9rem; }
+  .bars-t { color: var(--text); text-align: right; }
+  .bars-track { height: 26px; background: var(--page); border-left: 2px solid var(--muted); }
+  .bars-fill { display: block; height: 100%; }
+  .bars-fill.c-bar { background: var(--bar-dark); }
+  .bars-fill.c-green { background: var(--green); }
+  .bars-fill.c-soft { background: var(--soft); }
+  .bars-fill.c-pale { background: var(--line-blue); }
+  .bars-v { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .bars-axis { display: flex; justify-content: space-between; margin: 6px 4.6rem 0 calc(8.6rem + 10px) !important; color: var(--grey); font-size: 0.75rem; }
+
+  .takeaway { margin: 18px 0 0; padding: 14px 18px; background: var(--yellow-pale); border: 1px solid var(--yellow); border-radius: 4px; font-size: 1.05rem; }
+  .takeaway.soft { font-size: 0.98rem; }
+
+  .tone-blue .k-stat { border-color: var(--bar-deep); }
+  .tone-blue .k-stats { margin-top: 16px; }
+  .combo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; color: var(--muted); }
+  .combo .k-chip { margin: 0; }
+
+  .kchips .k-chip { margin-bottom: 6px; }
+  .fees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .fees li { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: 0.85rem; text-align: center; }
+  .fee { font-weight: 700; font-size: 1.2rem; color: var(--text); }
+  .fee.f-hi { color: var(--red-ink); }
+  .fee.f-mid { color: var(--orange-ink); }
+  .fee.f-lo { color: var(--green-ink); }
+
+  .close-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .close-b { padding: clamp(22px, 3.4vw, 36px); }
+  .close-title { margin: 0 0 8px; color: var(--link); font-size: clamp(2.6rem, 6vw, 4.4rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
+  .wall { margin: 14px 0 !important; padding: 10px 12px; border: 1px solid var(--line-blue); border-radius: 3px; color: var(--grey); background: #fff; }
+  .refs { color: var(--muted); font-size: 0.82rem; }
+  .close-label .k-chip { margin-bottom: 4px; }
+  .team { color: var(--text); font-weight: 700; }
+  .stack-k { margin: 10px 0 6px !important; color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tools span { padding: 3px 9px; border: 1px solid var(--line-blue); border-radius: 3px; background: var(--card-h); color: var(--link); font-size: 0.8rem; }
+  .close-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line-blue); }
+  .close-nav a { color: var(--link); font-weight: 700; text-decoration: none; }
+  .close-nav a:hover { text-decoration: underline; }
+
+  .kp a:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 3px; }
+
+  /* Staggered reveals */
+  :global(html.kp-js) .kp .rv { opacity: 0; transform: translateY(18px); transition: opacity 0.6s var(--ease) calc(var(--i, 0) * 60ms), transform 0.6s var(--ease) calc(var(--i, 0) * 60ms); }
+  :global(html.kp-js) .kp .rv.is-in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.kp-js) .kp .rv, :global(html.kp-js) .kp .rv.is-in { opacity: 1; transform: none; transition: none; }
+    .kp-bar-line span, .kp-dots a { transition: none; }
+  }
+
+  @media (max-width: 900px) {
+    .q-grid, .train-grid, .names-grid, .greedy-grid, .duo, .close-grid { grid-template-columns: minmax(0, 1fr); }
+    .pipe { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .kp { margin: 0; }
+    .kp-dots, .kp-brand { display: none; }
+    .kp-search { min-width: 0; }
+    .kp-deck { border-radius: 6px; }
+    .cover-lower, .k-stats.three { grid-template-columns: minmax(0, 1fr); }
+    .cover-profile { flex-direction: column; align-items: flex-start; margin-top: -48px; }
+    .cover-avatar { width: 104px; }
+    .cover-copy { padding-top: 0; }
+    .kp-cover { background: linear-gradient(180deg, var(--bar) 0 130px, var(--stage) 130px); }
+    .bars li { grid-template-columns: 6.4rem minmax(0, 1fr) 4rem; gap: 8px; font-size: 0.8rem; }
+    .bars-axis { margin: 6px 4rem 0 calc(6.4rem + 8px) !important; }
+    .fees { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

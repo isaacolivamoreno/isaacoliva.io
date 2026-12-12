@@ -84,5 +84,10 @@
   --walmart-muted: rgba(255, 255, 255, 0.92);
   --walmart-accent: #ffc220;
 
+  --social-bg: #3b5998;
+  --social-fg: #ffffff;
+  --social-muted: rgba(255, 255, 255, 0.9);
+  --social-accent: #42b72a;
+
   --space-page: clamp(16px, 3vw, 36px);
 }

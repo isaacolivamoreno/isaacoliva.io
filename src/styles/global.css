@@ -729,6 +729,16 @@ a.card-link {
   --tab-ink: var(--walmart-fg);
 }
 
+.theme-social {
+  --panel: var(--social-bg);
+  --panel-ink: var(--social-fg);
+  --panel-muted: var(--social-muted);
+  --panel-accent: var(--social-accent);
+  --panel-title: var(--social-fg);
+  --tab: var(--social-bg);
+  --tab-ink: var(--social-fg);
+}
+
 .panel-link {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(220px, 0.95fr);

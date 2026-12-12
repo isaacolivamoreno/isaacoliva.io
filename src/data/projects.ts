@@ -35,12 +35,16 @@ export const repositories = {
     href: "https://github.com/catou88/Calgorithms",
     visible: true,
   },
+  influenceMaximization: {
+    href: "https://github.com/isaacolivamoreno/influence-maximization",
+    visible: false,
+  },
 } as const;
 
 export type ThemeName = "ink" | "yellow" | "forest" | "coral" | "navy" | "green" | "orange";
 
 /** Colors for the stacked folder cards on the homepage only. */
-export type CardTheme = ThemeName | "slate" | "asphalt" | "teal" | "walmart";
+export type CardTheme = ThemeName | "slate" | "asphalt" | "teal" | "walmart" | "social";
 
 export type ProjectImage = {
   src: string;
@@ -604,6 +608,67 @@ export const projects: Project[] = [
       },
     ],
     note: "Gift Circles is a case-competition prototype. It is not affiliated with Walmart.",
+  },
+  {
+    slug: "k-people-one-message",
+    number: "06",
+    title: "K People, One Message",
+    theme: "navy",
+    cardTheme: "social",
+    meta: "Fall 2026 · Optimization Analytics · Group project",
+    tagline: "If we can tell only a few people, who should hear the message first?",
+    lede: "An optimization analytics group project on the public SNAP ego-Facebook data. We train one friendship model nine ways, turn its scores into a forwarding chance on every friendship, and compare exact and fast ways to pick the people who should hear a message first. The project is still in progress.",
+    panel: {
+      src: "/media/k-people-one-message/network-seeds.webp",
+      alt: "The SNAP ego-Facebook friendship network, with ten chosen seed users marked as red dots.",
+      caption: "The friendship network with ten chosen seeds in red, from the team's slides.",
+      fit: "cover",
+    },
+    hero: {
+      src: "/media/k-people-one-message/network-seeds.webp",
+      alt: "The SNAP ego-Facebook friendship network, with ten chosen seed users marked as red dots.",
+      caption: "The friendship network with ten chosen seeds in red, from the team's slides.",
+      fit: "cover",
+    },
+    gallery: [
+      {
+        src: "/media/k-people-one-message/loss-ego107.webp",
+        alt: "Line chart of the gap to the best training loss on ego network 107 for SPSA, Adam and L-BFGS over 300 iterations, log scale.",
+        caption: "Training loss on ego network 107, from the team's slides.",
+        fit: "contain",
+      },
+      {
+        src: "/media/k-people-one-message/names-in-common.webp",
+        alt: "Bar charts comparing each training optimizer's ten seed names and reach with L-BFGS.",
+        caption: "Names in common and reach difference compared with L-BFGS, from the team's slides.",
+        fit: "contain",
+      },
+    ],
+    stats: [
+      { value: "4,039", label: "People in the ego-Facebook data" },
+      { value: "0.714", label: "Best mean test AUC, L-BFGS" },
+      { value: "99.77%", label: "Greedy (CELF) reach vs. the integer program" },
+      { value: "3.57", label: "Names in common when only the scenarios are redrawn" },
+    ],
+    team: [],
+    stack: ["Python", "NumPy", "pandas", "SciPy", "NetworkX", "scikit-learn", "Gurobi", "Matplotlib", "Jupyter"],
+    links: [
+      {
+        label: "GitHub",
+        href: repo.influenceMaximization.href,
+        visible: repo.influenceMaximization.visible,
+      },
+    ],
+    sections: [
+      {
+        heading: "What has been built",
+        paragraphs: [
+          "Logistic regression trained with nine optimizers on ten ego networks, a bridge that turns each model into forwarding chances, and seed selection by an integer program, greedy and CELF, gradient methods on a relaxation, and SPSA.",
+        ],
+      },
+    ],
+    note: "Forwarding is simulated, not observed. The data has friendships and profiles only.",
+    badge: "In progress",
   },
 ];
 
