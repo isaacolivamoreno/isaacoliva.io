@@ -155,6 +155,42 @@ export const personal = {
       photo: "/media/recent-food.webp",
       alt: "A bowl of beef noodle soup.",
     },
+    {
+      title: "Homemade Chinese food",
+      place: "Sane's",
+      photo: "/media/sanes-homemade-chinese.webp",
+      alt: "A table spread with homemade Chinese dishes, rice, and drinks.",
+    },
+    {
+      title: "Homemade chilaquiles",
+      place: "Made by Isaac",
+      photo: "/media/homemade-chilaquiles.webp",
+      alt: "A plate of homemade chilaquiles topped with avocado and cheese.",
+    },
+    {
+      title: "Oysters",
+      place: "Little Italy",
+      photo: "/media/little-italy-oysters.webp",
+      alt: "Oysters on the half shell over ice, with cocktail sauce and lemon.",
+    },
+    {
+      title: "Homemade quesabirria and agua de jamaica",
+      place: "Homemade",
+      photo: "/media/homemade-quesabirria.webp",
+      alt: "A plate of quesabirria tacos with rice, cilantro, and a container of agua de jamaica.",
+    },
+    {
+      title: "Crickets",
+      place: "Chapultepec",
+      photo: "/media/chapultepec-crickets.webp",
+      alt: "A small cup of seasoned crickets held in two hands.",
+    },
+    {
+      title: "Elote",
+      place: "Mexico City",
+      photo: "/media/mexico-city-elote.webp",
+      alt: "A hand holding up an elote on a stick, coated and seasoned.",
+    },
   ] as AteItem[],
   photo: {
     src: "/media/first-day-berkeley.webp",
