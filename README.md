@@ -13,6 +13,10 @@ npm run dev
 
 `npm run build` writes the site to `dist/`. `npm run preview` serves that folder.
 
+## Design playbook
+
+[docs/DESIGN_PLAYBOOK.md](docs/DESIGN_PLAYBOOK.md) explains how the slide-inspired, continuous-scroll project story pages and the matching hosted dashboards are designed, built, checked, and deployed: deck extraction, palettes, Astro page structure, homepage folder cards, dashboard restyle previews, visual QA, and the `gh-pages` deploy.
+
 ## Add a project
 
 Projects are data, not one-off pages. Edit `src/data/projects.ts`.
