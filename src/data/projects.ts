@@ -451,11 +451,10 @@ export const projects: Project[] = [
       { value: "0.856", label: "Watch-only AUC" },
       { value: "15.4%", label: "Missed drowsy rate" },
     ],
-    role: "Isaac built the web app, the facial model, the fusion API, and the driver UI. That work landed as the merged web-app pull request: the dashboard, the facial model, score fusion, and the API notes.",
     team: [
-      { name: "Isaac Oliva-Moreno", detail: "Web app, facial model, fusion API, driver UI" },
+      { name: "Isaac Oliva-Moreno" },
       { name: "Sane-Wu" },
-      { name: "Eloy", detail: "ebonniol" },
+      { name: "Eloy" },
       { name: "Fleurine Jaegler" },
     ],
     stack: [

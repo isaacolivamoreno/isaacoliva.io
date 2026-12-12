@@ -1,16 +1,28 @@
 ---
-import StoryShell from "../../components/story/StoryShell.astro";
-import Chapter from "../../components/story/Chapter.astro";
-import StoryEnd from "../../components/story/StoryEnd.astro";
-import { getProject } from "../../data/projects";
+import Base from "../../layouts/Base.astro";
+import { absoluteUrl, site } from "../../data/site";
+import { getProject, projects } from "../../data/projects";
 
 const project = getProject("drozyai")!;
-const photo = (name: string) => project.photos!.images.find((im) => im.src.endsWith("/" + name + ".webp"))!;
+const path = "/projects/drozyai/";
+const next = projects[projects.findIndex((p) => p.slug === "drozyai") + 1];
+const m = (name: string) => "/media/drozyai/" + name;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CreativeWork",
+  name: project.title,
+  headline: project.tagline,
+  description: project.lede,
+  url: absoluteUrl(path),
+  author: { "@type": "Person", name: site.name, url: site.url },
+  image: absoluteUrl(project.hero.src),
+};
 
 const chapters = [
   { id: "start", label: "Intro" },
   { id: "goal", label: "The goal" },
-  { id: "pipeline", label: "The pipeline" },
+  { id: "architecture", label: "Architecture" },
   { id: "signals", label: "Signals and data" },
   { id: "scores", label: "The scores" },
   { id: "advisor", label: "The advisor" },
@@ -18,44 +30,31 @@ const chapters = [
   { id: "hackathon", label: "At the hackathon" },
   { id: "takeaways", label: "Takeaways" },
 ];
-const total = chapters.length;
+const total = String(chapters.length).padStart(2, "0");
+const num = (i: number) => String(i).padStart(2, "0");
 
 const goals = [
-  { n: "01", k: "Accurate", d: "High AUC and a low missed-drowsy rate." },
-  { n: "02", k: "Personalised", d: "Each driver has a different resting heart rate, blink rate, and baseline." },
-  { n: "03", k: "Offline", d: "No network, no cloud, no privacy leak." },
-  { n: "04", k: "Explainable", d: "The driver should understand why the alert fired." },
-];
-
-const flow = [
-  { c: "blue", t: "Watch + camera", d: "Garmin heart signals and a face view" },
-  { c: "orange", t: "Per-second features", d: "60-second windows" },
-  { c: "blue", t: "Two models", d: "One for the watch, one for the camera" },
-  { c: "yellow", t: "Late fusion", d: "Mean of the two scores" },
-  { c: "red", t: "Local advisor", d: "A small model on the device" },
-  { c: "green", t: "Driver", d: "Traffic light and voice" },
+  { k: "Accurate", d: "High AUC and a low missed-drowsy rate." },
+  { k: "Personalised", d: "Each driver has a different resting heart rate, blink rate, and baseline." },
+  { k: "Offline", d: "No network, no cloud, no privacy leak." },
+  { k: "Explainable", d: "The driver should understand why the alert fired." },
 ];
 
 const watchFeatures = ["Mean heart rate", "HRV (RMSSD)", "Skin temperature trend", "Motion variance"];
-const camFeatures = ["Eye openness", "Eye closure (PERCLOS)", "Blink rate and timing", "Yawns and mouth opening"];
+const camFeatures = ["Eye openness", "Eye closure (PERCLOS)", "Blink rate and timing", "Yawns and mouth opening", "Tracking coverage"];
 
-// Axis starts at 0.80, like a deck chart, so the gaps are readable.
+// Axis starts at 0.80, like a report chart, so the gaps are readable.
 const aucs = [
-  { name: "Garmin watch only", v: 0.856 },
-  { name: "Camera only", v: 0.944 },
-  { name: "Fused (mean)", v: 0.966, hi: true },
+  { name: "Garmin watch only", v: 0.856, c: "amber" },
+  { name: "Camera only", v: 0.944, c: "teal" },
+  { name: "Fused (mean)", v: 0.966, c: "fused" },
 ];
 const axis = (v: number) => ((v - 0.8) / 0.2) * 100;
 
-const models = [
-  { name: "Watch only", auc: "0.856", miss: "38.5%", fa: "51.0" },
-  { name: "Camera only", auc: "0.944", miss: "19.7%", fa: "39.9" },
-  { name: "Fused (mean)", auc: "0.966", miss: "15.4%", fa: "21.4", hi: true },
-];
 const fusions = [
-  { name: "Max", auc: "0.943", miss: "6.2%", fa: "102.3" },
-  { name: "Mean (chosen)", auc: "0.966", miss: "15.4%", fa: "21.4", hi: true },
-  { name: "Product", auc: "0.968", miss: "53.2%", fa: "2.9" },
+  { name: "Max", auc: "0.943", miss: "6.2%", fa: "102.3", tone: "Fewest misses, most false alarms" },
+  { name: "Mean", auc: "0.966", miss: "15.4%", fa: "21.4", tone: "The balance the team chose", hi: true },
+  { name: "Product", auc: "0.968", miss: "53.2%", fa: "2.9", tone: "Almost silent, misses over half" },
 ];
 
 const advisorSteps = [
@@ -68,616 +67,1774 @@ const advisorSteps = [
 
 // Stage times from the report (Wi-Fi off, Apple Silicon Mac). Bars are scaled to the 630 ms upper total.
 const latency = [
-  { name: "Watch model", val: "23 ms", w: (23 / 630) * 100 },
-  { name: "Camera model", val: "11 ms", w: (11 / 630) * 100 },
-  { name: "Fusion", val: "0.01 ms", w: 0.4 },
-  { name: "Advisor", val: "376–597 ms", w: (597 / 630) * 100, note: "Language model plus rules" },
-  { name: "Total time to alert", val: "410–630 ms", w: 100, hi: true },
+  { name: "Watch model", val: "23 ms", w: (23 / 630) * 100, c: "amber" },
+  { name: "Camera model", val: "11 ms", w: (11 / 630) * 100, c: "teal" },
+  { name: "Fusion", val: "0.01 ms", w: 0.6, c: "mint" },
+  { name: "Advisor", val: "376 to 597 ms", w: (597 / 630) * 100, c: "orange", note: "Language model plus rules" },
+  { name: "Total time to alert", val: "410 to 630 ms", w: 100, c: "ink" },
 ];
 
 const takeaways = [
   { t: "Two signals beat one.", d: "Fusing the watch and camera scores reached AUC 0.966, above 0.856 and 0.944 on their own." },
   { t: "Count the misses and the false alarms.", d: "The three fusion rules each traded misses against false alarms. The mean kept both in the middle: 15.4% missed and 21.4 false alarms an hour." },
   { t: "The model explains, it does not decide.", d: "The classifiers score the driver. The local language model only turns the score into a reason, with a rule-based fallback." },
-  { t: "It all runs on the device.", d: "Sub-second from signal to alert with Wi-Fi off, no cloud and no privacy leak." },
+  { t: "It all runs on the device.", d: "Under a second from signal to alert with Wi-Fi off, with no cloud and no privacy leak." },
 ];
 ---
 
-<StoryShell
-  project={project}
-  theme="yellow"
-  chapters={chapters}
-  bar="#d9a400"
-  accentText="#7a5c00"
-  hero={{
-    line: project.tagline,
-    tag: "24-hour hackathon · team project",
-    blurb: project.lede,
-    art: "M0 30 C70 30 90 6 160 6 C230 6 250 30 300 30 C350 30 370 54 440 54 C510 54 530 30 600 30",
-    large: true,
-  }}
->
-  <Chapter id="goal" n={2} total={total} eyebrow="The goal">
-    <Fragment slot="title">Alert before micro-sleep. <span class="muted">Stay quiet otherwise.</span></Fragment>
-    <p class="sub rv" style="--i:2">Drowsiness degrades reaction time, lane-keeping, and attention long before a driver falls asleep. The team set four requirements for a system that earns a driver's trust.</p>
-    <ol class="dz-goals">
-      {goals.map((g, i) => (
-        <li class="rv" style={"--i:" + (i + 3)}><span class="card-k">{g.n}</span><h3>{g.k}</h3><p>{g.d}</p></li>
-      ))}
-    </ol>
-    <div class="dz-vs">
-      <div class="dz-vs-a rv" style="--i:7"><span class="card-k">Alert too late</span><p>It misses the drowsy driver.</p></div>
-      <div class="dz-vs-mid rv" style="--i:8" aria-hidden="true">vs</div>
-      <div class="dz-vs-b rv" style="--i:9"><span class="card-k">Alert too often</span><p>Alert fatigue sets in, and drivers switch the system off.</p></div>
-    </div>
-  </Chapter>
+<Base title={project.title} description={project.lede} path={path} image={project.hero.src} jsonLd={jsonLd}>
+  <article class="story dz" aria-labelledby="story-title">
+    <a class="back" href="/#projects">← All projects</a>
 
-  <Chapter id="pipeline" n={3} total={total} eyebrow="The pipeline">
-    <Fragment slot="title">From two sensors <span class="muted">to one alert.</span></Fragment>
-    <ol class="dz-flow">
-      {flow.map((f, i) => (
-        <li class={"dz-box dz-" + f.c + " rv"} style={"--i:" + (i + 2)}>
-          <b>{f.t}</b>
-          <span>{f.d}</span>
-        </li>
-      ))}
-    </ol>
-    <div class="dz-two">
-      <figure class="dz-fig dz-fig-tall rv" style="--i:8">
-        <img src={photo("booth-watch").src} width="768" height="1024" loading="lazy" decoding="async" alt={photo("booth-watch").alt} />
-        <figcaption>The Garmin watch prototype on a wrist at the ASUS booth, with the demo on the screens behind it.</figcaption>
-      </figure>
-      <div class="dz-copy rv" style="--i:9">
-        <span class="card-k">How it fits together</span>
-        <p>A watch and a camera each feed their own model. The two scores are fused into one calibrated risk score.</p>
-        <p>A local language model then turns that score into a short reason and a recommended action for the driver.</p>
-        <p class="dz-lights" aria-label="Green, orange, and red score bands"><i class="g"></i><i class="o"></i><i class="r"></i><span>The driver sees a traffic light and hears a voice prompt.</span></p>
-      </div>
-    </div>
-  </Chapter>
+    <nav class="progress" aria-label="Story chapters">
+      <a class="progress-home" href="#start"><img src={m("app-icon.webp")} width="20" height="20" alt="" />DrozyAI</a>
+      <span class="progress-label" aria-hidden="true"><span data-progress-label>{chapters[0].label}</span></span>
+      <span class="progress-count" aria-hidden="true"><span data-progress-num>01</span> / {total}</span>
+      <span class="progress-bar" aria-hidden="true"><span data-progress-bar></span></span>
+      <ol class="progress-dots">
+        {chapters.map((c, i) => (
+          <li><a href={"#" + c.id} data-dot={c.id}><span class="sr-only">{num(i + 1)}: {c.label}</span></a></li>
+        ))}
+      </ol>
+    </nav>
 
-  <Chapter id="signals" n={4} total={total} eyebrow="Signals and data">
-    <Fragment slot="title">Two signals, <span class="muted">one dataset.</span></Fragment>
-    <div class="dz-sig">
-      <div class="dz-sig-a rv" style="--i:2">
-        <span class="card-k">The Garmin watch</span>
-        <p class="dz-sig-big"><strong>4</strong> features per 60-second window</p>
-        <ul class="dz-chips">{watchFeatures.map((f) => <li>{f}</li>)}</ul>
-        <p class="dz-note">Skin conductance (EDA) was dropped because the deployment watch cannot collect it. Removing it cost only 0.01 AUC.</p>
+    <!-- 01 · Hero -->
+    <section class="chap chap-hero" id="start" data-chapter="0">
+      <div class="folder">
+        <span class="folder-tab">Project {project.number}</span>
+        <div class="folder-body hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow rv" style="--i:0"><img class="hero-icon" src={m("app-icon.webp")} width="40" height="40" alt="DrozyAI app icon: a mint eye above a heartbeat line." />{project.meta}</p>
+            <h1 id="story-title" class="mega rv" style="--i:1">Drozy<span>AI</span></h1>
+            <svg class="pulse rv" style="--i:2" viewBox="0 0 600 60" aria-hidden="true" focusable="false">
+              <path class="pulse-base" d="M0 34 H230 l12 -18 l16 38 l16 -44 l14 40 l10 -16 H600" />
+            </svg>
+            <p class="hero-line rv" style="--i:3">On-device drowsiness detection from a Garmin watch and a camera.</p>
+            <p class="disclaimer rv" style="--i:4">
+              <span class="disclaimer-tag">24-hour hackathon · team project</span>
+              <span>Built by a team of four at the ASUS Local AI Hackathon. Two models score the driver, the scores are fused, and a local model explains the alert. Nothing in that loop needs a network.</span>
+            </p>
+            <div class="hero-links rv" style="--i:5">
+              {project.links.filter((l) => l.visible).map((l) => (
+                <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+              ))}
+            </div>
+          </div>
+          <figure class="hero-shot rv" style="--i:4">
+            <img src={project.hero.src} width="1600" height="1100" alt={project.hero.alt} />
+            <figcaption>
+              <span class="band-legend" aria-label="Low, elevated, and high score bands from the dashboard">
+                <i class="b-low"></i>Low <i class="b-mid"></i>Elevated <i class="b-high"></i>High
+              </span>
+              <span>The local dashboard: camera, gauge, model scores, and advisor.</span>
+            </figcaption>
+          </figure>
+        </div>
       </div>
-      <div class="dz-sig-b rv" style="--i:3">
-        <span class="card-k">The camera</span>
-        <p class="dz-sig-big"><strong>11</strong> facial features per 60-second window</p>
-        <ul class="dz-chips">{camFeatures.map((f) => <li>{f}</li>)}</ul>
-        <p class="dz-note">Eye closure and blink rate are direct signals of drowsiness. Heart rate and skin temperature are indirect.</p>
-      </div>
-    </div>
-    <p class="sub rv" style="--i:4">Both models train on UL-DD, a drowsiness dataset with smartwatch and facial-video recordings. Sessions are labeled drowsy when the Karolinska Sleepiness Scale rating is 7 or higher.</p>
-    <ul class="counts counts-4">
-      <li class="rv" style="--i:5"><strong data-count="19">19</strong><span>Subjects</span><small>One awake and one drowsy session each</small></li>
-      <li class="rv" style="--i:6"><strong data-count="35">35</strong><span>Usable sessions</span><small>About 40 minutes each</small></li>
-      <li class="rv" style="--i:7"><strong>84,000</strong><span>Per-second rows</span><small>Watch and camera aligned into one table</small></li>
-      <li class="rv" style="--i:8"><strong>KSS 7+</strong><span>Labeled drowsy</span><small>A rating every four minutes</small></li>
-    </ul>
-  </Chapter>
+      <a class="scroll-cue" href="#goal">Scroll the story <span aria-hidden="true">↓</span></a>
+    </section>
 
-  <Chapter id="scores" n={5} total={total} eyebrow="The scores">
-    <Fragment slot="title">Fused beats <span class="muted">either alone.</span></Fragment>
-    <p class="sub rv" style="--i:2">AUC from the project report, higher is better. The bar axis starts at 0.80.</p>
-    <div class="dz-two dz-two-wide">
-      <div>
-        <ul class="s-bars">
-          {aucs.map((a, i) => (
-            <li class={"s-bar rv" + (a.hi ? " s-bar-hi" : "")} style={"--i:" + (i + 3)}>
-              <b>{a.name}</b>
-              <span class="s-track"><span style={"--w:" + axis(a.v) + "%"}></span></span>
-              <span class="s-val">{a.v.toFixed(3)}</span>
+    <!-- 02 · The goal -->
+    <section class="chap" id="goal" data-chapter="1" aria-labelledby="h-goal">
+      <p class="chap-num rv">02 / {total} · The goal</p>
+      <h2 id="h-goal" class="big rv" style="--i:1">Alert before micro-sleep. <span class="muted">Stay quiet otherwise.</span></h2>
+      <p class="sub rv" style="--i:2">Drowsiness degrades reaction time, lane-keeping, and attention long before a driver falls asleep. The team set four requirements for a system that earns a driver's trust.</p>
+      <div class="grid-4">
+        {goals.map((g, i) => (
+          <div class={"card goal goal-" + i + " rv"} style={"--i:" + (i + 3)}><span class="card-k">{num(i + 1)} · {g.k}</span><p>{g.d}</p></div>
+        ))}
+      </div>
+      <div class="vs">
+        <div class="vs-a rv" style="--i:7"><span class="card-k">Alert too late</span><p>It misses the drowsy driver.</p></div>
+        <div class="vs-mid rv" style="--i:8" aria-hidden="true">vs</div>
+        <div class="vs-b rv" style="--i:9"><span class="card-k">Alert too often</span><p>Alert fatigue sets in, and drivers switch the system off.</p></div>
+      </div>
+    </section>
+
+    <!-- 03 · Architecture -->
+    <section class="chap" id="architecture" data-chapter="2" aria-labelledby="h-arch">
+      <p class="chap-num rv">03 / {total} · System architecture</p>
+      <h2 id="h-arch" class="big rv" style="--i:1">From two sensors <span class="muted">to one alert.</span></h2>
+      <div class="arch-layout">
+        <figure class="arch rv" style="--i:2" aria-labelledby="arch-cap">
+          <div class="a-row">
+            <div class="a-node a-watch">
+              <img src={m("garmin-app-icon.svg")} width="34" height="34" alt="" />
+              <span><b>Garmin watch</b><small>Raw signals: heart rate, skin temperature, motion</small></span>
+            </div>
+          </div>
+          <span class="a-down" aria-hidden="true"></span>
+          <div class="a-row"><div class="a-node a-app"><span><b>Web app (Flask)</b><small>Receives the watch data</small></span></div></div>
+          <svg class="a-split" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 V12 M25 12 H75 M25 12 V30 M75 12 V30" /></svg>
+          <div class="a-row a-pair">
+            <div class="a-node a-model a-model-w"><span><b>Watch model</b><small>AUC 0.856</small></span></div>
+            <div class="a-node a-model a-model-c"><span><b>Webcam + vision model</b><small>AUC 0.944</small></span></div>
+          </div>
+          <svg class="a-split" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0 V18 M75 0 V18 M25 18 H75 M50 18 V30" /></svg>
+          <div class="a-row"><div class="a-node a-fuse"><span><b>Late fusion + local advisor</b><small>AUC 0.966 + a short narrative</small></span></div></div>
+          <span class="a-down" aria-hidden="true"></span>
+          <div class="a-row">
+            <div class="a-node a-driver">
+              <span class="lights" aria-hidden="true"><i class="g"></i><i class="o"></i><i class="r"></i></span>
+              <span><b>Driver app</b><small>Traffic light + voice</small></span>
+            </div>
+          </div>
+          <figcaption id="arch-cap">System architecture, rebuilt from the project report.</figcaption>
+        </figure>
+        <div class="arch-side">
+          <figure class="photo photo-tall rv" style="--i:3">
+            <span class="tape tape-a" aria-hidden="true"></span>
+            <img src={m("booth-watch.webp")} width="768" height="1024" loading="lazy" decoding="async" alt="A hand wearing the Garmin watch prototype at the ASUS booth, with the DrozyAI demo on the screens." />
+            <figcaption>The Garmin watch prototype at the ASUS booth.</figcaption>
+          </figure>
+          <div class="card arch-note rv" style="--i:4">
+            <span class="card-k">How it fits together</span>
+            <p>A watch and a camera each feed their own model. The two scores are fused into one calibrated risk score, and a local language model turns it into a reason and an action.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Signals -->
+    <section class="chap" id="signals" data-chapter="3" aria-labelledby="h-sig">
+      <p class="chap-num rv">04 / {total} · Signals and data</p>
+      <h2 id="h-sig" class="big rv" style="--i:1">Two signals, <span class="muted">one dataset.</span></h2>
+      <div class="versus">
+        <div class="side side-watch rv" style="--i:2">
+          <p class="side-k"><img src={m("garmin-app-icon.svg")} width="22" height="22" alt="" />The Garmin watch</p>
+          <p class="side-big"><strong>4</strong> features per 60-second window</p>
+          <ul class="chips">{watchFeatures.map((f) => <li>{f}</li>)}</ul>
+          <p class="side-note">Skin conductance (EDA) was dropped because the deployment watch cannot collect it. Removing it cost only 0.01 AUC.</p>
+        </div>
+        <div class="side side-cam rv" style="--i:3">
+          <p class="side-k"><span class="eye" aria-hidden="true"></span>The camera</p>
+          <p class="side-big"><strong>11</strong> facial features per 60-second window</p>
+          <ul class="chips">{camFeatures.map((f) => <li>{f}</li>)}</ul>
+          <p class="side-note">Eye closure and blink rate are direct signals of drowsiness. Heart rate and skin temperature are indirect.</p>
+        </div>
+      </div>
+      <p class="sub rv" style="--i:4">Both models train on UL-DD, a drowsiness dataset with smartwatch and facial-video recordings. Windows are labeled drowsy when the Karolinska Sleepiness Scale rating is 7 or higher.</p>
+      <ul class="counts">
+        <li class="rv" style="--i:5"><strong data-count="19">19</strong><span>Subjects</span><small>One awake and one drowsy session each</small></li>
+        <li class="rv" style="--i:6"><strong data-count="35">35</strong><span>Usable sessions</span><small>About 40 minutes each</small></li>
+        <li class="rv" style="--i:7"><strong>84,000</strong><span>Per-second rows</span><small>Watch and camera aligned into one table</small></li>
+        <li class="rv" style="--i:8"><strong>KSS 7+</strong><span>Labeled drowsy</span><small>A rating every four minutes</small></li>
+      </ul>
+    </section>
+
+    <!-- 05 · Scores -->
+    <section class="chap" id="scores" data-chapter="4" aria-labelledby="h-scores">
+      <p class="chap-num rv">05 / {total} · The scores</p>
+      <h2 id="h-scores" class="big rv" style="--i:1">Fused beats <span class="muted">either alone.</span></h2>
+      <p class="sub rv" style="--i:2">AUC from the project report, higher is better. The bar axis starts at 0.80.</p>
+      <div class="scores-layout">
+        <div>
+          <ul class="bars">
+            {aucs.map((a, i) => (
+              <li class={"bar bar-" + a.c + " rv"} style={"--i:" + (i + 3)}>
+                <b>{a.name}</b>
+                <span class="track"><span style={"--w:" + axis(a.v) + "%"}></span></span>
+                <span class="val">{a.v.toFixed(3)}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="kpis">
+            <div class="kpi kpi-green rv" style="--i:6"><strong>15.4%</strong><span>Missed drowsy rate</span></div>
+            <div class="kpi kpi-orange rv" style="--i:7"><strong>21.4/h</strong><span>False alarms</span></div>
+          </div>
+        </div>
+        <figure class="report-fig rv" style="--i:5">
+          <a href="/docs/drozyai-project-report.pdf" target="_blank" rel="noopener noreferrer">
+            <img src={m("report-key-result.webp")} width="1266" height="560" loading="lazy" decoding="async" alt="Key Result box from the project report: watch-only AUC 0.856, vision-only AUC 0.944, fused AUC 0.966, missed drowsy rate 15.4%, 21.4 false alarms an hour, and end-to-end latency of 410 to 630 ms, above a box describing the pipeline." />
+          </a>
+          <figcaption>Key Result, from the project report. Select it to open the full report.</figcaption>
+        </figure>
+      </div>
+
+      <h3 class="h3 rv" style="--i:8">Three ways to fuse the scores</h3>
+      <div class="fusion">
+        <ol class="fusion-cards">
+          {fusions.map((f, i) => (
+            <li class={"fcard rv" + (f.hi ? " fcard-hi" : "")} style={"--i:" + (i + 9)}>
+              <span class="card-k">{f.name}{f.hi && " · chosen"}</span>
+              <p class="f-auc">AUC <strong>{f.auc}</strong></p>
+              <dl>
+                <div><dt>Missed</dt><dd>{f.miss}</dd></div>
+                <div><dt>False alarms / h</dt><dd>{f.fa}</dd></div>
+              </dl>
+              <p class="f-tone">{f.tone}</p>
+            </li>
+          ))}
+        </ol>
+        <figure class="report-fig report-fig-sm rv" style="--i:12">
+          <img src={m("report-fusion.webp")} width="509" height="212" loading="lazy" decoding="async" alt="Fusion table from the project report comparing max, mean, and product fusion by AUC, missed rate, and false alarms per hour." />
+          <figcaption>The fusion table in the report.</figcaption>
+        </figure>
+      </div>
+      <p class="fine rv" style="--i:13">The report lists the watch model at 0.856 in its headline metrics and 0.853 in the 5-fold cross-validation table.</p>
+    </section>
+
+    <!-- 06 · Advisor -->
+    <section class="chap" id="advisor" data-chapter="5" aria-labelledby="h-adv">
+      <p class="chap-num rv">06 / {total} · The advisor</p>
+      <h2 id="h-adv" class="big rv" style="--i:1">A small model <span class="muted">that explains.</span></h2>
+      <p class="sub rv" style="--i:2">The language model is the advisor, not the classifier. It runs locally through Ollama with llama3.2:3b and turns the fused score and its context into a recommendation the driver can read.</p>
+      <div class="advisor-layout">
+        <figure class="camera-panel rv" style="--i:3">
+          <span class="card-k">Example advisor output, from the report</span>
+          <img src={m("report-advisor.webp")} width="1281" height="330" loading="lazy" decoding="async" alt="Example advisor JSON from the report: fused score 0.62, the action take a break at the next rest area, a reason citing blink rate below baseline and PERCLOS above it, watch and vision weights, and a confidence value." />
+        </figure>
+        <figure class="photo rv" style="--i:4">
+          <img src={m("live-dashboard.webp")} width="800" height="520" loading="lazy" decoding="async" alt="DrozyAI live dashboard during the hackathon, with a camera view, a drowsiness gauge, model scores, and the local AI advisor." />
+          <figcaption>The live dashboard during the hackathon, with the advisor under the model scores.</figcaption>
+        </figure>
+      </div>
+      <ol class="steps">
+        {advisorSteps.map((s, i) => (
+          <li class="rv" style={"--i:" + (i + 5)}><span class="t-num">{num(i + 1)}</span><h3>{s.t}</h3><p>{s.d}</p></li>
+        ))}
+      </ol>
+    </section>
+
+    <!-- 07 · Speed -->
+    <section class="chap" id="speed" data-chapter="6" aria-labelledby="h-speed">
+      <p class="chap-num rv">07 / {total} · Speed</p>
+      <h2 id="h-speed" class="big rv" style="--i:1">Under a second, <span class="muted">offline.</span></h2>
+      <p class="sub rv" style="--i:2">Measured with Wi-Fi off on an Apple Silicon Mac. The language model is the dominant cost, and the whole path from signal to alert still takes under a second.</p>
+      <div class="speed-layout">
+        <ul class="bars bars-speed">
+          {latency.map((l, i) => (
+            <li class={"bar bar-" + l.c + " rv"} style={"--i:" + (i + 3)}>
+              <b>{l.name}{l.note && <small>{l.note}</small>}</b>
+              <span class="track"><span style={"--w:" + l.w + "%"}></span></span>
+              <span class="val">{l.val}</span>
             </li>
           ))}
         </ul>
-        <div class="s-table-wrap rv" style="--i:6">
-          <table class="s-table">
-            <thead><tr><th>Model</th><th>AUC</th><th>Missed drowsy</th><th>False alarms / h</th></tr></thead>
-            <tbody>
-              {models.map((m) => (
-                <tr class={m.hi ? "hi" : ""}><td>{m.name}</td><td>{m.auc}</td><td>{m.miss}</td><td>{m.fa}</td></tr>
-              ))}
-            </tbody>
-          </table>
+        <figure class="report-fig report-fig-sm rv" style="--i:8">
+          <img src={m("report-latency.webp")} width="527" height="273" loading="lazy" decoding="async" alt="Latency table from the project report: watch model inference, vision model inference, fusion, advisor, and total time to alert of 410 to 630 ms." />
+          <figcaption>The latency table in the report. Bars are scaled to the 630 ms upper total.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 08 · Hackathon -->
+    <section class="chap" id="hackathon" data-chapter="7" aria-labelledby="h-hack">
+      <p class="chap-num rv">08 / {total} · At the hackathon</p>
+      <h2 id="h-hack" class="big rv" style="--i:1">Twenty-four hours <span class="muted">at the ASUS booth.</span></h2>
+      <ul class="counts">
+        <li class="rv" style="--i:2"><strong>24 h</strong><span>To build it</span></li>
+        <li class="rv" style="--i:3"><strong data-count="4">4</strong><span>Teammates</span></li>
+        <li class="rv" style="--i:4"><strong>ASUS</strong><span>Local AI track</span></li>
+        <li class="rv" style="--i:5"><strong>SF Tech Week</strong><span>UCSC AI Hackathon</span></li>
+      </ul>
+      <div class="mosaic">
+        <figure class="m-main photo rv" style="--i:6">
+          <img src={m("booth-team.webp")} width="1024" height="768" loading="lazy" decoding="async" alt="Isaac and two teammates at the ASUS booth with the DrozyAI demo." />
+        </figure>
+        <figure class="photo rv" style="--i:7">
+          <img src={m("desk.webp")} width="800" height="600" loading="lazy" decoding="async" alt="Hackathon desk with laptops, a monitor, and a keyboard." />
+        </figure>
+        <div class="m-apps rv" style="--i:8">
+          <span class="card-k">Two apps</span>
+          <div class="m-icons">
+            <span><img src={m("app-icon.webp")} width="56" height="56" loading="lazy" decoding="async" alt="DrozyAI app icon." />Driver app</span>
+            <span><img src={m("garmin-app-icon.svg")} width="56" height="56" loading="lazy" decoding="async" alt="DrozyAI Garmin watch app icon." />Garmin watch app</span>
+          </div>
         </div>
-        <p class="dz-fine rv" style="--i:7">The report lists the watch model at 0.856 in its headline metrics and 0.853 in the 5-fold cross-validation table.</p>
       </div>
-      <figure class="dz-fig dz-fig-report rv" style="--i:5">
-        <a href="/docs/drozyai-project-report.pdf" target="_blank" rel="noopener noreferrer">
-          <img src={project.gallery[0].src} width="662" height="936" loading="lazy" decoding="async" alt={project.gallery[0].alt} />
-        </a>
-        <figcaption>{project.gallery[0].caption} Select it to open the full report.</figcaption>
-      </figure>
-    </div>
+      <p class="fine rv" style="--i:9">{project.photos!.caption}. The demo ran locally. There is no hosted version.</p>
+    </section>
 
-    <h3 class="dz-h3 rv" style="--i:8">Three ways to fuse the scores</h3>
-    <div class="s-table-wrap rv" style="--i:9">
-      <table class="s-table">
-        <thead><tr><th>Fusion</th><th>AUC</th><th>Missed drowsy</th><th>False alarms / h</th></tr></thead>
-        <tbody>
-          {fusions.map((m) => (
-            <tr class={m.hi ? "hi" : ""}><td>{m.name}</td><td>{m.auc}</td><td>{m.miss}</td><td>{m.fa}</td></tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <p class="dz-fine rv" style="--i:10">Max misses the fewest drowsy moments but raises the most false alarms. Product nearly silences false alarms but misses over half. The mean had the best balance, so the team chose it.</p>
-  </Chapter>
-
-  <Chapter id="advisor" n={6} total={total} eyebrow="The advisor">
-    <Fragment slot="title">A small model <span class="muted">that explains.</span></Fragment>
-    <p class="sub rv" style="--i:2">The language model is the advisor, not the classifier. It runs locally through Ollama with llama3.2:3b and turns the fused score and its context into a recommendation the driver can read.</p>
-    <div class="dz-two dz-two-even">
-      <div class="dz-code-wrap rv" style="--i:3">
-        <span class="card-k">Example advisor output, from the report</span>
-        <pre class="dz-code" tabindex="0"><code>{"{"}
-  "fused_score": 0.62,
-  "action": "take a break at the next rest area",
-  "reason": "Your blink rate has been below your baseline for the last 4 minutes, and your perclos is well above it. A break now will prevent further fatigue.",
-  "weights": {"{"} "watch": 0.38, "vision": 0.62 {"}"},
-  "confidence": 0.86
-{"}"}</code></pre>
+    <!-- 09 · Takeaways -->
+    <section class="chap" id="takeaways" data-chapter="8" aria-labelledby="h-take">
+      <p class="chap-num rv">09 / {total} · Takeaways</p>
+      <h2 id="h-take" class="big rv" style="--i:1">What to keep from DrozyAI.</h2>
+      <ol class="takeaways">
+        {takeaways.map((t, i) => (
+          <li class="rv" style={"--i:" + (i + 2)}>
+            <span class="t-num">{num(i + 1)}</span>
+            <h3>{t.t}</h3>
+            <p>{t.d}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="stack-row rv" style="--i:6">
+        {project.stack.map((s) => <span>{s}</span>)}
+      </p>
+      <div class="end-links rv" style="--i:7">
+        {project.links.filter((l) => l.visible).map((l) => (
+          <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+        ))}
       </div>
-      <figure class="dz-fig rv" style="--i:4">
-        <img src={project.hero.src} width="1600" height="1100" loading="lazy" decoding="async" alt={project.hero.alt} />
-        <figcaption>{project.hero.caption}</figcaption>
-      </figure>
-    </div>
-    <ol class="s-steps">
-      {advisorSteps.map((s, i) => (
-        <li class="rv" style={"--i:" + (i + 5)}><h3>{s.t}</h3><p>{s.d}</p></li>
-      ))}
-    </ol>
-  </Chapter>
+      <p class="team-line rv" style="--i:7"><span>Team of four</span> {project.team.map((t) => t.name).join(" · ")}</p>
+      <nav class="end-nav rv" style="--i:9" aria-label="More projects">
+        <a href="/#projects">← All projects</a>
+        {next && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}
+      </nav>
+    </section>
+  </article>
+</Base>
 
-  <Chapter id="speed" n={7} total={total} eyebrow="Speed">
-    <Fragment slot="title">Under a second, <span class="muted">offline.</span></Fragment>
-    <p class="sub rv" style="--i:2">Measured with Wi-Fi off on an Apple Silicon Mac. The language model is the dominant cost, and the whole path from signal to alert is still sub-second.</p>
-    <ul class="s-bars">
-      {latency.map((l, i) => (
-        <li class={"s-bar rv" + (l.hi ? " s-bar-hi" : "")} style={"--i:" + (i + 3)}>
-          <b>{l.name}{l.note && <small>{l.note}</small>}</b>
-          <span class="s-track"><span style={"--w:" + l.w + "%"}></span></span>
-          <span class="s-val">{l.val}</span>
-        </li>
-      ))}
-    </ul>
-    <p class="dz-fine rv" style="--i:8">Bars are scaled to the 630 ms upper total.</p>
-  </Chapter>
+<style>
+  .story {
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    /* DrozyAI palette: dashboard teal and ink, app mint, Garmin amber, report greens, score bands. */
+    --dz-teal: #197968;
+    --dz-teal-deep: #0f5a4d;
+    --dz-ink: #152d35;
+    --dz-grey: #6b7b7d;
+    --dz-surface: #f4f7f5;
+    --dz-line: #e1e8e6;
+    --dz-cam-a: #213c42;
+    --dz-cam-b: #14292f;
+    --dz-mint: #9fe4c4;
+    --dz-amber: #ffb000;
+    --dz-yellow: #f6d02c;
+    --dz-rgreen: #008000;
+    --dz-rpale: #f2fff2;
+    --dz-charcoal: #4c4c4c;
+    --dz-orange: #b9782d;
+    --dz-red: #b34f4f;
+    --dz-low: #a3c8b3;
+    --dz-mid: #dac398;
+    --dz-high: #d89f96;
+    --dz-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --dz-serif: "Latin Modern Roman", "CMU Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
 
-  <Chapter id="hackathon" n={8} total={total} eyebrow="At the hackathon">
-    <Fragment slot="title">Twenty-four hours <span class="muted">at the ASUS booth.</span></Fragment>
-    <ul class="counts counts-4">
-      <li class="rv" style="--i:2"><strong>24 h</strong><span>To build it</span></li>
-      <li class="rv" style="--i:3"><strong data-count="4">4</strong><span>Teammates</span></li>
-      <li class="rv" style="--i:4"><strong>ASUS</strong><span>Local AI track</span></li>
-      <li class="rv" style="--i:5"><strong>SF Tech Week</strong><span>UCSC AI Hackathon</span></li>
-    </ul>
-    <div class="dz-mosaic">
-      <figure class="dz-m-main rv" style="--i:6">
-        <img src={photo("booth-team").src} width="1024" height="768" loading="lazy" decoding="async" alt={photo("booth-team").alt} />
-      </figure>
-      <figure class="rv" style="--i:7">
-        <img src={photo("desk").src} width="800" height="600" loading="lazy" decoding="async" alt={photo("desk").alt} />
-      </figure>
-      <figure class="rv" style="--i:8">
-        <img src={photo("live-dashboard").src} width="800" height="520" loading="lazy" decoding="async" alt={photo("live-dashboard").alt} />
-      </figure>
-    </div>
-    <p class="dz-fine rv" style="--i:9">{project.photos!.caption}. The demo ran locally. There is no hosted version.</p>
-  </Chapter>
+    --ink: var(--dz-ink);
+    --ink-soft: #4d5f63;
+    --ink-faint: var(--dz-grey);
+    --card: #ffffff;
+    --sheet: var(--dz-surface);
+    --line: var(--dz-line);
+    --shadow-card: 0 1px 2px rgba(21, 45, 53, 0.05), 0 10px 26px rgba(21, 45, 53, 0.06);
 
-  <Chapter id="takeaways" n={9} total={total} eyebrow="Takeaways">
-    <Fragment slot="title">What to keep <span class="muted">from DrozyAI.</span></Fragment>
-    <ol class="takeaways">
-      {takeaways.map((t, i) => (
-        <li class="rv" style={"--i:" + (i + 2)}>
-          <span class="t-num">{String(i + 1).padStart(2, "0")}</span>
-          <h3>{t.t}</h3>
-          <p>{t.d}</p>
-        </li>
-      ))}
-    </ol>
-    <StoryEnd project={project} i={6} note={false} teamLabel="Team of four" />
-  </Chapter>
-</StoryShell>
-
-<style is:global>
-  .story .dz-goals {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    list-style: none;
-    margin: 34px 0 0;
-    padding: 0;
+    position: relative;
+    isolation: isolate;
+    color: var(--dz-ink);
+    padding: 18px clamp(14px, 2.6vw, 34px) 10px;
+    border-radius: 26px;
+    background:
+      radial-gradient(60rem 30rem at 110% 18%, rgba(159, 228, 196, 0.28), transparent 60%),
+      radial-gradient(40rem 26rem at -10% 52%, rgba(255, 176, 0, 0.09), transparent 60%),
+      radial-gradient(50rem 30rem at 100% 86%, rgba(25, 121, 104, 0.1), transparent 60%),
+      var(--dz-surface);
   }
-  .story .dz-goals li {
-    background: var(--card);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 18px 18px 22px;
+  .story::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-image: radial-gradient(rgba(21, 45, 53, 0.06) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+    pointer-events: none;
   }
-  .story .dz-goals li:first-child {
-    background: var(--panel);
-    color: var(--panel-ink);
-  }
-  .story .dz-goals li:first-child .card-k,
-  .story .dz-goals li:first-child p {
-    color: var(--panel-muted);
-  }
-  .story .dz-goals h3 {
-    margin: 22px 0 0;
-    font-size: clamp(1.3rem, 2.3vw, 1.75rem);
-    font-weight: 620;
-    letter-spacing: -0.04em;
-    line-height: 1.05;
-  }
-  .story .dz-goals p {
-    margin: 10px 0 0;
-    color: var(--ink-soft);
-    font-size: 0.93rem;
-  }
-  .story .dz-vs {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 14px;
-    align-items: center;
-    margin-top: 14px;
-  }
-  .story .dz-vs > div:not(.dz-vs-mid) {
-    border-radius: var(--radius-card);
-    padding: 18px 20px;
-  }
-  .story .dz-vs p {
-    margin: 6px 0 0;
-    font-size: 1.05rem;
+  .back {
+    color: var(--dz-teal);
+    font-size: 0.9rem;
     font-weight: 560;
-    letter-spacing: -0.02em;
-  }
-  .story .dz-vs-a {
-    background: var(--card);
-    box-shadow: var(--shadow-card);
-  }
-  .story .dz-vs-b {
-    background: var(--panel);
-    color: var(--panel-ink);
-  }
-  .story .dz-vs-b .card-k {
-    color: var(--panel-muted);
-  }
-  .story .dz-vs-mid {
-    color: var(--ink-faint);
-    font-size: 0.8rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    text-decoration: none;
   }
 
-  /* pipeline, in the boxed-flow style of the slide deck */
-  .story .dz-flow {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 26px;
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* ---------- progress pill ---------- */
+  .progress {
+    position: sticky;
+    top: 12px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 10px auto 0;
+    width: fit-content;
+    max-width: 100%;
+    padding: 8px 10px 8px 12px;
+    background: rgba(255, 255, 255, 0.88);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--dz-line);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 10px 26px rgba(21, 45, 53, 0.08);
+    font-size: 0.8rem;
+    overflow: hidden;
+  }
+  .progress-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 650;
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  .progress-home img {
+    border-radius: 6px;
+  }
+  .progress-label {
+    color: var(--ink-soft);
+    min-width: 8.5rem;
+    white-space: nowrap;
+  }
+  .progress-count {
+    color: var(--ink-faint);
+    font-family: var(--dz-mono);
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .progress-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(21, 45, 53, 0.06);
+  }
+  .progress-bar span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--dz-teal), var(--dz-mint) 70%, var(--dz-amber));
+    transform: scaleX(0.1);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease);
+  }
+  .progress-dots {
+    display: flex;
+    gap: 6px;
     list-style: none;
-    margin: 34px 0 0;
+    margin: 0;
     padding: 0;
   }
-  .story .dz-box {
+  .progress-dots a {
+    display: block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(21, 45, 53, 0.16);
+    transition: background 0.3s, transform 0.3s;
+  }
+  .progress-dots a[aria-current] {
+    background: var(--dz-teal);
+    transform: scale(1.25);
+  }
+
+  /* ---------- chapters ---------- */
+  .chap {
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 14px;
-    min-height: 150px;
-    padding: 16px 14px;
-    border: 3px solid var(--c);
-    border-radius: 18px;
-    background: var(--bg);
-    color: var(--c);
-    text-align: center;
+    justify-content: center;
+    padding: 84px 0;
+    scroll-margin-top: 64px;
   }
-  .story .dz-box b {
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+  .chap + .chap {
+    border-top: 1px solid var(--dz-line);
   }
-  .story .dz-box span {
-    color: var(--ink);
-    font-size: 0.84rem;
-    line-height: 1.3;
+  .chap-hero {
+    padding-top: 40px;
+    padding-bottom: 56px;
   }
-  .story .dz-box + .dz-box::before {
-    content: "";
-    position: absolute;
-    left: -21px;
-    top: 50%;
-    border-left: 11px solid #4b4b4b;
-    border-top: 7px solid transparent;
-    border-bottom: 7px solid transparent;
-    transform: translateY(-50%);
-  }
-  .story .dz-blue { --c: #2a4a7f; --bg: #e7eef9; }
-  .story .dz-orange { --c: #b4601b; --bg: #fdeacc; }
-  .story .dz-yellow { --c: #5d4600; --bg: #f0c53a; }
-  .story .dz-yellow span { color: #1b1812; }
-  .story .dz-red { --c: #a62b2b; --bg: #fbe0df; }
-  .story .dz-green { --c: #2d7a33; --bg: #e1f0df; }
-
-  .story .dz-two {
-    display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: 28px;
+  .chap-num {
+    display: inline-flex;
     align-items: center;
-    margin-top: 30px;
+    gap: 10px;
+    margin: 0 0 14px;
+    color: var(--dz-teal);
+    font-family: var(--dz-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
-  .story .dz-two-wide { grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr); align-items: start; }
-  .story .dz-two-wide .s-bars { margin-top: 0; }
-  .story .dz-two-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .story .dz-fig {
+  .chap-num::before {
+    content: "";
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--dz-amber);
+  }
+  .big {
     margin: 0;
+    max-width: 18ch;
+    font-size: clamp(2.1rem, 5.4vw, 4.2rem);
+    font-weight: 580;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  .muted {
+    color: var(--dz-grey);
+  }
+  .sub {
+    margin: 18px 0 0;
+    max-width: 42rem;
+    color: var(--ink-soft);
+    font-size: 1.08rem;
+  }
+  .h3 {
+    margin: 48px 0 0;
+    font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  .card {
     background: var(--card);
+    border: 1px solid var(--dz-line);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
-    padding: 10px;
+    padding: 18px 18px 20px;
+    min-height: 0;
   }
-  .story .dz-fig img {
+  .card p {
+    margin: 8px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+  .card-k,
+  .side-k {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--dz-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 34px;
+  }
+  .fine {
+    margin: 18px 0 0;
+    max-width: 46rem;
+    color: var(--ink-faint);
+    font-size: 0.85rem;
+  }
+
+  /* ---------- hero folder: the dashboard camera panel ---------- */
+  .folder {
+    position: relative;
+    margin-top: 40px;
+    color: #f4f7f5;
+    border-radius: 24px;
+    background:
+      radial-gradient(36rem 22rem at 88% 0%, rgba(159, 228, 196, 0.16), transparent 60%),
+      radial-gradient(28rem 18rem at 0% 100%, rgba(255, 176, 0, 0.1), transparent 60%),
+      linear-gradient(160deg, var(--dz-cam-a), var(--dz-cam-b));
+    box-shadow: 0 30px 60px rgba(20, 41, 47, 0.25);
+  }
+  .folder-tab {
+    position: absolute;
+    top: -30px;
+    left: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 8.6rem;
+    height: 34px;
+    padding: 6px 14px 0;
+    background: var(--dz-cam-a);
+    color: var(--dz-mint);
+    border-radius: 11px 18px 0 0;
+    font-family: var(--dz-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .folder-body {
+    padding: clamp(30px, 5vw, 56px) clamp(22px, 4.4vw, 52px) clamp(30px, 4.4vw, 48px);
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 48px);
+    align-items: center;
+  }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    color: var(--dz-mint);
+    font-family: var(--dz-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .hero-icon {
+    border-radius: 11px;
+    box-shadow: 0 0 0 1px rgba(159, 228, 196, 0.35);
+  }
+  .mega {
+    margin: 18px 0 0;
+    font-size: clamp(3.6rem, 10vw, 7.6rem);
+    font-weight: 620;
+    letter-spacing: -0.065em;
+    line-height: 0.88;
+    color: #ffffff;
+  }
+  .mega span {
+    color: var(--dz-mint);
+  }
+  .pulse {
+    display: block;
+    width: min(100%, 460px);
+    height: auto;
+    margin-top: 16px;
+    overflow: visible;
+  }
+  .pulse path {
+    fill: none;
+    stroke: var(--dz-amber);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 760;
+    stroke-dashoffset: 0;
+  }
+  :global(html.story-js) .chap-hero .pulse path {
+    stroke-dashoffset: 760;
+  }
+  :global(html.story-js) .chap-hero.is-in .pulse path {
+    animation: draw 1.8s var(--ease) 0.35s forwards;
+  }
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .hero-line {
+    margin: 20px 0 0;
+    max-width: 24ch;
+    font-size: clamp(1.25rem, 2.3vw, 1.7rem);
+    font-weight: 520;
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+  }
+  .disclaimer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 24px 0 0;
+    color: rgba(244, 247, 245, 0.78);
+    font-size: 0.94rem;
+  }
+  .disclaimer-tag {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--dz-amber);
+    color: var(--dz-cam-b);
+    font-family: var(--dz-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .hero-links,
+  .end-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .hero-links a,
+  .end-links a,
+  .end-nav a {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 14px;
+    border-radius: var(--radius-pill);
+    background: #fff;
+    color: var(--dz-ink);
+    border: 1px solid var(--dz-line);
+    box-shadow: var(--shadow-card);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 560;
+  }
+  .hero-links a:first-child {
+    background: var(--dz-teal);
+    border-color: var(--dz-teal);
+    color: #fff;
+  }
+  .hero-shot {
+    margin: 0;
+    padding: 8px;
+    background: rgba(244, 247, 245, 0.08);
+    border: 1px solid rgba(159, 228, 196, 0.22);
+    border-radius: 18px;
+    transform: rotate(1.4deg);
+  }
+  .hero-shot img {
     display: block;
     width: 100%;
     height: auto;
     border-radius: 12px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   }
-  .story .dz-fig-tall img {
-    max-height: 520px;
-    object-fit: cover;
-  }
-  .story .dz-fig figcaption {
-    margin: 10px 6px 4px;
-    color: var(--ink-soft);
-    font-size: 0.82rem;
-  }
-  .story .dz-copy p {
-    margin: 12px 0 0;
-    max-width: 34rem;
-    font-size: 1.1rem;
-    letter-spacing: -0.01em;
-  }
-  .story .dz-lights {
+  .hero-shot figcaption {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 14px;
+    margin: 10px 4px 2px;
+    color: rgba(244, 247, 245, 0.72);
+    font-size: 0.78rem;
+  }
+  .band-legend {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    font-family: var(--dz-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
-  .story .dz-lights i {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
+  .band-legend i {
+    display: inline-block;
+    width: 18px;
+    height: 4px;
+    border-radius: 4px;
+    margin-left: 4px;
   }
-  .story .dz-lights .g { background: #3aa655; }
-  .story .dz-lights .o { background: #ee9a2a; }
-  .story .dz-lights .r { background: #d9443a; }
-  .story .dz-lights span {
-    margin-left: 6px;
+  .b-low {
+    background: var(--dz-low);
+  }
+  .b-mid {
+    background: var(--dz-mid);
+  }
+  .b-high {
+    background: var(--dz-high);
+  }
+  .scroll-cue {
+    align-self: center;
+    margin-top: 26px;
     color: var(--ink-soft);
-    font-size: 0.92rem;
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+  .scroll-cue span {
+    display: inline-block;
   }
 
-  .story .dz-sig {
+  /* ---------- goal ---------- */
+  .goal {
+    border-top: 4px solid var(--dz-teal);
+  }
+  .goal-1 {
+    border-top-color: var(--dz-mint);
+  }
+  .goal-2 {
+    border-top-color: var(--dz-amber);
+  }
+  .goal-3 {
+    border-top-color: var(--dz-rgreen);
+  }
+  .goal .card-k {
+    color: var(--dz-ink);
+  }
+  .vs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: stretch;
+    margin-top: 14px;
+  }
+  .vs-a,
+  .vs-b {
+    border-radius: var(--radius-card);
+    padding: 18px 20px;
+  }
+  .vs-a {
+    background: #f8ecea;
+    border: 1px solid var(--dz-high);
+  }
+  .vs-a .card-k {
+    color: var(--dz-red);
+  }
+  .vs-b {
+    background: #fbf3e4;
+    border: 1px solid var(--dz-mid);
+  }
+  .vs-b .card-k {
+    color: #8a5a1e;
+  }
+  .vs-a p,
+  .vs-b p {
+    margin: 6px 0 0;
+    font-size: 1rem;
+  }
+  .vs-mid {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    border-radius: 14px;
+    background: var(--dz-ink);
+    color: var(--dz-mint);
+    font-family: var(--dz-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* ---------- architecture ---------- */
+  .arch-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    margin-top: 34px;
+  }
+  .arch {
+    margin: 0;
+    padding: clamp(18px, 3vw, 30px);
+    background: #fff;
+    border: 1px solid var(--dz-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    background-image: linear-gradient(var(--dz-line) 1px, transparent 1px), linear-gradient(90deg, var(--dz-line) 1px, transparent 1px);
+    background-size: 26px 26px;
+    background-position: -1px -1px;
+  }
+  .a-row {
+    display: flex;
+    justify-content: center;
+  }
+  .a-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .a-node {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: min(100%, 300px);
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1.5px solid var(--dz-ink);
+    box-shadow: 0 4px 0 rgba(21, 45, 53, 0.08);
+  }
+  .a-node b {
+    display: block;
+    font-size: 0.98rem;
+    font-weight: 620;
+    letter-spacing: -0.01em;
+  }
+  .a-node small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-soft);
+    font-family: var(--dz-mono);
+    font-size: 0.72rem;
+  }
+  .a-watch {
+    background: var(--dz-cam-b);
+    border-color: var(--dz-cam-b);
+    color: #fff;
+  }
+  .a-watch small {
+    color: var(--dz-amber);
+  }
+  .a-app {
+    border-style: dashed;
+  }
+  .a-model {
+    justify-content: center;
+    text-align: center;
+    min-width: 0;
+  }
+  .a-model-w {
+    background: #fff6df;
+    border-color: #c98a00;
+  }
+  .a-model-c {
+    background: #e6f6f1;
+    border-color: var(--dz-teal);
+  }
+  .a-fuse {
+    background: var(--dz-rpale);
+    border-color: var(--dz-rgreen);
+  }
+  .a-fuse small {
+    color: #006400;
+  }
+  .a-driver {
+    background: var(--dz-teal);
+    border-color: var(--dz-teal);
+    color: #fff;
+  }
+  .a-driver small {
+    color: var(--dz-mint);
+  }
+  .a-down {
+    display: block;
+    width: 2px;
+    height: 26px;
+    margin: 0 auto;
+    background: var(--dz-ink);
+  }
+  .a-split {
+    display: block;
+    width: 100%;
+    height: 30px;
+  }
+  .a-split path {
+    fill: none;
+    stroke: var(--dz-ink);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .lights {
+    display: inline-flex;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 999px;
+    background: var(--dz-cam-b);
+  }
+  .lights i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .lights .g {
+    background: var(--dz-low);
+  }
+  .lights .o {
+    background: var(--dz-yellow);
+  }
+  .lights .r {
+    background: var(--dz-high);
+  }
+  .arch figcaption {
+    margin-top: 16px;
+    color: var(--ink-faint);
+    font-size: 0.78rem;
+    text-align: center;
+  }
+  .arch-side {
+    display: grid;
+    gap: 14px;
+  }
+  .arch-side .photo-tall img {
+    aspect-ratio: 4 / 4.2;
+    object-fit: cover;
+    object-position: 50% 62%;
+  }
+
+  /* ---------- photos and report figures ---------- */
+  .photo {
+    position: relative;
+    margin: 0;
+    padding: 8px 8px 10px;
+    background: #fff;
+    border: 1px solid var(--dz-line);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+  .photo figcaption,
+  .report-fig figcaption {
+    margin: 8px 4px 0;
+    color: var(--ink-faint);
+    font-size: 0.8rem;
+  }
+  .tape {
+    position: absolute;
+    width: 82px;
+    height: 22px;
+    background: rgba(246, 208, 44, 0.6);
+    z-index: 1;
+  }
+  .tape-a {
+    top: -9px;
+    left: 22px;
+    transform: rotate(-7deg);
+  }
+  .report-fig {
+    position: relative;
+    margin: 0;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid var(--dz-line);
+    border-radius: 6px;
+    box-shadow: 0 16px 34px rgba(21, 45, 53, 0.1);
+  }
+  .report-fig::before {
+    content: "Project report";
+    position: absolute;
+    top: -11px;
+    right: 14px;
+    padding: 2px 9px;
+    border-radius: 4px;
+    background: var(--dz-rgreen);
+    color: #fff;
+    font-family: var(--dz-serif);
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+  .report-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .report-fig figcaption {
+    font-family: var(--dz-serif);
+    font-style: italic;
+  }
+
+  /* ---------- signals ---------- */
+  .versus {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
-    margin-top: 30px;
+    margin-top: 34px;
   }
-  .story .dz-sig > div {
+  .side {
     border-radius: var(--radius-card);
     padding: 22px;
   }
-  .story .dz-sig-a {
-    background: var(--card);
-    box-shadow: var(--shadow-card);
+  .side-watch {
+    background: linear-gradient(160deg, var(--dz-cam-a), var(--dz-cam-b));
+    color: #f4f7f5;
   }
-  .story .dz-sig-b {
-    background: var(--panel);
-    color: var(--panel-ink);
+  .side-watch .side-k {
+    color: var(--dz-amber);
   }
-  .story .dz-sig-b .card-k,
-  .story .dz-sig-b .dz-note {
-    color: var(--panel-muted);
+  .side-cam {
+    background: #e6f6f1;
+    border: 1px solid rgba(25, 121, 104, 0.25);
   }
-  .story .dz-sig-big {
-    margin: 10px 0 0;
+  .side-cam .side-k {
+    color: var(--dz-teal-deep);
+  }
+  .eye {
+    width: 22px;
+    height: 13px;
+    border: 2.5px solid var(--dz-teal);
+    border-radius: 75% 15%;
+    transform: rotate(45deg) scale(0.8);
+  }
+  .side-big {
+    margin: 12px 0 0;
     font-size: 1.1rem;
   }
-  .story .dz-sig-big strong {
-    font-size: 2.2rem;
+  .side-big strong {
+    font-size: 2.4rem;
     font-weight: 640;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.05em;
+    margin-right: 4px;
   }
-  .story .dz-chips {
+  .side-watch .side-big strong {
+    color: var(--dz-amber);
+  }
+  .side-cam .side-big strong {
+    color: var(--dz-teal);
+  }
+  .chips {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     list-style: none;
-    margin: 14px 0 0;
+    margin: 16px 0 0;
     padding: 0;
   }
-  .story .dz-chips li {
-    padding: 6px 11px;
+  .chips li {
+    padding: 5px 10px;
     border-radius: 999px;
-    background: var(--sheet);
-    border: 1px solid rgba(40, 32, 24, 0.14);
-    font-size: 0.85rem;
-    font-weight: 560;
-    color: var(--ink);
+    font-family: var(--dz-mono);
+    font-size: 0.74rem;
   }
-  .story .dz-sig-b .dz-chips li {
-    background: rgba(255, 252, 249, 0.6);
+  .side-watch .chips li {
+    background: rgba(255, 176, 0, 0.14);
+    border: 1px solid rgba(255, 176, 0, 0.45);
+    color: #ffe2a3;
   }
-  .story .dz-note {
+  .side-cam .chips li {
+    background: #fff;
+    border: 1px solid rgba(25, 121, 104, 0.3);
+    color: var(--dz-teal-deep);
+  }
+  .side-note {
     margin: 14px 0 0;
+    font-size: 0.88rem;
     color: var(--ink-soft);
-    font-size: 0.86rem;
   }
-  .story .dz-sig + .sub {
-    margin-top: 26px;
+  .side-watch .side-note {
+    color: rgba(244, 247, 245, 0.74);
   }
-  .story #signals .counts-4 {
+  .counts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+  }
+  .counts li {
+    background: #fff;
+    border: 1px solid var(--dz-line);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    padding: 16px 16px 14px;
+  }
+  .counts li:first-child {
+    background: var(--dz-teal);
+    border-color: var(--dz-teal);
+    color: #fff;
+  }
+  .counts li:first-child small,
+  .counts li:first-child span {
+    color: var(--dz-mint);
+  }
+  .counts strong {
+    display: block;
+    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+    font-weight: 620;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .counts span {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .counts small {
+    display: block;
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  /* ---------- score bars ---------- */
+  .scores-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 26px;
+    align-items: center;
+    margin-top: 30px;
+  }
+  .bars {
+    display: grid;
+    gap: 12px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid var(--dz-line);
+    border-radius: 14px;
+  }
+  .bar b {
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .bar b small {
+    display: block;
+    color: var(--ink-faint);
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+  .track {
+    position: relative;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--dz-surface);
+    overflow: hidden;
+  }
+  .track span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--w);
+    border-radius: inherit;
+    background: var(--bar, var(--dz-teal));
+    transform-origin: left;
+  }
+  :global(html.story-js) .track span {
+    transform: scaleX(0);
+    transition: transform 1.1s var(--ease) calc(var(--i, 0) * 80ms + 200ms);
+  }
+  :global(html.story-js) .is-in .track span {
+    transform: none;
+  }
+  .val {
+    min-width: 4.5rem;
+    text-align: right;
+    font-family: var(--dz-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .bar-amber {
+    --bar: var(--dz-amber);
+  }
+  .bar-teal {
+    --bar: var(--dz-teal);
+  }
+  .bar-mint {
+    --bar: var(--dz-mint);
+  }
+  .bar-orange {
+    --bar: var(--dz-orange);
+  }
+  .bar-ink {
+    --bar: var(--dz-ink);
+  }
+  .bar-fused,
+  .bar-ink {
+    border-color: var(--dz-ink);
+  }
+  .bar-fused {
+    --bar: linear-gradient(90deg, var(--dz-teal), var(--dz-mint));
+    background: var(--dz-rpale);
+    border-color: var(--dz-rgreen);
+  }
+  .bar-fused .val {
+    color: var(--dz-rgreen);
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .kpi {
+    padding: 16px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid var(--dz-line);
+    border-left: 5px solid var(--dz-rgreen);
+  }
+  .kpi-orange {
+    border-left-color: var(--dz-orange);
+  }
+  .kpi strong {
+    display: block;
+    font-size: 1.9rem;
+    font-weight: 640;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .kpi-green strong {
+    color: var(--dz-rgreen);
+  }
+  .kpi-orange strong {
+    color: #8f5a1c;
+  }
+  .kpi span {
+    display: block;
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+  }
+
+  /* ---------- fusion ---------- */
+  .fusion {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: center;
     margin-top: 18px;
   }
-
-  .story .dz-h3 {
-    margin: 34px 0 0;
-    font-size: 1.3rem;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  }
-  .story .dz-h3 + .s-table-wrap {
-    margin-top: 14px;
-  }
-  .story .dz-fine {
-    margin: 12px 2px 0;
-    max-width: 46rem;
-    color: var(--ink-faint);
-    font-size: 0.82rem;
-  }
-  .story .dz-fig-report img {
-    max-height: 560px;
-    object-fit: contain;
-    background: #fff;
-  }
-  .story .dz-code-wrap {
-    min-width: 0;
-  }
-  .story .dz-code {
-    margin: 12px 0 0;
-    padding: 16px 18px;
-    border-radius: 14px;
-    background: var(--ink-bg);
-    color: #efe8d8;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.78rem;
-    line-height: 1.6;
-    overflow-x: auto;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .story #advisor .s-steps {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .story .s-bar small {
-    margin-top: 2px;
-  }
-
-  .story .dz-mosaic {
+  .fusion-cards {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 14px;
-  }
-  .story .dz-mosaic figure {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    list-style: none;
     margin: 0;
-    background: var(--card);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 8px;
-    min-height: 0;
+    padding: 0;
   }
-  .story .dz-mosaic img {
+  .fcard {
+    padding: 16px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid var(--dz-line);
+  }
+  .fcard-hi {
+    background: var(--dz-rpale);
+    border: 1.5px solid var(--dz-rgreen);
+  }
+  .fcard-hi .card-k {
+    color: var(--dz-rgreen);
+  }
+  .f-auc {
+    margin: 10px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+  }
+  .f-auc strong {
+    display: block;
+    color: var(--dz-ink);
+    font-family: var(--dz-mono);
+    font-size: 1.5rem;
+  }
+  .fcard dl {
+    display: grid;
+    gap: 4px;
+    margin: 10px 0 0;
+  }
+  .fcard dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid var(--dz-line);
+    font-size: 0.8rem;
+  }
+  .fcard dt {
+    color: var(--ink-soft);
+  }
+  .fcard dd {
+    margin: 0;
+    font-family: var(--dz-mono);
+    font-weight: 600;
+  }
+  .f-tone {
+    margin: 10px 0 0;
+    color: var(--ink-faint);
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+  .report-fig-sm {
+    max-width: 420px;
+    justify-self: center;
+    width: 100%;
+  }
+
+  /* ---------- advisor ---------- */
+  .advisor-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    margin-top: 30px;
+  }
+  .camera-panel {
+    margin: 0;
+    padding: 18px;
+    border-radius: var(--radius-card);
+    background: linear-gradient(160deg, var(--dz-cam-a), var(--dz-cam-b));
+  }
+  .camera-panel .card-k {
+    color: var(--dz-mint);
+  }
+  .camera-panel img {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 13px;
+    height: auto;
+    margin-top: 12px;
+    border-radius: 10px;
+    border: 3px solid var(--dz-mint);
   }
-  .story .dz-m-main {
-    grid-row: 1 / 3;
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+  }
+  .steps li {
+    padding: 16px;
+    background: #fff;
+    border: 1px solid var(--dz-line);
+    border-radius: 16px;
+  }
+  .steps li:last-child {
+    background: #e6f6f1;
+    border-color: rgba(25, 121, 104, 0.3);
+  }
+  .steps h3 {
+    margin: 6px 0 0;
+    font-size: 1rem;
+    font-weight: 620;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .steps p {
+    margin: 6px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+  }
+  .t-num {
+    font-family: var(--dz-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--dz-orange);
   }
 
-  @media (max-width: 1100px) {
-    .story .dz-goals {
+  /* ---------- speed ---------- */
+  .speed-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+    margin-top: 30px;
+  }
+  .bars-speed .bar {
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
+  }
+  .bars-speed .val {
+    min-width: 7.5rem;
+  }
+  .bars-speed .bar-ink {
+    background: var(--dz-ink);
+    color: #fff;
+  }
+  .bars-speed .bar-ink .track {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .bars-speed .bar-ink .track span {
+    background: linear-gradient(90deg, var(--dz-amber), var(--dz-mint));
+  }
+  .bars-speed .bar-ink .val {
+    color: var(--dz-mint);
+  }
+
+  /* ---------- hackathon ---------- */
+  .mosaic {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .m-main {
+    grid-row: 1 / 3;
+  }
+  .m-main img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .mosaic .photo:not(.m-main) img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .m-apps {
+    padding: 18px;
+    border-radius: 16px;
+    background: linear-gradient(160deg, var(--dz-cam-a), var(--dz-cam-b));
+    color: #f4f7f5;
+  }
+  .m-apps .card-k {
+    color: var(--dz-amber);
+  }
+  .m-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .m-icons span {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+  }
+  .m-icons img {
+    border-radius: 14px;
+  }
+
+  /* ---------- takeaways ---------- */
+  .takeaways {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+    margin: 34px 0 0;
+    padding: 0;
+  }
+  .takeaways li {
+    background: #fff;
+    border: 1px solid var(--dz-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 20px;
+  }
+  .takeaways li:nth-child(1) {
+    border-left: 5px solid var(--dz-teal);
+  }
+  .takeaways li:nth-child(2) {
+    border-left: 5px solid var(--dz-orange);
+  }
+  .takeaways li:nth-child(3) {
+    border-left: 5px solid var(--dz-mint);
+  }
+  .takeaways li:nth-child(4) {
+    border-left: 5px solid var(--dz-amber);
+  }
+  .takeaways h3 {
+    margin: 6px 0 0;
+    font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+  .takeaways p {
+    margin: 8px 0 0;
+    color: var(--ink-soft);
+    font-size: 0.93rem;
+  }
+  .stack-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 26px 0 0;
+  }
+  .stack-row span {
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(25, 121, 104, 0.3);
+    background: rgba(255, 255, 255, 0.6);
+    font-family: var(--dz-mono);
+    font-size: 0.74rem;
+    color: var(--dz-teal-deep);
+  }
+  .team-line {
+    margin: 22px 0 0;
+    max-width: 52rem;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .team-line span {
+    margin-right: 8px;
+    color: var(--dz-teal);
+    font-family: var(--dz-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .end-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 30px;
+  }
+
+  /* ---------- reveal motion ---------- */
+  :global(html.story-js) .rv {
+    opacity: 0;
+    transform: translateY(26px);
+    transition:
+      opacity 0.75s var(--ease) calc(var(--i, 0) * 80ms),
+      transform 0.75s var(--ease) calc(var(--i, 0) * 80ms);
+  }
+  :global(html.story-js) .is-in .rv {
+    opacity: 1;
+    transform: none;
+  }
+  :global(html.story-js) .hero-shot.rv {
+    transform: translateY(26px) rotate(1.4deg);
+  }
+  :global(html.story-js) .is-in .hero-shot.rv {
+    transform: rotate(1.4deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-cue span {
+      animation: bob 1.8s ease-in-out infinite;
+    }
+    @keyframes bob {
+      50% {
+        transform: translateY(4px);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.story-js) .rv,
+    :global(html.story-js) .is-in .rv,
+    :global(html.story-js) .track span {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+    :global(html.story-js) .hero-shot.rv,
+    :global(html.story-js) .is-in .hero-shot.rv {
+      transform: none;
+    }
+    :global(html.story-js) .chap-hero .pulse path {
+      stroke-dashoffset: 0;
+      animation: none;
+    }
+    .progress-bar span,
+    .progress-dots a {
+      transition: none;
+    }
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 900px) {
+    .hero-grid,
+    .arch-layout,
+    .scores-layout,
+    .fusion,
+    .advisor-layout,
+    .speed-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .grid-4,
+    .counts {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .story .dz-flow {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      row-gap: 26px;
+    .steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .story .dz-box:nth-child(4)::before {
+    .arch-side {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .chap {
+      padding: 56px 0;
+    }
+    .chap-hero {
+      padding-top: 48px;
+    }
+    .progress-dots,
+    .progress-home {
       display: none;
     }
-    .story #advisor .s-steps {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .progress {
+      padding-left: 14px;
     }
-  }
-  @media (max-width: 900px) {
-    .story .dz-two,
-    .story .dz-two-wide,
-    .story .dz-two-even {
+    .versus,
+    .takeaways,
+    .fusion-cards,
+    .steps,
+    .arch-side,
+    .mosaic {
       grid-template-columns: minmax(0, 1fr);
     }
-    .story .dz-fig-tall img {
-      max-height: 420px;
-    }
-  }
-  @media (max-width: 760px) {
-    .story .dz-vs {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .story .dz-vs-mid {
-      text-align: center;
-    }
-    .story .dz-flow {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
-    }
-    .story .dz-box {
-      min-height: 0;
-    }
-    .story .dz-box + .dz-box::before {
-      left: 50%;
-      top: -19px;
-      border-left: 7px solid transparent;
-      border-right: 7px solid transparent;
-      border-top: 11px solid #4b4b4b;
-      border-bottom: 0;
-      transform: translateX(-50%);
-    }
-    .story .dz-box:nth-child(4)::before {
-      display: block;
-    }
-    .story .dz-goals,
-    .story .dz-sig,
-    .story #advisor .s-steps {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .story .dz-mosaic {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: none;
-    }
-    .story .dz-code {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      font-size: 0.74rem;
-    }
-    .story #scores .s-table {
-      font-size: 0.82rem;
-    }
-    .story #scores .s-table th,
-    .story #scores .s-table td {
-      padding: 10px 7px;
-      white-space: normal;
-    }
-    .story #scores .s-table th {
-      font-size: 0.62rem;
-      letter-spacing: 0.04em;
-    }
-    .story .dz-m-main {
+    .m-main {
       grid-row: auto;
+    }
+    .vs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .vs-mid {
+      width: auto;
+      height: 30px;
+    }
+    .a-pair {
+      gap: 8px;
+    }
+    .a-node {
+      padding: 10px 12px;
+    }
+    .bar,
+    .bars-speed .bar {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px 12px;
+    }
+    .bar .track {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .hero-shot,
+    :global(html.story-js) .is-in .hero-shot.rv {
+      transform: none;
+    }
+    :global(html.story-js) .hero-shot.rv {
+      transform: translateY(26px);
     }
   }
 </style>
+
+<script>
+  const root = document.documentElement;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const chaps = Array.from(document.querySelectorAll(".chap"));
+  const label = document.querySelector("[data-progress-label]");
+  const numEl = document.querySelector("[data-progress-num]");
+  const bar = document.querySelector("[data-progress-bar]");
+  const dots = Array.from(document.querySelectorAll("[data-dot]"));
+  const labels = dots.map((d) => d.textContent?.split(": ").slice(1).join(": ") ?? "");
+
+  if ("IntersectionObserver" in window) {
+    root.classList.add("story-js");
+
+    const countUp = (el: HTMLElement) => {
+      const target = Number(el.dataset.count);
+      if (reduce || !target) return;
+      const start = performance.now();
+      const dur = 900;
+      const tick = (now: number) => {
+        const p = Math.min(1, (now - start) / dur);
+        el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const el = e.target as HTMLElement;
+          el.classList.add("is-in");
+          el.querySelectorAll("[data-count]").forEach(countUp);
+          reveal.unobserve(el);
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
+    );
+    chaps.forEach((c) => reveal.observe(c));
+
+    const setActive = (i: number) => {
+      if (label) label.textContent = labels[i] || "";
+      if (numEl) numEl.textContent = String(i + 1).padStart(2, "0");
+      if (bar) bar.style.transform = "scaleX(" + (i + 1) / chaps.length + ")";
+      dots.forEach((d, j) => (j === i ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
+    };
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.chapter));
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    chaps.forEach((c) => spy.observe(c));
+    setActive(0);
+  }
+</script>
