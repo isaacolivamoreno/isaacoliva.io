@@ -416,6 +416,12 @@ export const projects: Project[] = [
     meta: "ASUS Local AI Hackathon",
     tagline: "On-device drowsiness detection from a watch and a camera.",
     lede: "Built in 24 hours by a team of four at the ASUS Local AI Hackathon. A Garmin watch and a face camera each score drowsiness, the scores are fused, and a local model explains the alert. Nothing in that loop needs a network.",
+    panel: {
+      src: "/media/drozyai/booth-team.webp",
+      alt: "Isaac and two teammates at the ASUS booth with the DrozyAI demo.",
+      caption: "ASUS Local AI track, UCSC AI Hackathon, SF Tech Week",
+      fit: "cover",
+    },
     hero: {
       src: "/media/drozyai/dashboard.webp",
       alt: "Drowsy live dashboard with a camera panel, a drowsiness gauge, watch and video scores, and a local AI advisor.",
