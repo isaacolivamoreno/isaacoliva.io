@@ -103,8 +103,8 @@ const takeaways = [
   project={project}
   theme="navy"
   chapters={chapters}
-  bar="#243056"
-  accentText="#243056"
+  bar="#0071dc"
+  accentText="#0071dc"
   hero={{
     line: "Never miss a gift, never miss the date.",
     tag: "Walmart Case Competition",
@@ -132,7 +132,7 @@ const takeaways = [
         <figure class="gc-card gc-shot rv" style="--i:3">
           <div class="gc-card-h">Customer problem</div>
           <img src="/media/gift-circles/story/brief.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Slide titled A gift starts with a person and a deadline, with three cards: find a gift that fits, stay on budget, and make it personal and on time." />
-          <figcaption>From the Gift Circles case slides.</figcaption>
+          <figcaption>Slide 2, "Customer problem", from the team's submitted deck.</figcaption>
         </figure>
         <div class="gc-card rv" style="--i:4">
           <div class="gc-card-h">And five business questions</div>
@@ -151,7 +151,17 @@ const takeaways = [
         <li class={"gc-step rv " + s.c} style={"--i:" + (i + 2)}><b>{s.t}</b><span>{s.d}</span></li>
       ))}
     </ol>
-    <div class="gc-card rv" style="--i:8; margin-top:22px">
+    <div class="gc-two">
+      <figure class="gc-card gc-shot gc-slideimg rv" style="--i:8">
+        <a href="/media/gift-circles/story/deck-slide-03.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-slide-03.webp" width="1100" height="619" loading="lazy" decoding="async" alt="Deck slide titled One person. One place. Every important date. with five cards: profile, picks, calendar, gift card, and checkout." /></a>
+        <figcaption>Slide 3 of the submitted deck: the solution overview.</figcaption>
+      </figure>
+      <figure class="gc-card gc-shot gc-slideimg rv" style="--i:9">
+        <a href="/media/gift-circles/story/deck-journey-liam.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-journey-liam.webp" width="1660" height="1080" loading="lazy" decoding="async" alt="Deck slide 4: the gift picks screen for Liam in a dark frame, next to four numbered steps from opening a profile to Walmart checkout." /></a>
+        <figcaption>Slide 4: the journey from a recipient profile to Walmart checkout.</figcaption>
+      </figure>
+    </div>
+    <div class="gc-card rv" style="--i:10; margin-top:22px">
       <div class="gc-card-h">Case challenges the proposal addresses</div>
       <div class="gc-card-b">
         <ul class="gc-chips">
@@ -169,8 +179,8 @@ const takeaways = [
       <div class="gc-col">
       <figure class="gc-card gc-shot rv" style="--i:2">
         <div class="gc-card-h">Gift picks</div>
-        <a href={project.hero.src} target="_blank" rel="noopener noreferrer"><img src={project.hero.src} width="1600" height="1100" loading="lazy" decoding="async" alt={project.hero.alt} /></a>
-        <figcaption>{project.hero.caption} Select to open full size.</figcaption>
+        <a href="/media/gift-circles/story/deck-picks-mom.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-picks-mom.webp" width="2045" height="1138" loading="lazy" decoding="async" alt="Gift picks for Mom: a personalize bar with mom, 55 to 64, female, birthday, budget 25 to 100 dollars, and three cards for fitness, reading and baking with prices and why-it-fits lines." /></a>
+        <figcaption>Picks for Mom from slide 5 of the submitted deck, with a why-it-fits line on each card. Select to open full size.</figcaption>
       </figure>
       <div class="gc-card rv" style="--i:3">
         <div class="gc-card-h">On every card</div>
@@ -192,6 +202,10 @@ const takeaways = [
             </ol>
           </div>
         </div>
+        <figure class="gc-card gc-shot rv" style="--i:6">
+          <a href="/media/gift-circles/story/deck-sparky.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-sparky.webp" width="2046" height="1147" loading="lazy" decoding="async" alt="More for baking: three baking picks with reason tags, and a Send to Sparky panel with a generated prompt and a 402 of 500 characters counter." /></a>
+          <figcaption>Slide 6: more picks for baking, and the Send to Sparky prompt with its 500-character counter.</figcaption>
+        </figure>
       </div>
     </div>
   </Slide>
@@ -262,6 +276,10 @@ const takeaways = [
         <div class="gc-card-h">Reminder email</div>
         <img src="/media/gift-circles/story/email.webp" width="700" height="1146" loading="lazy" decoding="async" alt="A Gift Circles reminder email titled Gift picks for Maya, listing one pick per interest with price, a trending line, and a View on Walmart link." />
         <figcaption>Emails list the current picks. Without credentials the app writes them to disk and sends nothing.</figcaption>
+      </figure>
+      <figure class="gc-card gc-shot rv" style="--i:5">
+        <a href="/media/gift-circles/story/deck-profile-dates.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-profile-dates.webp" width="2046" height="1144" loading="lazy" decoding="async" alt="Lower part of the gift profile dialog: gift circle members, avoid list, birthday reminder, gift pick-by date and reminders for the gift-picking deadline." /></a>
+        <figcaption>Slide 5: a profile keeps the birthday, the pick-by date and its reminders.</figcaption>
       </figure>
     </div>
   </Slide>
@@ -345,6 +363,10 @@ const takeaways = [
             <p>The tradeoff is fewer picks. The shipped catalog is narrow, so more verified listings would be needed for better coverage.</p>
           </div>
         </div>
+        <figure class="gc-card gc-shot gc-slideimg rv" style="--i:4">
+          <a href="/media/gift-circles/story/deck-slide-07.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-slide-07.webp" width="1100" height="619" loading="lazy" decoding="async" alt="Deck slide titled Match the interest before ranking by trend, with four steps filter, match, rank and shortlist, and figures: 28 fictional profiles, 68 to 53 picks, 0 hard-filter violations." /></a>
+          <figcaption>Slide 7 of the submitted deck: the refinement steps and its results.</figcaption>
+        </figure>
       </div>
     </div>
   </Slide>
@@ -360,6 +382,16 @@ const takeaways = [
         </li>
       ))}
     </ol>
+    <div class="gc-two">
+      <figure class="gc-card gc-shot gc-slideimg rv" style="--i:5">
+        <a href="/media/gift-circles/story/deck-slide-08.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-slide-08.webp" width="1100" height="619" loading="lazy" decoding="async" alt="Deck slide 8: business impact table with a blue header row." /></a>
+        <figcaption>Slide 8 of the submitted deck: business impact.</figcaption>
+      </figure>
+      <figure class="gc-card gc-shot gc-slideimg rv" style="--i:6">
+        <a href="/media/gift-circles/story/deck-profile-jackson.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/deck-profile-jackson.webp" width="2047" height="1129" loading="lazy" decoding="async" alt="New gift profile dialog for Jackson, age 4 to 7, nephew, with interest tags, budget, and a wishlist pasted in." /></a>
+        <figcaption>Slide 5: building a gift profile for Jackson from a pasted wishlist.</figcaption>
+      </figure>
+    </div>
     <div class="gc-end">
       <StoryEnd project={project} i={6} note={false} teamLabel="Team 4 Calgorithms" />
     </div>
