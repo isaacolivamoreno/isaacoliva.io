@@ -576,6 +576,11 @@ export const projects: Project[] = [
     ],
     links: [
       {
+        label: "Live app",
+        href: "https://giftcircles.isaacoliva.io",
+        visible: true,
+      },
+      {
         label: "GitHub",
         href: repo.giftCircles.href,
         visible: repo.giftCircles.visible,
@@ -594,7 +599,7 @@ export const projects: Project[] = [
         paragraphs: [
           "Social data covered 84 of 88 interests, 96.2%. Across 48 profiles there were no budget, age, or avoid-list violations.",
           "That coverage is not evidence that trends make the picks more accurate. The repo says not to claim that. An earlier logistic-regression model’s precision-at-3 numbers use synthetic, team-written labels, so those scores compare model variants. They are not evidence about real shoppers.",
-          "Nothing has been deployed. The repo has a Cloud Run workflow; the project handoff says the deploy had not been run. The GitHub project lives on a teammate’s account.",
+          "The demo is hosted at giftcircles.isaacoliva.io. The GitHub project lives on a teammate’s account.",
         ],
       },
     ],
