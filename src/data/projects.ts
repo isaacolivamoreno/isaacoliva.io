@@ -5,7 +5,7 @@
  * 1. Copy an object in `projects` and change `slug` (used in the URL).
  * 2. Put images in `public/media/<slug>/` and point `hero` and `gallery` at them.
  * 3. Put any PDF in `public/docs/` and add a link.
- * 4. Pick a `theme`: "ink", "yellow", "forest", "coral", or "navy".
+ * 4. Pick a `theme`: "ink", "yellow", "forest", "coral", "navy", "green", or "orange".
  *    Colors are CSS variables in src/styles/tokens.css.
  *
  * GitHub links
@@ -37,7 +37,7 @@ export const repositories = {
   },
 } as const;
 
-export type ThemeName = "ink" | "yellow" | "forest" | "coral" | "navy";
+export type ThemeName = "ink" | "yellow" | "forest" | "coral" | "navy" | "green" | "orange";
 
 export type ProjectImage = {
   src: string;
@@ -173,7 +173,7 @@ export const projects: Project[] = [
     slug: "beatbase",
     number: "02",
     title: "BeatBase",
-    theme: "yellow",
+    theme: "green",
     meta: "2026 · Database Design · Team 10",
     tagline: "MySQL and MongoDB for a fictional Berkeley fitness and wellness center.",
     badge: "Fictional company · synthetic data",
@@ -287,7 +287,7 @@ export const projects: Project[] = [
     slug: "sfparkpredict",
     number: "03",
     title: "SF Park Predict",
-    theme: "forest",
+    theme: "orange",
     meta: "Python for Analytics · Group 1",
     tagline: "How full will this San Francisco block be in an hour?",
     lede: "A model of next-hour occupancy on San Francisco metered blocks, trained on the 2011–2013 SFpark pilot plus weather and citywide events. It is a historical proof of concept. It does not show parking that is open right now.",
@@ -400,7 +400,7 @@ export const projects: Project[] = [
     slug: "drozyai",
     number: "04",
     title: "DrozyAI",
-    theme: "coral",
+    theme: "yellow",
     meta: "ASUS Local AI Hackathon",
     tagline: "On-device drowsiness detection from a watch and a camera.",
     lede: "Built in 24 hours by a team of four at the ASUS Local AI Hackathon. A Garmin watch and a face camera each score drowsiness, the scores are fused, and a local model explains the alert. Nothing in that loop needs a network.",

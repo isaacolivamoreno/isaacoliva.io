@@ -497,6 +497,22 @@ a.card-link {
   --tab-ink: var(--navy-tab-fg);
 }
 
+.theme-green {
+  --panel: var(--green-bg);
+  --panel-ink: var(--green-fg);
+  --panel-muted: var(--green-muted);
+  --tab: var(--green-tab);
+  --tab-ink: var(--green-tab-fg);
+}
+
+.theme-orange {
+  --panel: var(--orange-bg);
+  --panel-ink: var(--orange-fg);
+  --panel-muted: var(--orange-muted);
+  --tab: var(--orange-tab);
+  --tab-ink: var(--orange-tab-fg);
+}
+
 .panel-link {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(220px, 0.95fr);

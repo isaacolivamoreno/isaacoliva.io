@@ -49,5 +49,19 @@
   --navy-tab: #243056;
   --navy-tab-fg: #f4f6fb;
 
+  /* Warm leaf green, same lightness as the yellow so dark text stays readable. */
+  --green-bg: #a3c763;
+  --green-fg: #1b1812;
+  --green-muted: rgba(27, 24, 18, 0.74);
+  --green-tab: #a3c763;
+  --green-tab-fg: #1b1812;
+
+  /* Golden Gate International Orange, deepened so light text passes contrast. */
+  --orange-bg: #ad3428;
+  --orange-fg: #fff8f0;
+  --orange-muted: rgba(255, 248, 240, 0.85);
+  --orange-tab: #ad3428;
+  --orange-tab-fg: #fff8f0;
+
   --space-page: clamp(16px, 3vw, 36px);
 }
