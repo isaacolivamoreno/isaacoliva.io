@@ -6,8 +6,10 @@ interface Props {
   /** First --i value for the reveal stagger. */
   i?: number;
   note?: boolean;
+  /** Label for a names-only team line, e.g. "Team 15". */
+  teamLabel?: string;
 }
-const { project, i = 6, note = true } = Astro.props;
+const { project, i = 6, note = true, teamLabel } = Astro.props;
 const next = projects[projects.findIndex((p) => p.slug === project.slug) + 1];
 ---
 
@@ -20,6 +22,7 @@ const next = projects[projects.findIndex((p) => p.slug === project.slug) + 1];
   ))}
 </div>
 {note && project.note && <p class="fine rv" style={"--i:" + (i + 2)}>{project.note}</p>}
+{teamLabel && <p class="team-line rv" style={"--i:" + (i + 3)}><span>{teamLabel}</span> {project.team.map((t) => t.name).join(" · ")}</p>}
 <nav class="end-nav rv" style={"--i:" + (i + 3)} aria-label="More projects">
   <a href="/#projects">← All projects</a>
   {next && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}

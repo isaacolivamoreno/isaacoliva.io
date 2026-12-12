@@ -1,0 +1,145 @@
+---
+import StoryShell from "../../components/story/StoryShell.astro";
+import Chapter from "../../components/story/Chapter.astro";
+import StoryEnd from "../../components/story/StoryEnd.astro";
+import { getProject } from "../../data/projects";
+
+const project = getProject("gift-circles")!;
+
+const chapters = [
+  { id: "start", label: "Intro" },
+  { id: "problem", label: "The problem" },
+  { id: "idea", label: "The idea" },
+  { id: "prototype", label: "The prototype" },
+  { id: "data", label: "The data" },
+  { id: "calendar", label: "Dates and cards" },
+  { id: "checks", label: "The checks" },
+  { id: "takeaways", label: "Takeaways" },
+];
+const total = chapters.length;
+
+const pains = [
+  { k: "01", t: "No idea what they want", d: "Shoppers guess at the person's real interests." },
+  { k: "02", t: "Too many choices", d: "Searching, comparing, and budgeting take time." },
+  { k: "03", t: "The date sneaks up", d: "Remember the occasion, then hope it arrives on time." },
+];
+
+const ideas = [
+  { k: "Snap the vibe", d: "Add a person without a form: paste a wishlist or a photo and edit the interest tags." },
+  { k: "Smart nudge", d: "About ten days before the occasion, a prompt with three picks." },
+  { k: "Picks with a reason", d: "Each card says why: trending, highly rated, or popular in the region." },
+  { k: "Group gifting", d: "Share a link, chip in together, and check out once the gift is funded." },
+  { k: "Arrives on time", d: "Only gifts that can arrive by the date, with pickup as a backup." },
+  { k: "Handwritten card", d: "Digitize a handwritten note for a card in the package." },
+];
+
+const takeaways = [
+  { t: "Start from the date.", d: "A reminder before the shopper starts searching is the part the case found missing." },
+  { t: "Show the reason.", d: "Every pick is meant to carry a short \"why this\" so the ranking stays transparent." },
+  { t: "Coverage is not accuracy.", d: "Trend data covering 96.2% of interests does not show that the picks are more accurate." },
+  { t: "Say what is synthetic.", d: "The logistic-regression scores use team-written labels, so they compare variants and say nothing about real shoppers." },
+];
+---
+
+<StoryShell
+  project={project}
+  theme="navy"
+  chapters={chapters}
+  bar="#243056"
+  accentText="#243056"
+  hero={{
+    line: project.tagline,
+    tag: "Walmart Case Competition",
+    blurb: project.lede,
+    art: "M60 30 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M110 30 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M160 30 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M210 30 H600",
+    large: true,
+  }}
+>
+  <Chapter id="problem" n={2} total={total} eyebrow="The problem">
+    <Fragment slot="title">Gifting is stressful, <span class="muted">and help comes late.</span></Fragment>
+    <p class="sub rv" style="--i:2">Shoppers must remember the date, guess what the person likes, and get it there on time. Today the Walmart app only helps once they are already searching.</p>
+    <div class="grid-3">
+      {pains.map((p, i) => (
+        <div class="card rv" style={"--i:" + (i + 3)}><span class="card-k">{p.k} · {p.t}</span><p>{p.d}</p></div>
+      ))}
+    </div>
+  </Chapter>
+
+  <Chapter id="idea" n={3} total={total} eyebrow="The idea">
+    <Fragment slot="title">Never miss a gift, <span class="muted">never miss the date.</span></Fragment>
+    <p class="sub rv" style="--i:2">From the team's case proposal: one flow that brings the brief, the picks, the group, and the delivery promise together.</p>
+    <div class="grid-3">
+      {ideas.map((p, i) => (
+        <div class="card rv" style={"--i:" + (i + 3)}><span class="card-k">{String(i + 1).padStart(2, "0")} · {p.k}</span><p>{p.d}</p></div>
+      ))}
+    </div>
+  </Chapter>
+
+  <Chapter id="prototype" n={4} total={total} eyebrow="The prototype">
+    <Fragment slot="title">One pick <span class="muted">for each interest.</span></Fragment>
+    <p class="sub rv" style="--i:2">The shopper sets age, relationship, interests, occasion, budget, and an avoid list. The app keeps one pick per interest inside those limits and builds a short prompt for Sparky.</p>
+    <figure class="result result-wide rv" style="--i:3; margin-top:18px">
+      <img src={project.hero.src} width="1600" height="1100" loading="lazy" decoding="async" alt={project.hero.alt} />
+      <figcaption>{project.hero.caption}</figcaption>
+    </figure>
+    <ul class="counts counts-4" style="margin-top:14px">
+      <li class="rv" style="--i:4"><strong data-count="197">197</strong><span>Listings</span><small>Walmart products in the catalog</small></li>
+      <li class="rv" style="--i:5"><strong data-count="500">500</strong><span>Characters</span><small>Cap on the Sparky prompt</small></li>
+    </ul>
+  </Chapter>
+
+  <Chapter id="data" n={5} total={total} eyebrow="The data">
+    <Fragment slot="title">Ranked by <span class="muted">what is trending.</span></Fragment>
+    <p class="sub rv" style="--i:2">Listings are ranked with social-media trend signals for each interest. The snapshot is dated December 4, 2026 and draws on category trends from X, Instagram, and Pinterest.</p>
+    <div class="s-two" style="margin-top:20px">
+      <ul class="counts" style="grid-template-columns:1fr;margin:0">
+        <li class="rv" style="--i:3"><strong>96.2%</strong><span>Interests with trend data</span><small>84 of 88 interests</small></li>
+      </ul>
+      <figure class="result rv" style="--i:4">
+        <img src={project.gallery[2].src} width="1400" height="963" loading="lazy" decoding="async" alt={project.gallery[2].alt} />
+        <figcaption>The app's "About the data" screen.</figcaption>
+      </figure>
+    </div>
+  </Chapter>
+
+  <Chapter id="calendar" n={6} total={total} eyebrow="Dates and cards">
+    <Fragment slot="title">The date and <span class="muted">the note.</span></Fragment>
+    <p class="sub rv" style="--i:2">A gift calendar with .ics export, opt-in email reminders, a handwriting-to-PNG scanner, and a collaborative gift card.</p>
+    <div class="results">
+      <figure class="result rv" style="--i:3">
+        <img src={project.gallery[0].src} width="1280" height="1041" loading="lazy" decoding="async" alt={project.gallery[0].alt} />
+        <figcaption>Gift calendar</figcaption>
+      </figure>
+      <figure class="result rv" style="--i:4">
+        <img src={project.gallery[1].src} width="1400" height="963" loading="lazy" decoding="async" alt={project.gallery[1].alt} />
+        <figcaption>Collaborative card and handwriting scanner</figcaption>
+      </figure>
+    </div>
+  </Chapter>
+
+  <Chapter id="checks" n={7} total={total} eyebrow="The checks">
+    <Fragment slot="title">What the checks <span class="muted">actually say.</span></Fragment>
+    <ul class="counts counts-4">
+      <li class="rv" style="--i:2"><strong data-count="48">48</strong><span>Profiles tested</span><small>No budget, age, or avoid-list violations</small></li>
+      <li class="rv" style="--i:3"><strong>96.2%</strong><span>Trend coverage</span><small>Not a claim of better picks</small></li>
+    </ul>
+    <div class="card rv" style="--i:4; margin-top:14px; align-self:start">
+      <span class="card-k">What this does not show</span>
+      <p>Coverage is not evidence that trends make the picks more accurate. An earlier logistic-regression model's precision-at-3 numbers use synthetic, team-written labels, so they compare model variants and are not evidence about real shoppers.</p>
+    </div>
+  </Chapter>
+
+  <Chapter id="takeaways" n={8} total={total} eyebrow="Takeaways">
+    <Fragment slot="title">What to keep <span class="muted">from Gift Circles.</span></Fragment>
+    <ol class="takeaways">
+      {takeaways.map((t, i) => (
+        <li class="rv" style={"--i:" + (i + 2)}>
+          <span class="t-num">{String(i + 1).padStart(2, "0")}</span>
+          <h3>{t.t}</h3>
+          <p>{t.d}</p>
+        </li>
+      ))}
+    </ol>
+    <StoryEnd project={project} i={6} teamLabel="Team 4 Calgorithms" />
+  </Chapter>
+</StoryShell>

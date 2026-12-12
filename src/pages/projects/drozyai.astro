@@ -1,0 +1,135 @@
+---
+import StoryShell from "../../components/story/StoryShell.astro";
+import Chapter from "../../components/story/Chapter.astro";
+import StoryEnd from "../../components/story/StoryEnd.astro";
+import { getProject } from "../../data/projects";
+
+const project = getProject("drozyai")!;
+
+const chapters = [
+  { id: "start", label: "Intro" },
+  { id: "signals", label: "Two signals" },
+  { id: "data", label: "The data" },
+  { id: "models", label: "One model each" },
+  { id: "scores", label: "The scores" },
+  { id: "tradeoffs", label: "The trade-offs" },
+  { id: "hackathon", label: "At the hackathon" },
+  { id: "takeaways", label: "Takeaways" },
+];
+const total = chapters.length;
+
+const aucs = [
+  { name: "Watch only", v: 0.856 },
+  { name: "Camera only", v: 0.944 },
+  { name: "Fused", v: 0.966, hi: true },
+];
+
+const takeaways = [
+  { t: "Two weak signals beat one.", d: "Fusing the watch and camera scores reached AUC 0.966, above either source alone." },
+  { t: "Report the false alarms.", d: "The fused score still raised 21.4 false alarms an hour in the reported evaluation." },
+  { t: "Nothing leaves the device.", d: "End-to-end latency was 410 to 630 ms on an Apple Silicon Mac with Wi-Fi off." },
+  { t: "Built in a weekend.", d: "A team of four made it in 24 hours at the ASUS Local AI Hackathon." },
+];
+---
+
+<StoryShell
+  project={project}
+  theme="yellow"
+  chapters={chapters}
+  bar="#d9a400"
+  accentText="#7a5c00"
+  hero={{
+    line: project.tagline,
+    tag: "24-hour hackathon",
+    blurb: project.lede,
+    art: "M0 30 C70 30 90 6 160 6 C230 6 250 30 300 30 C350 30 370 54 440 54 C510 54 530 30 600 30",
+    large: true,
+  }}
+>
+  <Chapter id="signals" n={2} total={total} eyebrow="Two signals">
+    <Fragment slot="title">A watch and a camera, <span class="muted">one drowsiness score.</span></Fragment>
+    <div class="grid-3">
+      <div class="card rv" style="--i:2"><span class="card-k">01 · The watch</span><p>Heart rate, HRV (RMSSD), skin temperature, and motion from a Garmin watch.</p></div>
+      <div class="card rv" style="--i:3"><span class="card-k">02 · The camera</span><p>Eye openness, PERCLOS, blinks, and yawns from a face camera.</p></div>
+      <div class="card rv" style="--i:4"><span class="card-k">03 · The advisor</span><p>The two scores are fused, and a local language model explains the alert to the driver.</p></div>
+    </div>
+  </Chapter>
+
+  <Chapter id="data" n={3} total={total} eyebrow="The data">
+    <Fragment slot="title">Trained on <span class="muted">UL-DD.</span></Fragment>
+    <ul class="counts counts-4">
+      <li class="rv" style="--i:2"><strong data-count="19">19</strong><span>Subjects</span></li>
+      <li class="rv" style="--i:3"><strong data-count="35">35</strong><span>Sessions</span></li>
+      <li class="rv" style="--i:4"><strong>84,000</strong><span>Per-second rows</span></li>
+      <li class="rv" style="--i:5"><strong>KSS 7+</strong><span>Labeled drowsy</span><small>Karolinska Sleepiness Scale of 7 or higher</small></li>
+    </ul>
+  </Chapter>
+
+  <Chapter id="models" n={4} total={total} eyebrow="One model each">
+    <Fragment slot="title">Each source gets <span class="muted">its own model.</span></Fragment>
+    <div class="grid-4">
+      <div class="card rv" style="--i:2"><span class="card-k">Watch</span><p>Gradient boosting on the physiology features.</p></div>
+      <div class="card rv" style="--i:3"><span class="card-k">Camera</span><p>A small temporal network in PyTorch, with MediaPipe face landmarks in the browser.</p></div>
+      <div class="card rv" style="--i:4"><span class="card-k">Fusion</span><p>The mean of the two scores.</p></div>
+      <div class="card rv" style="--i:5"><span class="card-k">Advisor</span><p>A local language model through Ollama explains the alert.</p></div>
+    </div>
+    <figure class="result result-wide rv" style="--i:6; margin-top:16px">
+      <img src={project.hero.src} width="1600" height="1100" loading="lazy" decoding="async" alt={project.hero.alt} />
+      <figcaption>{project.hero.caption}</figcaption>
+    </figure>
+  </Chapter>
+
+  <Chapter id="scores" n={5} total={total} eyebrow="The scores">
+    <Fragment slot="title">Fused beats <span class="muted">either alone.</span></Fragment>
+    <p class="sub rv" style="--i:2">AUC from the project report. Higher is better.</p>
+    <ul class="s-bars">
+      {aucs.map((a, i) => (
+        <li class={"s-bar rv" + (a.hi ? " s-bar-hi" : "")} style={"--i:" + (i + 3)}>
+          <b>{a.name}</b>
+          <span class="s-track"><span style={"--w:" + a.v * 100 + "%"}></span></span>
+          <span class="s-val">{a.v.toFixed(3)}</span>
+        </li>
+      ))}
+    </ul>
+  </Chapter>
+
+  <Chapter id="tradeoffs" n={6} total={total} eyebrow="The trade-offs">
+    <Fragment slot="title">What the score <span class="muted">still costs.</span></Fragment>
+    <ul class="counts counts-4">
+      <li class="rv" style="--i:2"><strong>15.4%</strong><span>Missed drowsy</span><small>Share of drowsy moments the fused score missed</small></li>
+      <li class="rv" style="--i:3"><strong>21.4</strong><span>False alarms an hour</span><small>In the reported evaluation</small></li>
+      <li class="rv" style="--i:4"><strong>410–630 ms</strong><span>End to end</span><small>Apple Silicon Mac, Wi-Fi off</small></li>
+      <li class="rv" style="--i:5"><strong>0</strong><span>Network calls needed</span><small>The app runs locally</small></li>
+    </ul>
+    <figure class="result rv" style="--i:6; margin-top:16px">
+      <img src={project.gallery[0].src} width="662" height="936" loading="lazy" decoding="async" alt={project.gallery[0].alt} />
+      <figcaption>{project.gallery[0].caption}</figcaption>
+    </figure>
+  </Chapter>
+
+  <Chapter id="hackathon" n={7} total={total} eyebrow="At the hackathon">
+    <Fragment slot="title">Twenty-four hours <span class="muted">at the ASUS booth.</span></Fragment>
+    <p class="sub rv" style="--i:2">{project.photos!.caption}</p>
+    <div class="s-photos">
+      {project.photos!.images.map((im, i) => (
+        <figure class="rv" style={"--i:" + (i + 3)}>
+          <img src={im.src} loading="lazy" decoding="async" alt={im.alt} />
+        </figure>
+      ))}
+    </div>
+  </Chapter>
+
+  <Chapter id="takeaways" n={8} total={total} eyebrow="Takeaways">
+    <Fragment slot="title">What to keep <span class="muted">from DrozyAI.</span></Fragment>
+    <ol class="takeaways">
+      {takeaways.map((t, i) => (
+        <li class="rv" style={"--i:" + (i + 2)}>
+          <span class="t-num">{String(i + 1).padStart(2, "0")}</span>
+          <h3>{t.t}</h3>
+          <p>{t.d}</p>
+        </li>
+      ))}
+    </ol>
+    <StoryEnd project={project} i={6} teamLabel="Team of four" />
+  </Chapter>
+</StoryShell>
