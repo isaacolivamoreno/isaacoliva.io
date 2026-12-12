@@ -655,6 +655,46 @@ a.card-link {
   --tab-ink: var(--orange-tab-fg);
 }
 
+.theme-slate {
+  --panel: var(--slate-bg);
+  --panel-ink: var(--slate-fg);
+  --panel-muted: var(--slate-muted);
+  --panel-accent: var(--slate-accent);
+  --panel-title: var(--slate-accent);
+  --tab: var(--slate-bg);
+  --tab-ink: var(--slate-fg);
+}
+
+.theme-asphalt {
+  --panel: var(--asphalt-bg);
+  --panel-ink: var(--asphalt-fg);
+  --panel-muted: var(--asphalt-muted);
+  --panel-accent: var(--asphalt-accent);
+  --panel-title: var(--asphalt-accent);
+  --tab: var(--asphalt-bg);
+  --tab-ink: var(--asphalt-fg);
+}
+
+.theme-teal {
+  --panel: var(--teal-bg);
+  --panel-ink: var(--teal-fg);
+  --panel-muted: var(--teal-muted);
+  --panel-accent: var(--teal-accent);
+  --panel-title: var(--teal-accent);
+  --tab: var(--teal-bg);
+  --tab-ink: var(--teal-fg);
+}
+
+.theme-walmart {
+  --panel: var(--walmart-bg);
+  --panel-ink: var(--walmart-fg);
+  --panel-muted: var(--walmart-muted);
+  --panel-accent: var(--walmart-accent);
+  --panel-title: var(--walmart-fg);
+  --tab: var(--walmart-bg);
+  --tab-ink: var(--walmart-fg);
+}
+
 .panel-link {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(220px, 0.95fr);
@@ -710,11 +750,12 @@ a.card-link {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--panel-accent, currentColor);
   flex: none;
 }
 
 .panel h3 {
+  color: var(--panel-title, inherit);
   margin: 10px 0 0;
   font-size: clamp(2.3rem, 4.5vw, 3.5rem);
   font-weight: 580;
@@ -738,7 +779,7 @@ a.card-link {
   font-weight: 650;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  border-bottom: 1.5px solid currentColor;
+  border-bottom: 1.5px solid var(--panel-accent, currentColor);
   padding-bottom: 2px;
 }
 

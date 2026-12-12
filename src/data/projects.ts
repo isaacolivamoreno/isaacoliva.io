@@ -39,6 +39,9 @@ export const repositories = {
 
 export type ThemeName = "ink" | "yellow" | "forest" | "coral" | "navy" | "green" | "orange";
 
+/** Colors for the stacked folder cards on the homepage only. */
+export type CardTheme = ThemeName | "slate" | "asphalt" | "teal" | "walmart";
+
 export type ProjectImage = {
   src: string;
   alt: string;
@@ -58,6 +61,8 @@ export type Project = {
   number: string;
   title: string;
   theme: ThemeName;
+  /** Homepage folder card colors. Falls back to theme. */
+  cardTheme?: CardTheme;
   meta: string;
   tagline: string;
   lede: string;
@@ -87,9 +92,16 @@ export const projects: Project[] = [
     number: "01",
     title: "Last Connection",
     theme: "ink",
+    cardTheme: "slate",
     meta: "Fall 2026 · Machine Learning · Team 15",
     tagline: "Will this SFO arrival make the last BART or Caltrain?",
     lede: "A late flight into SFO can be the cheap ticket and still miss the last train. This machine learning course project estimates that risk before departure and compares flights by fare and chance of making the connection.",
+    panel: {
+      src: "/media/last-connection/home-dashboard.webp",
+      alt: "Last Connection Slate Night dashboard recommending a flight into SFO, with catch estimates and the last rail connection to Downtown Berkeley.",
+      caption: "Live dashboard on the Berkeley example. Ticket prices in the demo are illustrative.",
+      fit: "cover",
+    },
     hero: {
       src: "/media/last-connection/dashboard.webp",
       alt: "Last Connection dashboard recommending a flight into SFO, with catch estimates and the last rail itinerary to Downtown Berkeley.",
@@ -281,9 +293,16 @@ export const projects: Project[] = [
     number: "03",
     title: "SF Park Predict",
     theme: "orange",
+    cardTheme: "asphalt",
     meta: "Python for Analytics · Group 1",
     tagline: "How full will this San Francisco block be in an hour?",
     lede: "A model of next-hour occupancy on San Francisco metered blocks, trained on the 2011–2013 SFpark pilot plus weather and citywide events. It is a historical proof of concept. It does not show parking that is open right now.",
+    panel: {
+      src: "/media/sfpark/home-dashboard.webp",
+      alt: "SF Park Predict app with a ranked list of nearby blocks and a map of the Financial District colored by predicted availability.",
+      caption: "The app ranks nearby blocks by predicted availability.",
+      fit: "cover",
+    },
     hero: {
       src: "/media/sfpark/app-hero.webp",
       alt: "SF Park Predict map of metered blocks near San Francisco’s Financial District, colored by predicted availability, with a ranked table.",
@@ -393,6 +412,7 @@ export const projects: Project[] = [
     number: "04",
     title: "DrozyAI",
     theme: "yellow",
+    cardTheme: "teal",
     meta: "ASUS Local AI Hackathon",
     tagline: "On-device drowsiness detection from a watch and a camera.",
     lede: "Built in 24 hours by a team of four at the ASUS Local AI Hackathon. A Garmin watch and a face camera each score drowsiness, the scores are fused, and a local model explains the alert. Nothing in that loop needs a network.",
@@ -400,12 +420,6 @@ export const projects: Project[] = [
       src: "/media/drozyai/dashboard.webp",
       alt: "Drowsy live dashboard with a camera panel, a drowsiness gauge, watch and video scores, and a local AI advisor.",
       caption: "Local dashboard from the live-demo branch: camera, gauge, model scores, and advisor.",
-      fit: "cover",
-    },
-    panel: {
-      src: "/media/drozyai/booth-team.webp",
-      alt: "Isaac and two teammates at the ASUS booth with the DrozyAI demo.",
-      caption: "ASUS Local AI track, UCSC AI Hackathon, SF Tech Week",
       fit: "cover",
     },
     photos: {
@@ -498,6 +512,7 @@ export const projects: Project[] = [
     number: "05",
     title: "Gift Circles",
     theme: "navy",
+    cardTheme: "walmart",
     meta: "Dec 2026 · Walmart Case Competition · Team 4 Calgorithms",
     tagline: "A profile-based gift finder for a Walmart case competition.",
     lede: "Gift Circles is a prototype for the Walmart Gift Concierge case at UC Berkeley. A shopper builds a profile, and the app keeps one in-budget pick per interest, a gift calendar, and a short prompt for Sparky. It is not a Walmart product.",

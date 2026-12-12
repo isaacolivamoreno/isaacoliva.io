@@ -63,5 +63,26 @@
   --orange-tab: #ad3428;
   --orange-tab-fg: #fff8f0;
 
+  /* Homepage folder cards, matched to each project's own dashboard and slides. */
+  --slate-bg: #111d21;
+  --slate-fg: #e7eff2;
+  --slate-muted: rgba(231, 239, 242, 0.82);
+  --slate-accent: #d5a46b;
+
+  --asphalt-bg: #3e3f41;
+  --asphalt-fg: #ffffff;
+  --asphalt-muted: rgba(255, 255, 255, 0.88);
+  --asphalt-accent: #fed681;
+
+  --teal-bg: #197968;
+  --teal-fg: #ffffff;
+  --teal-muted: rgba(255, 255, 255, 0.92);
+  --teal-accent: #9fe4c4;
+
+  --walmart-bg: #0071dc;
+  --walmart-fg: #ffffff;
+  --walmart-muted: rgba(255, 255, 255, 0.92);
+  --walmart-accent: #ffc220;
+
   --space-page: clamp(16px, 3vw, 36px);
 }

@@ -17,7 +17,7 @@ const { projects } = Astro.props;
     {
       projects.map((project, index) => (
         <article
-          class={`panel theme-${project.theme}`}
+          class={`panel theme-${project.cardTheme ?? project.theme}`}
           style={`z-index: ${index + 1}; --tab-slot: ${(index % 5) / 4}`}
         >
           <a class="panel-link" href={`/projects/${project.slug}/`}>
