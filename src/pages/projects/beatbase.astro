@@ -488,7 +488,14 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     font-size: 0.95rem;
   }
   .card-k,
-  .side-k,
+  .side-k {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
   .grid-4,
   .grid-3 {
     display: grid;
