@@ -1,0 +1,17 @@
+---
+interface Props {
+  count: number;
+  label: string;
+}
+const { count, label } = Astro.props;
+---
+
+<div class="stack-controls">
+  <span class="stack-count" data-stack-count aria-live="polite">{"1 / " + count}</span>
+  <button type="button" class="stack-btn" data-stack-up aria-label={"Previous, " + label} disabled>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </button>
+  <button type="button" class="stack-btn" data-stack-down aria-label={"Next, " + label}>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </button>
+</div>
