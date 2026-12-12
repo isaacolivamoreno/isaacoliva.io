@@ -293,17 +293,20 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
               </div>
             </div>
             <div class="k-card rv" style="--i:3">
-              <div class="k-card-h">Intuition: walking down a landscape</div>
+              <div class="k-card-h ls-head">
+                <span>Intuition: walking down a landscape</span>
+                <button type="button" class="ls-toggle" data-ls-toggle aria-label="Pause the gradient descent animation" aria-pressed="false">Pause</button>
+              </div>
               <div class="k-card-b">
-                <svg class="landscape" viewBox="0 0 420 250" role="img" aria-label="A loss curve shaped like a valley, with steps walking down from a start point to the lowest loss.">
-                  <path class="curve" d="M20 30 C 90 40, 120 200, 230 214 S 360 120, 400 40" />
+                <svg class="landscape" viewBox="0 0 420 250" role="img" aria-label="A loss curve shaped like a valley, with steps walking down from a start point to the lowest loss." data-ls>
+                  <path class="curve" data-ls-curve d="M20 30 C 90 40, 120 200, 230 214 S 360 120, 400 40" />
                   <text x="34" y="22" class="lbl">start</text>
-                  <circle cx="44" cy="40" r="8" class="dot-r" />
-                  <circle cx="96" cy="96" r="8" class="dot-r" />
-                  <circle cx="138" cy="160" r="8" class="dot-r" />
-                  <circle cx="184" cy="200" r="8" class="dot-r" />
-                  <path class="step" d="M50 48 L 88 88 M102 106 L 132 150 M146 170 L 176 194" />
-                  <circle cx="230" cy="214" r="9" class="dot-g" />
+                  <path class="trail" data-ls-trail />
+                  <g data-ls-stops></g>
+                  <circle class="dot-g" data-ls-green r="9" cx="230" cy="214" />
+                  <circle class="mover" data-ls-mover r="8" cx="44" cy="40" />
+                  <circle class="mover-ring" data-ls-ring r="12" cx="230" cy="214" opacity="0" />
+                  <g class="ls-slopes" data-ls-slopes></g>
                   <text x="230" y="242" text-anchor="middle" class="lbl b">lowest loss = best weights</text>
                 </svg>
                 <p class="k-small"><b>Loss</b> = how wrong the model is (the height). <b>Optimizer</b> = the rule for each step downhill.</p>
@@ -880,6 +883,164 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { close(); btn.focus(); } });
   })();
 
+
+  /* ---------- Animated "walking down a landscape" (gradient descent intuition) ---------- */
+  (() => {
+    const svg = document.querySelector("[data-ls]") as SVGSVGElement | null;
+    if (!svg) return;
+    const curve = svg.querySelector("[data-ls-curve]") as SVGPathElement;
+    const trail = svg.querySelector("[data-ls-trail]") as SVGPathElement;
+    const slopeG = svg.querySelector("[data-ls-slopes]") as SVGGElement;
+    const stopG = svg.querySelector("[data-ls-stops]") as SVGGElement;
+    const green = svg.querySelector("[data-ls-green]") as SVGCircleElement;
+    const mover = svg.querySelector("[data-ls-mover]") as SVGCircleElement;
+    const ring = svg.querySelector("[data-ls-ring]") as SVGCircleElement;
+    const btn = document.querySelector("[data-ls-toggle]") as HTMLButtonElement;
+    const NS = "http://www.w3.org/2000/svg";
+    const L = curve.getTotalLength();
+
+    // Snap each original dot to the nearest point on the curve, and measure the exact tangent there.
+    const wanted = [[44, 40], [96, 96], [138, 160], [184, 200], [230, 214]];
+    const stops = wanted.map(([x, y]) => {
+      let best = { d: Infinity, s: 0 };
+      for (let s = 0; s <= L; s += 0.1) { const q = curve.getPointAtLength(s); const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < best.d) best = { d, s }; }
+      for (let s = Math.max(0, best.s - 0.1), e = Math.min(L, best.s + 0.1); s <= e; s += 0.002) { const q = curve.getPointAtLength(s); const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < best.d) best = { d, s }; }
+      const p = curve.getPointAtLength(best.s);
+      const a = curve.getPointAtLength(Math.max(0, best.s - 0.5)), b = curve.getPointAtLength(Math.min(L, best.s + 0.5));
+      let tx = b.x - a.x, ty = b.y - a.y; const n = Math.hypot(tx, ty) || 1; tx /= n; ty /= n;
+      return { x: p.x, y: p.y, s: best.s, tx, ty };
+    });
+    const N = stops.length;
+
+    const samples: { s: number; x: number; y: number }[] = [];
+    for (let s = 0; s <= L; s += 1) { const q = curve.getPointAtLength(s); samples.push({ s, x: q.x, y: q.y }); }
+    const setTrail = (from: number, to: number) => {
+      if (to <= from) { trail.setAttribute("d", ""); return; }
+      const a = curve.getPointAtLength(from), b = curve.getPointAtLength(to);
+      // Offset the dashed trail to the lower-left side of the curve so it stays visible beside the thick curve line.
+      const off = (x: number, y: number, s: number) => {
+        const p1 = curve.getPointAtLength(Math.max(0, s - 0.5)), p2 = curve.getPointAtLength(Math.min(L, s + 0.5));
+        let tx = p2.x - p1.x, ty = p2.y - p1.y; const n = Math.hypot(tx, ty) || 1; tx /= n; ty /= n;
+        let nx = -ty, ny = tx; if (nx > 0) { nx = -nx; ny = -ny; }
+        return [x + nx * 7, y + ny * 7];
+      };
+      const mid = samples.filter((q) => q.s > from && q.s < to);
+      const all = [off(a.x, a.y, from), ...mid.map((q) => off(q.x, q.y, q.s)), off(b.x, b.y, to)];
+      trail.setAttribute("d", all.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" "));
+    };
+
+    const stopEls = stops.slice(0, N - 1).map((st) => {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("class", "ls-stop"); c.setAttribute("r", "8");
+      c.setAttribute("cx", st.x.toFixed(2)); c.setAttribute("cy", st.y.toFixed(2));
+      stopG.append(c); return c;
+    });
+    green.setAttribute("cx", stops[N - 1].x.toFixed(2)); green.setAttribute("cy", stops[N - 1].y.toFixed(2));
+    ring.setAttribute("cx", stops[N - 1].x.toFixed(2)); ring.setAttribute("cy", stops[N - 1].y.toFixed(2));
+
+    const drawSlope = (i: number, f: number) => {
+      slopeG.textContent = "";
+      if (f <= 0) return;
+      const st = stops[i], flat = i === N - 1;
+      const len = (flat ? 36 : 40) * f;
+      const x1 = st.x - st.tx * len, y1 = st.y - st.ty * len, x2 = st.x + st.tx * len, y2 = st.y + st.ty * len;
+      const line = document.createElementNS(NS, "line");
+      line.setAttribute("class", "ls-slope" + (flat ? " flat" : ""));
+      line.setAttribute("x1", x1.toFixed(2)); line.setAttribute("y1", y1.toFixed(2));
+      line.setAttribute("x2", x2.toFixed(2)); line.setAttribute("y2", y2.toFixed(2));
+      slopeG.append(line);
+      if (!flat && f > 0.6) {
+        const nx = -st.ty, ny = st.tx, h = 9, w = 5;
+        const pts = [[x2, y2], [x2 - st.tx * h + nx * w, y2 - st.ty * h + ny * w], [x2 - st.tx * h - nx * w, y2 - st.ty * h - ny * w]];
+        const tri = document.createElementNS(NS, "polygon");
+        tri.setAttribute("points", pts.map((q) => q[0].toFixed(2) + "," + q[1].toFixed(2)).join(" "));
+        tri.setAttribute("fill", "#f0883e"); tri.setAttribute("opacity", String(Math.min(1, (f - 0.6) / 0.3)));
+        slopeG.append(tri);
+      }
+    };
+    const place = (s: number) => { const q = curve.getPointAtLength(s); mover.setAttribute("cx", q.x.toFixed(2)); mover.setAttribute("cy", q.y.toFixed(2)); };
+    const showVisited = (n: number) => stopEls.forEach((c, i) => c.setAttribute("opacity", i < n ? "1" : "0"));
+
+    if (reduce) {
+      showVisited(N - 1); setTrail(stops[0].s, stops[N - 1].s); mover.setAttribute("opacity", "0");
+      btn.hidden = true;
+      return;
+    }
+
+    let paused = false, visible = false, started = false;
+    let waiters: (() => void)[] = [];
+    const canRun = () => !paused && visible;
+    const resumeWaiters = () => { if (canRun()) { const w = waiters; waiters = []; w.forEach((f) => f()); } };
+    const gate = () => new Promise<void>((res) => { if (canRun()) res(); else waiters.push(res); });
+    const wait = async (ms: number) => {
+      let left = ms;
+      while (left > 0) {
+        await gate();
+        const t = performance.now();
+        await new Promise((r) => setTimeout(r, Math.min(left, 40)));
+        if (canRun()) left -= performance.now() - t;
+      }
+    };
+    const anim = (ms: number, fn: (f: number) => void) => new Promise<void>((done) => {
+      let t = 0, last = 0;
+      const step = async () => {
+        await gate();
+        last = performance.now();
+        const tick = () => {
+          if (!canRun()) { step(); return; }
+          const now = performance.now(); t += now - last; last = now;
+          const f = Math.min(1, t / ms);
+          fn(f);
+          if (f >= 1) done(); else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      };
+      step();
+    });
+    const ease = (f: number) => (f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2);
+
+    const loop = async () => {
+      for (;;) {
+        slopeG.textContent = ""; mover.classList.remove("done"); mover.setAttribute("opacity", "1");
+        showVisited(0); setTrail(0, 0); place(stops[0].s);
+        await wait(300);
+        for (let i = 0; i < N - 1; i++) {
+          await wait(550);
+          await anim(380, (f) => drawSlope(i, f));
+          await wait(650);
+          await anim(220, (f) => drawSlope(i, 1 - f));
+          showVisited(i + 1);
+          await anim(850, (f) => { const s = stops[i].s + (stops[i + 1].s - stops[i].s) * ease(f); place(s); setTrail(stops[0].s, s); });
+        }
+        mover.classList.add("done");
+        await wait(350);
+        await anim(380, (f) => drawSlope(N - 1, f));
+        ring.classList.remove("pulse"); ring.getBoundingClientRect(); ring.classList.add("pulse");
+        await wait(1400);
+        await anim(400, (f) => { drawSlope(N - 1, 1 - f); mover.setAttribute("opacity", String(1 - f)); });
+        await wait(300);
+      }
+    };
+
+    btn.addEventListener("click", () => {
+      paused = !paused;
+      btn.textContent = paused ? "Play" : "Pause";
+      btn.setAttribute("aria-pressed", String(paused));
+      btn.setAttribute("aria-label", paused ? "Play the gradient descent animation" : "Pause the gradient descent animation");
+      resumeWaiters();
+    });
+    const start = () => { if (started) return; started = true; visible = true; loop(); };
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => {
+        for (const e of es) {
+          if (!started) { if (e.isIntersecting && e.intersectionRatio >= 0.5) start(); }
+          else { visible = e.isIntersecting; resumeWaiters(); }
+        }
+      }, { threshold: [0, 0.5] });
+      io.observe(svg);
+    } else start();
+  })();
+
   /* ---------- Like button ---------- */
   (() => {
     const btn = document.querySelector("[data-like]") as HTMLButtonElement | null;
@@ -1382,4 +1543,18 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
   .comment-form input { width: 100%; box-sizing: border-box; }
   .c-row .c-text { flex: 1 1 0; width: auto; }
   .c-row .c-post { flex: none; }
+
+  /* Animated landscape (gradient descent intuition) */
+  .ls-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ls-toggle { padding: 2px 9px; border: 1px solid var(--line-blue); border-radius: 3px; background: #fff; color: var(--link); font: 700 0.72rem var(--font); cursor: pointer; }
+  .ls-toggle:hover { background: var(--pale); }
+  .landscape .trail { fill: none; stroke: var(--bar-dark); stroke-width: 2.5; stroke-dasharray: 5 5; }
+  .landscape :global(.ls-stop) { fill: var(--red); stroke: #fff; stroke-width: 2; }
+  .landscape :global(.ls-slope) { stroke: var(--orange); stroke-width: 3.5; stroke-linecap: round; fill: none; }
+  .landscape :global(.ls-slope.flat) { stroke: var(--green); }
+  .landscape .mover { fill: var(--red); stroke: var(--bar-deep); stroke-width: 3; }
+  .landscape .mover.done { fill: var(--green); }
+  .landscape .mover-ring { fill: none; stroke: var(--green); stroke-width: 2.5; transform-box: fill-box; transform-origin: center; }
+  .landscape .mover-ring.pulse { animation: ls-pulse 0.9s ease-out 1; }
+  @keyframes ls-pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.2); opacity: 0; } }
 </style>
