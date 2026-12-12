@@ -344,9 +344,8 @@ export const projects: Project[] = [
       { value: "74.9%", label: "Within 10 percentage points" },
       { value: "0.1093", label: "RMSE" },
     ],
-    role: "Isaac did most of the coding. Catherine Zheng, Yuhao, and Chengbang Liu (the EDA notebook) are the teammates named on the source repository.",
     team: [
-      { name: "Isaac Oliva-Moreno", detail: "Most of the coding" },
+      { name: "Isaac Oliva-Moreno" },
       { name: "Catherine Zheng", detail: "catou88" },
       { name: "Yuhao", detail: "ZH-YUH" },
       { name: "Chengbang Liu", detail: "EDA notebook" },

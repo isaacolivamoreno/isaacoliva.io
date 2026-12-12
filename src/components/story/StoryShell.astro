@@ -11,8 +11,10 @@ interface Props {
   bar: string;
   accentText: string;
   hero: { line: string; tag?: string; blurb: string; art: string; large?: boolean };
+  /** Optional extra class on the story root, for page-local styling. */
+  pageClass?: string;
 }
-const { project, theme, chapters, bar, accentText, hero } = Astro.props;
+const { project, theme, chapters, bar, accentText, hero, pageClass } = Astro.props;
 const path = "/projects/" + project.slug + "/";
 const total = String(chapters.length).padStart(2, "0");
 const num = (i: number) => String(i).padStart(2, "0");
@@ -30,7 +32,7 @@ const jsonLd = {
 ---
 
 <Base title={project.title} description={project.lede} path={path} image={project.hero.src} jsonLd={jsonLd}>
-  <article class={"story theme-" + theme} style={"--bar:" + bar + ";--accent-text:" + accentText} aria-labelledby="story-title">
+  <article class={"story theme-" + theme + (pageClass ? " " + pageClass : "")} style={"--bar:" + bar + ";--accent-text:" + accentText} aria-labelledby="story-title">
     <a class="back" href="/#projects">← All projects</a>
 
     <nav class="progress" aria-label="Story chapters">

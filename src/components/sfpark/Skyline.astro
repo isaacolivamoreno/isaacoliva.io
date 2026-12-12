@@ -2,7 +2,7 @@
 // Page-local San Francisco skyline line drawing for the SF Park Predict story.
 // Hand-built inline SVG: hills, Coit Tower, the Transamerica Pyramid, Salesforce Tower, and the Bay Bridge.
 interface Props {
-  tone?: "cream" | "orange";
+  tone?: "cream" | "orange" | "gold" | "gray";
   class?: string;
   id?: string;
 }
@@ -52,3 +52,10 @@ const { tone = "cream", class: cls, id } = Astro.props;
   <path d="M0 226 H1440" stroke-width="3.5" />
   <path d="M1040 238 H1110 M1130 238 H1210 M1230 238 H1290 M1310 238 H1380" stroke-width="2.4" opacity="0.6" />
 </svg>
+
+<style>
+  .sfp-skyline-cream { color: #fff8f0; }
+  .sfp-skyline-orange { color: #f69c10; }
+  .sfp-skyline-gold { color: #fed681; }
+  .sfp-skyline-gray { color: #666666; }
+</style>
