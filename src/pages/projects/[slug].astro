@@ -4,8 +4,9 @@ import { absoluteUrl, site } from "../../data/site";
 import { pendingLinks, projects, visibleLinks, type Project } from "../../data/projects";
 
 export function getStaticPaths() {
-  // BeatBase has its own scroll-story page in beatbase.astro.
-  return projects.filter((project) => project.slug !== "beatbase").map((project) => ({
+  const storySlugs = ["beatbase", "last-connection", "sfparkpredict", "drozyai", "gift-circles"];
+  // These projects have their own scroll-story pages (src/pages/projects/<slug>.astro).
+  return projects.filter((project) => !storySlugs.includes(project.slug)).map((project) => ({
     params: { slug: project.slug },
     props: { project },
   }));
