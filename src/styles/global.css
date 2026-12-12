@@ -1034,3 +1034,14 @@ figure {
     transition: none;
   }
 }
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.title-badge {
+  margin-top: 0;
+}

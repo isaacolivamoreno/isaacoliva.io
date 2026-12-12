@@ -75,6 +75,8 @@ export type Project = {
   links: ProjectLink[];
   sections: { heading: string; paragraphs: string[] }[];
   note?: string;
+  /** Small tag shown next to the project title. */
+  badge?: string;
 };
 
 const repo = repositories;
@@ -173,8 +175,9 @@ export const projects: Project[] = [
     title: "BeatBase",
     theme: "yellow",
     meta: "2026 · INDENG 215 · Team 10",
-    tagline: "MySQL and MongoDB for a Berkeley fitness and wellness center.",
-    lede: "BeatBase is a database design for a Berkeley studio that offers climbing, Pilates, yoga, and dance. The relational model tracks memberships, classes, and attendance. The document model keeps one member’s wearables, workouts, and bookings together.",
+    tagline: "MySQL and MongoDB for a fictional Berkeley fitness and wellness center.",
+    badge: "Fictional company · synthetic data",
+    lede: "BeatBase is a fictional fitness studio in Berkeley that offers climbing, Pilates, yoga, and dance, designed as a database course project; all of its data is synthetic (made up). The relational model tracks memberships, classes, and attendance. The document model keeps one member’s wearables, workouts, and bookings together.",
     hero: {
       src: "/media/beatbase/title.webp",
       alt: "BeatBase title slide: relational and document database design for a fitness and wellness center, Team 10.",
@@ -191,7 +194,7 @@ export const projects: Project[] = [
       {
         src: "/media/beatbase/mysql.webp",
         alt: "MySQL Workbench with the class demand query and an attendance result grid.",
-        caption: "Class demand query in MySQL. Power Yoga had the highest booking utilization. Reformer Pilates had the highest attendance rate.",
+        caption: "Class demand query in MySQL, comparing bookings, attendance, and capacity on the synthetic data.",
         fit: "contain",
       },
       {
@@ -205,8 +208,8 @@ export const projects: Project[] = [
     stats: [
       { value: "35", label: "Relations in the design" },
       { value: "11", label: "Subclasses" },
-      { value: "82.9%", label: "Power Yoga booking utilization" },
-      { value: "94.4%", label: "Reformer Pilates attendance" },
+      { value: "6", label: "Weak entities" },
+      { value: "4", label: "Analytical queries (2 MySQL, 2 MongoDB)" },
     ],
     team: [
       { name: "En-Chi Chen" },
@@ -266,7 +269,7 @@ export const projects: Project[] = [
       {
         heading: "Two MySQL questions",
         paragraphs: [
-          "The class-demand query compares bookings with attendance. Attendance is attended divided by bookings. Capacity utilization is bookings divided by capacity. On the reported results, Power Yoga had the highest booking utilization, 82.86%, and Reformer Pilates had the highest attendance rate, 94.44%.",
+          "The class-demand query compares bookings with attendance. Attendance is attended divided by bookings. Capacity utilization is bookings divided by capacity. The results come from the project’s synthetic data, so they show how the query works rather than how a real studio performs.",
           "The member-engagement query counts classes in the last 90 days, compares the last 30 days with the 30 days before that, and measures days since the last class. K-means on those three features, k = 4 by elbow and silhouette (0.76), splits members into highly engaged, growing, declining, and inactive. The deck pairs those segments with VIP rewards, upgrade offers, retention reminders, and a re-engagement note for members with no class in 30 days. The slide’s extract has 12 active members and 92 attended classes.",
         ],
       },
@@ -278,7 +281,7 @@ export const projects: Project[] = [
         ],
       },
     ],
-    note: "The five MongoDB members are synthetic profiles for the assignment. The MySQL engagement chart is the class dataset, not a live gym.",
+    note: "BeatBase is a fictional company created for this course project. All of its member, booking, attendance, and wearable data is synthetic (made up), including the five MongoDB member profiles and the class dataset behind the engagement chart.",
   },
   {
     slug: "sfparkpredict",

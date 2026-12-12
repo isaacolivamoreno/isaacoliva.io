@@ -46,7 +46,10 @@ const jsonLd = {
   <article class="detail">
     <a class="back" href="/#projects">← All projects</a>
     <p class="kicker">Project {project.number} · {project.meta}</p>
-    <h1>{project.title}</h1>
+    <div class="title-row">
+      <h1>{project.title}</h1>
+      {project.badge && <span class="badge title-badge">{project.badge}</span>}
+    </div>
     <p class="lede">{project.lede}</p>
 
     <div class="link-row">
