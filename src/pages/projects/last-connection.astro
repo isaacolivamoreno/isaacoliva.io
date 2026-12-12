@@ -1,0 +1,1197 @@
+---
+import StoryShell from "../../components/story/StoryShell.astro";
+import StoryEnd from "../../components/story/StoryEnd.astro";
+import { getProject } from "../../data/projects";
+
+const project = getProject("last-connection")!;
+
+const chapters = [
+  { id: "start", label: "Intro" },
+  { id: "problem", label: "The problem" },
+  { id: "data", label: "The data" },
+  { id: "method", label: "Last feasible train" },
+  { id: "models", label: "The models" },
+  { id: "calibration", label: "Calibration" },
+  { id: "rules", label: "Booking rules" },
+  { id: "dashboard", label: "The dashboard" },
+  { id: "takeaways", label: "Takeaways" },
+];
+const total = chapters.length;
+const pad = (v: number) => String(v).padStart(2, "0");
+
+// Berkeley demo night, December 1, 2025. Fares are illustrative; schedules are historical.
+const flights = [
+  { code: "OO 6260", fare: "$260", p: 95.36, tag: "Qualifies" },
+  { code: "UA 1299", fare: "$220", p: 92.64, tag: "Lowest qualifying fare", pick: true },
+  { code: "UA 2056", fare: "$165", p: 77.21, tag: "Below the cutoff" },
+];
+
+const stats = [
+  { v: "144,519", l: "Scheduled SFO arrivals in 2025", hi: true },
+  { v: "1,192", l: "Canceled" },
+  { v: "162", l: "Diverted" },
+  { v: "143,165", l: "Regular arrivals" },
+  { v: "24.1%", l: "Reached the gate 15+ minutes late (34,510)" },
+];
+
+const delays = [
+  { label: "Early", v: 59.1, c: "navy" },
+  { label: "0 to 14 minutes late", v: 16.8, c: "soft" },
+  { label: "15 to 59 minutes late", v: 15.7, c: "red" },
+  { label: "60+ minutes late", v: 8.4, c: "red" },
+];
+
+const routes = [
+  { name: "Direct BART", stops: ["SFO", "Station"] },
+  { name: "BART to BART", stops: ["SFO", "Transfer", "Station"] },
+  { name: "BART to Caltrain", stops: ["SFO", "Millbrae", "Station"] },
+];
+
+// Brier score, held-out 2026 Downtown Berkeley scenario. Lower is better.
+const models = [
+  { name: "Random Forest", brier: 0.024002, hi: true },
+  { name: "Gradient boosting", brier: 0.024043 },
+  { name: "CART", brier: 0.024208 },
+  { name: "Empirical delay distribution", brier: 0.025603, base: true },
+  { name: "Logistic regression", brier: 0.025826 },
+  { name: "Feedforward neural network", brier: 0.027145 },
+];
+const axisMin = 0.022;
+const axisMax = 0.028;
+const brierW = (b: number) => ((b - axisMin) / (axisMax - axisMin)) * 100;
+
+const phases = [
+  { span: "Jan to Aug 2025", what: "Fit the models", c: "navy" },
+  { span: "Sep 2025", what: "Compare calibration options", c: "soft" },
+  { span: "Oct to Dec 2025", what: "Development validation", c: "soft" },
+  { span: "Jan to Aug 2026", what: "Held-out test, configuration frozen", c: "green" },
+];
+
+const bands = [
+  { band: "85 to 90% band", n: "2,101 flights", pred: 87.61, obs: 79.2 },
+  { band: "95 to 99% band", n: "1,484 flights", pred: 96.0, obs: 94.27 },
+];
+const calW = (v: number) => ((v - 70) / 30) * 100;
+
+const rules = [
+  { name: "Cheapest ticket", miss: 6.14, misses: "857 misses", fare: "$187.74", c: "red" },
+  { name: "90% rule with fallback", miss: 1.06, misses: "148 misses", fare: "$190.95", c: "green", hi: true },
+  { name: "Earliest scheduled arrival", miss: 0.04, misses: "6 misses", fare: "$250.28", c: "navy" },
+];
+const cutoffs = [
+  { cut: "90%", miss: 1.06, fb: "1", fare: "$190.95" },
+  { cut: "95%", miss: 0.66, fb: "18", fare: "$194.26" },
+  { cut: "99%", miss: 0.12, fb: "149", fare: "$202.16" },
+];
+
+const takeaways = [
+  { t: "Work backward from the train.", d: "The last feasible departure turns a rail schedule into an allowable flight delay." },
+  { t: "A modest model gain.", d: "The forest's Brier score was 6.25% lower than the empirical baseline's, and both ranked outcomes similarly." },
+  { t: "A cutoff trades fare for safety.", d: "Cutoffs of 90%, 95%, and 99% gave miss rates of 1.06%, 0.66%, and 0.12% at average fares of $190.95, $194.26, and $202.16." },
+  { t: "Prices were simulated.", d: "Ticket prices in the backtest were reproducible draws from $150 to $350, so the fare trade-off shows the method, not real fares." },
+];
+---
+
+<StoryShell
+  project={project}
+  theme="ink"
+  chapters={chapters}
+  bar="#2a5fe0"
+  accentText="#2a5fe0"
+  hero={{
+    line: project.tagline,
+    tag: "Group project · Team 15",
+    blurb: "A late flight into SFO can be the cheap ticket and still miss the last train. This machine learning course project estimates that risk before departure and compares flights by fare and chance of making the connection.",
+    art: "M0 34 H90 L130 34 L170 14 H300 L340 34 H430 L470 50 H600",
+    large: true,
+  }}
+>
+  <!-- 02 · Problem -->
+  <section class="chap lc" id="problem" data-chapter="1" aria-labelledby="h-problem">
+    <p class="chap-num rv">{pad(2)} / {pad(total)} · The problem</p>
+    <h2 id="h-problem" class="big rv" style="--i:1">The cheap late flight <span class="muted">can strand you.</span></h2>
+    <p class="sub rv" style="--i:2">A late flight into SFO may save money on airfare, yet a missed last train can leave the traveler paying for a ride. What a traveler needs at booking is how much delay each flight can absorb before the last train to their station becomes unreachable.</p>
+    <div class="slide rv" style="--i:3">
+      <div class="slide-h"><span>Three flights, one last train</span><small>LAX to Downtown Berkeley · Dec 1, 2025 service night</small></div>
+      <div class="slide-b">
+        <ul class="flight-rows">
+          {flights.map((f) => (
+            <li class={f.pick ? "pick" : ""}>
+              <div class="f-id"><b>{f.code}</b><span>{f.fare} ticket</span></div>
+              <div class="f-meter" role="img" aria-label={f.code + " catch estimate " + f.p + " percent"}>
+                <span class="f-fill" style={"--w:" + f.p + "%"}></span>
+                <span class="f-line" aria-hidden="true"></span>
+              </div>
+              <div class="f-val"><strong>{f.p.toFixed(2)}%</strong><span>{f.tag}</span></div>
+            </li>
+          ))}
+        </ul>
+        <p class="legend"><span class="legend-line" aria-hidden="true"></span>90% minimum catch estimate. Ticket prices here are illustrative.</p>
+      </div>
+    </div>
+    <div class="grid-3 lc-grid">
+      <div class="note-card rv" style="--i:4"><span class="k">What to know</span><p>How much delay each flight can absorb before the last train to the traveler's station is out of reach.</p></div>
+      <div class="note-card rv" style="--i:5"><span class="k">It depends on</span><p>The flight schedule, the destination, the service night, and the time to reach the platform.</p></div>
+      <div class="note-card rv" style="--i:6"><span class="k">The answer</span><p>A probability that a flight makes the connection, so fare and risk can be weighed at booking.</p></div>
+    </div>
+  </section>
+
+  <!-- 03 · Data -->
+  <section class="chap lc" id="data" data-chapter="2" aria-labelledby="h-data">
+    <p class="chap-num rv">{pad(3)} / {pad(total)} · The data</p>
+    <h2 id="h-data" class="big rv" style="--i:1">Two sources, <span class="muted">one question.</span></h2>
+    <div class="two-src">
+      <div class="src rv" style="--i:2"><span class="k">Flight records</span><p>Monthly Bureau of Transportation Statistics records from January 2025 through August 2026, kept to domestic flights scheduled to arrive at SFO.</p></div>
+      <div class="src rv" style="--i:3"><span class="k">Rail schedules</span><p>Archived regional 511 SF Bay GTFS schedules, with service calendars and stop sequences, for BART and Caltrain.</p></div>
+    </div>
+    <ul class="stat-row">
+      {stats.map((s, i) => (
+        <li class={"stat rv" + (s.hi ? " stat-hi" : "")} style={"--i:" + (i + 4)}><strong>{s.v}</strong><span>{s.l}</span></li>
+      ))}
+    </ul>
+    <div class="slide rv" style="--i:9">
+      <div class="slide-h"><span>Gate arrival delay</span><small>Share of the 143,165 regular SFO arrivals in 2025</small></div>
+      <div class="slide-b">
+        <ul class="hb">
+          {delays.map((d) => (
+            <li>
+              <b>{d.label}</b>
+              <span class="hb-track"><span class={"hb-fill c-" + d.c} style={"--w:" + d.v / 0.6 + "%"}></span></span>
+              <span class="hb-val">{d.v}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · Method -->
+  <section class="chap lc" id="method" data-chapter="3" aria-labelledby="h-method">
+    <p class="chap-num rv">{pad(4)} / {pad(total)} · Last feasible train</p>
+    <h2 id="h-method" class="big rv" style="--i:1">Work backward <span class="muted">from the last train.</span></h2>
+    <ol class="flow rv" style="--i:2">
+      <li class="fx fx-blue"><b>Find the last train</b><span>Check the route, transfer, and service date.</span></li>
+      <li class="fx fx-blue"><b>Estimate catch probability</b><span>Compare the allowed delay with historical outcomes.</span></li>
+      <li class="fx fx-rust"><b>Choose a flight</b><span>Compare fares under the traveler's probability cutoff.</span></li>
+    </ol>
+    <div class="slide rv" style="--i:3">
+      <div class="slide-h"><span>Worked example from the report</span><small>30-minute airport allowance</small></div>
+      <div class="slide-b">
+        <div class="tl">
+          <div class="tl-bar" aria-hidden="true">
+            <span class="seg seg-delay" style="flex:20"><em>20 min of delay is fine</em></span>
+            <span class="seg seg-walk" style="flex:30"><em>30 min gate to platform</em></span>
+          </div>
+          <ul class="tl-marks">
+            <li style="--x:0%"><b>10:55 p.m.</b><span>Scheduled gate arrival</span></li>
+            <li style="--x:40%"><b>11:15 p.m.</b><span>Latest gate arrival</span></li>
+            <li style="--x:100%"><b>11:45 p.m.</b><span>Last train leaves SFO</span></li>
+          </ul>
+        </div>
+        <div class="eq">
+          <p><span>Latest gate arrival</span> = last feasible SFO train departure − gate-to-platform time</p>
+          <p><span>Allowable delay</span> = latest gate arrival − scheduled gate arrival</p>
+        </div>
+      </div>
+    </div>
+    <div class="route-grid">
+      {routes.map((r, i) => (
+        <div class="route rv" style={"--i:" + (i + 4)}>
+          <b>{r.name}</b>
+          <ol class="stops" aria-label={r.stops.join(" to ")}>
+            {r.stops.map((s) => <li>{s}</li>)}
+          </ol>
+        </div>
+      ))}
+    </div>
+    <p class="stack-row rv" style="--i:7">
+      <span>Downtown Berkeley</span><span>Embarcadero</span><span>12th Street/Oakland City Center</span><span>Palo Alto Caltrain</span>
+    </p>
+  </section>
+
+  <!-- 05 · Models -->
+  <section class="chap lc" id="models" data-chapter="4" aria-labelledby="h-models">
+    <p class="chap-num rv">{pad(5)} / {pad(total)} · The models</p>
+    <h2 id="h-models" class="big rv" style="--i:1">Five models, <span class="muted">two baselines.</span></h2>
+    <p class="sub rv" style="--i:2">Logistic regression, CART, Random Forest, gradient boosting, and a small neural network, against a constant probability and an empirical delay baseline. Validation Brier score, with log loss as a tiebreaker, selected the Random Forest.</p>
+    <div class="split rv" style="--i:3" role="list" aria-label="How the data was split">
+      {phases.map((p) => (
+        <div class={"ph ph-" + p.c} role="listitem"><b>{p.span}</b><span>{p.what}</span></div>
+      ))}
+    </div>
+    <div class="s-two models-grid">
+      <div class="models-left">
+      <div class="slide rv" style="--i:4">
+        <div class="slide-h"><span>Brier score on the held-out test</span><small>Lower is better · axis starts at 0.022</small></div>
+        <div class="slide-b">
+          <ul class="hb hb-models">
+            {models.map((m) => (
+              <li class={m.hi ? "hi" : ""}>
+                <b>{m.name}</b>
+                <span class="hb-track"><span class={"hb-fill " + (m.hi ? "c-green" : m.base ? "c-soft" : "c-navy")} style={"--w:" + brierW(m.brier) + "%"}></span></span>
+                <span class="hb-val">{m.brier.toFixed(6).slice(1)}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="legend">Held-out 2026 Downtown Berkeley scenario, 98,682 flights. The constant-probability baseline scored .067185, off this chart.</p>
+        </div>
+      </div>
+      <div class="big-stat rv" style="--i:6">
+        <strong>6.25%</strong>
+        <p>Lower Brier score for the Random Forest, .024002, than for the empirical delay baseline, .025603. A paired, date-cluster bootstrap gave a 95% interval of [-0.00209, -0.00114] for the difference. Both ranked outcomes similarly, so the gain is in the quality of the probabilities.</p>
+      </div>
+      </div>
+      <figure class="eer-frame rv" style="--i:5">
+        <span class="tape tape-a" aria-hidden="true"></span>
+        <span class="tape tape-b" aria-hidden="true"></span>
+        <img src="/media/last-connection/report-models.webp" width="935" height="1210" loading="lazy" decoding="async" alt={project.gallery[1].alt} />
+        <figcaption>Model comparison page from the final report.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 06 · Calibration -->
+  <section class="chap lc" id="calibration" data-chapter="5" aria-labelledby="h-cal">
+    <p class="chap-num rv">{pad(6)} / {pad(total)} · Calibration</p>
+    <h2 id="h-cal" class="big rv" style="--i:1">Near the deadline, <span class="muted">too sure.</span></h2>
+    <p class="sub rv" style="--i:2">For Berkeley flights with an allowable delay of -30 to 120 minutes, predictions in the 85 to 90% band came true less often than predicted. This matters when travelers use a specific probability cutoff to decide what to book.</p>
+    <div class="slide rv" style="--i:3">
+      <div class="slide-h"><span>Predicted vs observed catch rate</span><small>Axis starts at 70%</small></div>
+      <div class="slide-b">
+        {bands.map((b) => (
+          <div class="cal">
+            <p class="cal-h"><b>{b.band}</b><span>{b.n}</span></p>
+            <ul class="hb">
+              <li><b>Predicted</b><span class="hb-track"><span class="hb-fill c-soft" style={"--w:" + calW(b.pred) + "%"}></span></span><span class="hb-val">{b.pred.toFixed(2)}%</span></li>
+              <li><b>Observed</b><span class="hb-track"><span class="hb-fill c-red" style={"--w:" + calW(b.obs) + "%"}></span></span><span class="hb-val">{b.obs.toFixed(2)}%</span></li>
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · Rules -->
+  <section class="chap lc" id="rules" data-chapter="6" aria-labelledby="h-rules">
+    <p class="chap-num rv">{pad(7)} / {pad(total)} · Booking rules</p>
+    <h2 id="h-rules" class="big rv" style="--i:1">Three ways to book, <span class="muted">one trade-off.</span></h2>
+    <p class="sub rv" style="--i:2">The same 13,947 origin-and-night comparisons to Downtown Berkeley, scored three ways. Ticket prices were simulated, reproducible draws from $150 to $350.</p>
+    <div class="slide rv" style="--i:3">
+      <div class="slide-h"><span>Missed connections by booking rule</span><small>Share of comparisons</small></div>
+      <div class="slide-b">
+        <ul class="hb hb-rules">
+          {rules.map((r) => (
+            <li class={r.hi ? "hi" : ""}>
+              <b>{r.name}<small>{r.misses} · average fare {r.fare}</small></b>
+              <span class="hb-track"><span class={"hb-fill c-" + r.c} style={"--w:" + (r.miss / 7) * 100 + "%"}></span></span>
+              <span class="hb-val">{r.miss}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+    <div class="s-two rules-grid">
+      <div class="slide rv" style="--i:4">
+        <div class="slide-h"><span>Stricter cutoffs</span><small>Same candidates and fares</small></div>
+        <div class="slide-b">
+          <table class="cut">
+            <thead><tr><th>Cutoff</th><th>Miss rate</th><th>Fallback trips</th><th>Mean fare</th></tr></thead>
+            <tbody>
+              {cutoffs.map((c) => (
+                <tr><td><b>{c.cut}</b></td><td>{c.miss}%</td><td>{c.fb}</td><td>{c.fare}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="legend">Higher cutoffs cut misses and raised the average simulated fare. Allowing 50 minutes at the airport instead of 30 raised the 90% rule's miss rate from 1.06% to 1.61%.</p>
+        </div>
+      </div>
+      <figure class="slide rv" style="--i:5">
+        <div class="slide-h"><span>Berkeley backtest chart</span><small>From the project notebook</small></div>
+        <div class="slide-b slide-img"><img src="/media/last-connection/decision.webp" width="1089" height="396" loading="lazy" decoding="async" alt={project.gallery[0].alt} /></div>
+      </figure>
+    </div>
+    <div class="big-stat rv" style="--i:6">
+      <strong>709</strong>
+      <p>Fewer estimated misses than the cheapest ticket, for $3.21 more per comparison on average. The earliest-flight rule missed fewer connections still, and cost $59.33 more than the 90% rule.</p>
+    </div>
+  </section>
+
+  <!-- 08 · Dashboard -->
+  <section class="chap lc" id="dashboard" data-chapter="7" aria-labelledby="h-dash">
+    <p class="chap-num rv">{pad(8)} / {pad(total)} · The dashboard</p>
+    <h2 id="h-dash" class="big rv" style="--i:1">Try it <span class="muted">on a real route.</span></h2>
+    <p class="sub rv" style="--i:2">A traveler picks a service night, origin, destination, timing assumptions, and a minimum catch estimate. The dashboard shows the candidate flights, the last feasible rail itinerary, and the booking-rule comparisons.</p>
+    <figure class="browser rv" style="--i:3">
+      <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span>lastconnection.isaacoliva.io</span></div>
+      <div class="browser-view"><img src={project.hero.src} width="1600" height="1100" loading="lazy" decoding="async" alt={project.hero.alt} /></div>
+    </figure>
+    <div class="grid-3 lc-grid">
+      <div class="note-card rv" style="--i:4"><span class="k">The Berkeley example</span><p>From LAX on the December 1, 2025 service night, the last eligible train leaves SFO at midnight and transfers at MacArthur. With a 90% cutoff, a 30-minute airport allowance, and a 3-minute transfer buffer, it picks UA 1299.</p></div>
+      <div class="note-card rv" style="--i:5"><span class="k">Expected total cost</span><p>Editable transit and rideshare costs add p × transit fare + (1 − p) × rideshare cost to the ticket price, for a catch estimate p. Ticket prices in the demo are illustrative.</p></div>
+      <div class="note-card rv" style="--i:6"><span class="k">Checked against the notebook</span><p>Its flight selection matched the Berkeley notebook on all 13,947 comparisons when given the same predictions and fares.</p></div>
+    </div>
+    <div class="hero-links rv" style="--i:7">
+      <a class="cta" href="https://lastconnection.isaacoliva.io" target="_blank" rel="noopener noreferrer">Open the live dashboard <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+
+  <!-- 09 · Takeaways -->
+  <section class="chap lc" id="takeaways" data-chapter="8" aria-labelledby="h-take">
+    <p class="chap-num rv">{pad(9)} / {pad(total)} · Takeaways</p>
+    <h2 id="h-take" class="big rv" style="--i:1">What to keep <span class="muted">from Last Connection.</span></h2>
+    <ol class="takeaways">
+      {takeaways.map((t, i) => (
+        <li class="rv" style={"--i:" + (i + 2)}>
+          <span class="t-num">{pad(i + 1)}</span>
+          <h3>{t.t}</h3>
+          <p>{t.d}</p>
+        </li>
+      ))}
+    </ol>
+    <StoryEnd project={project} i={6} teamLabel="Team 15" />
+  </section>
+</StoryShell>
+
+<style>
+  /* Ink "slide" panels with white deck-style cards inside. Scoped to this page. */
+  .lc {
+    --navy: #2a4a7f;
+    --soft: #8b9dc3;
+    --pale: #edeff4;
+    --deck-green: #42b72a;
+    --deck-red: #d9534f;
+    --deck-rust: #b8651b;
+    --slide-ink: #1d2129;
+    --slide-muted: #606770;
+    --slide-line: #dddfe2;
+    --slide-blue-line: #bdc7d8;
+    --on-ink: var(--ink-fg);
+    --on-ink-muted: rgba(247, 242, 232, 0.78);
+    background: var(--ink-bg);
+    color: var(--on-ink);
+    border-radius: 28px;
+    margin-top: 18px;
+    padding: clamp(26px, 4.4vw, 60px);
+    min-height: 0;
+    justify-content: flex-start;
+    border-top: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .lc + .lc,
+  .chap-hero + .lc {
+    border-top: 0;
+  }
+  .lc::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 6px;
+    background: var(--bar);
+  }
+  .lc .chap-num {
+    color: var(--on-ink-muted);
+  }
+  .lc .big {
+    max-width: 20ch;
+    color: var(--on-ink);
+  }
+  .lc .muted {
+    color: rgba(247, 242, 232, 0.58);
+  }
+  .lc .sub {
+    color: var(--on-ink-muted);
+    max-width: 44rem;
+  }
+  .lc .k {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(247, 242, 232, 0.7);
+  }
+
+  /* slide card */
+  .slide {
+    margin-top: 30px;
+    background: #fff;
+    color: var(--slide-ink);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  }
+  .slide-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding: 13px 22px;
+    background: var(--pale);
+    border-bottom: 1px solid var(--slide-blue-line);
+  }
+  .slide-h span {
+    font-size: 0.98rem;
+    font-weight: 700;
+  }
+  .slide-h small {
+    color: var(--slide-muted);
+    font-size: 0.8rem;
+  }
+  .slide-b {
+    padding: 22px;
+  }
+  .slide-img img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 0;
+    color: var(--slide-muted);
+    font-size: 0.82rem;
+  }
+  .legend-line {
+    flex: none;
+    width: 3px;
+    height: 16px;
+    background: var(--slide-ink);
+  }
+
+  /* note cards on ink */
+  .lc-grid {
+    margin-top: 14px;
+  }
+  .note-card,
+  .src {
+    background: rgba(247, 242, 232, 0.07);
+    border: 1px solid rgba(247, 242, 232, 0.14);
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .note-card p,
+  .src p {
+    margin: 8px 0 0;
+    color: var(--on-ink-muted);
+    font-size: 0.95rem;
+  }
+  .two-src {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 30px;
+  }
+
+  /* flight rows (problem) */
+  .flight-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .flight-rows li {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr) 11rem;
+    gap: 18px;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--slide-line);
+  }
+  .flight-rows li.pick {
+    border-color: var(--navy);
+    background: #eef2fa;
+  }
+  .f-id b {
+    display: block;
+    font-size: 1.15rem;
+  }
+  .f-id span,
+  .f-val span {
+    display: block;
+    color: var(--slide-muted);
+    font-size: 0.82rem;
+  }
+  .f-val strong {
+    display: block;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .f-meter {
+    position: relative;
+    height: 26px;
+    border-radius: 4px;
+    background: #e9ebee;
+  }
+  .f-fill {
+    display: block;
+    height: 100%;
+    width: var(--w);
+    border-radius: 4px;
+    background: var(--navy);
+  }
+  .flight-rows li:last-child .f-fill {
+    background: var(--deck-red);
+  }
+  .f-line {
+    position: absolute;
+    left: 90%;
+    top: -5px;
+    bottom: -5px;
+    width: 3px;
+    background: var(--slide-ink);
+  }
+
+  /* stat tiles */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+  }
+  .stat {
+    background: #fff;
+    color: var(--slide-ink);
+    border-radius: 12px;
+    padding: 16px 16px 14px;
+  }
+  .stat strong {
+    display: block;
+    color: var(--navy);
+    font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat span {
+    display: block;
+    margin-top: 8px;
+    color: var(--slide-muted);
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+  .stat-hi {
+    background: #2a5fe0;
+    color: #fff;
+  }
+  .stat-hi strong {
+    color: #fff;
+  }
+  .stat-hi span {
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  /* horizontal bars, deck style */
+  .hb {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+  }
+  .hb li {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr) 4.6rem;
+    gap: 14px;
+    align-items: center;
+  }
+  .hb b {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .hb b small {
+    display: block;
+    margin-top: 2px;
+    color: var(--slide-muted);
+    font-size: 0.78rem;
+    font-weight: 400;
+  }
+  .hb-track {
+    display: block;
+    height: 30px;
+    border-radius: 3px;
+    background: #f1f2f5;
+  }
+  .hb-fill {
+    display: block;
+    height: 100%;
+    width: var(--w);
+    min-width: 3px;
+    border-radius: 3px;
+    background: var(--navy);
+    transition: width 0.9s var(--ease) 0.25s;
+  }
+  .hb-val {
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .hb-models {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hb-models li {
+    grid-template-columns: 11.5rem minmax(0, 1fr) 4.6rem;
+  }
+  .hb-rules li {
+    grid-template-columns: 14rem minmax(0, 1fr) 4.6rem;
+  }
+  .c-navy { background: var(--navy); }
+  .c-soft { background: var(--soft); }
+  .c-red { background: var(--deck-red); }
+  .c-green { background: var(--deck-green); }
+
+  /* flow diagram */
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 34px;
+    list-style: none;
+    margin: 30px 0 0;
+    padding: 0;
+  }
+  .fx {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    justify-content: center;
+    min-height: 118px;
+    padding: 18px;
+    border-radius: 16px;
+    border: 3px solid;
+    text-align: center;
+  }
+  .fx b {
+    font-size: 1.1rem;
+    line-height: 1.2;
+  }
+  .fx span {
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+  .fx-blue {
+    background: #e8eef9;
+    border-color: var(--navy);
+    color: var(--navy);
+  }
+  .fx-blue span {
+    color: #33415f;
+  }
+  .fx-rust {
+    background: #fdebd6;
+    border-color: var(--deck-rust);
+    color: var(--deck-rust);
+  }
+  .fx-rust span {
+    color: #5e3a14;
+  }
+  .fx:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 50%;
+    margin-top: -9px;
+    border-left: 16px solid rgba(247, 242, 232, 0.7);
+    border-top: 9px solid transparent;
+    border-bottom: 9px solid transparent;
+  }
+
+  /* timeline */
+  .tl {
+    padding: 4px 0 0;
+  }
+  .tl-bar {
+    display: flex;
+    height: 46px;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    text-align: center;
+  }
+  .seg em {
+    font-style: normal;
+    font-size: 0.82rem;
+    font-weight: 650;
+    line-height: 1.15;
+  }
+  .seg-delay {
+    background: #f6c48f;
+    color: #4a2a08;
+  }
+  .seg-walk {
+    background: var(--navy);
+    color: #fff;
+  }
+  .tl-marks {
+    position: relative;
+    list-style: none;
+    height: 70px;
+    margin: 0;
+    padding: 0;
+  }
+  .tl-marks li {
+    position: absolute;
+    top: 0;
+    left: var(--x);
+    width: 10rem;
+    padding-top: 12px;
+    border-left: 3px solid var(--slide-ink);
+    padding-left: 10px;
+    margin-top: -4px;
+    font-size: 0.82rem;
+  }
+  .tl-marks li:last-child {
+    left: auto;
+    right: 0;
+    border-left: 0;
+    border-right: 3px solid var(--slide-ink);
+    padding-left: 0;
+    padding-right: 10px;
+    text-align: right;
+  }
+  .tl-marks b {
+    display: block;
+    font-size: 1.05rem;
+  }
+  .tl-marks span {
+    color: var(--slide-muted);
+  }
+  .eq {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--pale);
+    border: 1px solid var(--slide-blue-line);
+    font-size: 0.92rem;
+  }
+  .eq p {
+    margin: 0;
+  }
+  .eq p + p {
+    margin-top: 6px;
+  }
+  .eq span {
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  /* route glyphs */
+  .route-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .route {
+    background: rgba(247, 242, 232, 0.07);
+    border: 1px solid rgba(247, 242, 232, 0.14);
+    border-radius: 16px;
+    padding: 16px 18px 18px;
+  }
+  .route b {
+    font-size: 0.95rem;
+  }
+  .stops {
+    display: flex;
+    align-items: flex-start;
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+  }
+  .stops li {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-top: 22px;
+    color: var(--on-ink-muted);
+    font-size: 0.78rem;
+    text-align: center;
+  }
+  .stops li::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    border-radius: 50%;
+    background: var(--ink-fg);
+    z-index: 1;
+  }
+  .stops li:not(:first-child)::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: -50%;
+    right: 50%;
+    height: 3px;
+    background: #2a5fe0;
+  }
+  .stops li:first-child,
+  .stops li:last-child {
+    color: var(--ink-fg);
+    font-weight: 600;
+  }
+
+  /* models */
+  .split {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 28px;
+  }
+  .ph {
+    padding: 12px 14px;
+    border-radius: 10px;
+  }
+  .ph b {
+    display: block;
+    font-size: 0.95rem;
+  }
+  .ph span {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.8rem;
+  }
+  .ph-navy {
+    background: var(--navy);
+    color: #fff;
+  }
+  .ph-soft {
+    background: #dfe3ee;
+    color: var(--slide-ink);
+  }
+  .ph-green {
+    background: var(--deck-green);
+    color: #10260a;
+  }
+  .models-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 26px;
+    align-items: start;
+    margin-top: 0;
+  }
+  .models-grid .slide {
+    margin-top: 14px;
+  }
+  .models-grid .eer-frame {
+    margin: 30px 8px 0;
+    overflow: hidden;
+  }
+  .models-grid .eer-frame img {
+    width: 100%;
+    height: 500px;
+    object-fit: cover;
+    object-position: top;
+  }
+  .big-stat {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 26px;
+    align-items: center;
+    margin-top: 16px;
+    padding: 20px 24px;
+    border-radius: 16px;
+    background: #2a5fe0;
+    color: #fff;
+  }
+  .big-stat strong {
+    font-size: clamp(2.6rem, 6vw, 4.6rem);
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    line-height: 1;
+  }
+  .big-stat p {
+    margin: 0;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  /* calibration */
+  .cal + .cal {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--slide-blue-line);
+  }
+  .cal-h {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 12px;
+  }
+  .cal-h b {
+    font-size: 1.05rem;
+  }
+  .cal-h span {
+    color: var(--slide-muted);
+    font-size: 0.85rem;
+  }
+
+  /* rules */
+  .rules-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .rules-grid .slide,
+  .rules-grid figure.slide {
+    margin: 14px 0 0;
+  }
+  .cut {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  .cut th {
+    padding: 0 8px 8px 0;
+    color: var(--slide-muted);
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  .cut td {
+    padding: 10px 8px 10px 0;
+    border-top: 1px solid var(--slide-line);
+    font-variant-numeric: tabular-nums;
+  }
+  .cut td b {
+    color: var(--navy);
+    font-size: 1.15rem;
+  }
+
+  /* dashboard */
+  .browser {
+    margin: 30px 0 0;
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  }
+  .browser-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 14px;
+    background: var(--pale);
+    border-bottom: 1px solid var(--slide-blue-line);
+  }
+  .browser-bar i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #c5c9d3;
+  }
+  .browser-bar span {
+    margin-left: 10px;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--slide-muted);
+    font-size: 0.78rem;
+  }
+  .browser img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .lc .hero-links a.cta {
+    background: #2a5fe0;
+    color: #fff;
+    font-weight: 650;
+  }
+
+  /* takeaways on ink */
+  .lc .takeaways li {
+    background: rgba(247, 242, 232, 0.07);
+    border: 1px solid rgba(247, 242, 232, 0.14);
+    box-shadow: none;
+  }
+  .lc .takeaways h3 {
+    color: var(--on-ink);
+  }
+  .lc .takeaways p {
+    color: var(--on-ink-muted);
+  }
+  .lc .t-num {
+    color: #8fb0ff;
+  }
+  .lc :global(.stack-row span) {
+    border-color: rgba(247, 242, 232, 0.3);
+    color: var(--on-ink-muted);
+  }
+  .lc :global(.fine),
+  .lc :global(.team-line) {
+    color: var(--on-ink-muted);
+  }
+  .lc :global(.team-line span) {
+    color: rgba(247, 242, 232, 0.7);
+  }
+  .lc :global(.end-nav a),
+  .lc :global(.end-links a) {
+    box-shadow: none;
+  }
+  .models-left {
+    min-width: 0;
+  }
+  .models-left .big-stat {
+    margin-top: 14px;
+  }
+
+  /* motion */
+  :global(html.story-js) .lc .hb-fill,
+  :global(html.story-js) .lc .f-fill {
+    width: 0;
+    transition: width 0.9s var(--ease) 0.35s;
+  }
+  :global(html.story-js) .lc.is-in .hb-fill,
+  :global(html.story-js) .lc.is-in .f-fill {
+    width: var(--w);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.story-js) .lc .hb-fill,
+    :global(html.story-js) .lc .f-fill {
+      width: var(--w);
+      transition: none;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    .stat-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .models-grid,
+    .rules-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .models-grid .eer-frame {
+      max-width: 420px;
+    }
+    .split {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    .lc {
+      border-radius: 20px;
+      padding: 26px 16px 28px;
+    }
+    .slide-b {
+      padding: 16px 14px;
+    }
+    .slide-h {
+      padding: 12px 14px;
+    }
+    .two-src,
+    .route-grid,
+    .flow {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .flow {
+      gap: 26px;
+    }
+    .fx:not(:last-child)::after {
+      left: 50%;
+      top: calc(100% + 6px);
+      margin: 0 0 0 -9px;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 14px solid rgba(247, 242, 232, 0.7);
+      border-bottom: 0;
+    }
+    .stat-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .stat-row .stat:first-child {
+      grid-column: 1 / -1;
+    }
+    .flight-rows li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px 12px;
+    }
+    .f-meter {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .f-val {
+      text-align: right;
+    }
+    .hb li,
+    .hb-models li,
+    .hb-rules li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 10px;
+    }
+    .hb .hb-track {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      height: 24px;
+    }
+    .hb .hb-val {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .tl-bar {
+      flex-direction: column;
+      height: auto;
+    }
+    .seg {
+      min-height: 40px;
+    }
+    .tl-marks {
+      height: auto;
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .tl-marks li,
+    .tl-marks li:last-child {
+      position: static;
+      width: auto;
+      margin: 0;
+      padding: 0 0 0 10px;
+      border-left: 3px solid var(--slide-ink);
+      border-right: 0;
+      text-align: left;
+    }
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .big-stat {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cut {
+      font-size: 0.84rem;
+    }
+    .models-grid .eer-frame img {
+      height: 380px;
+    }
+    .browser-view {
+      overflow-x: auto;
+    }
+    .browser img {
+      width: 760px;
+      max-width: none;
+    }
+  }
+</style>
