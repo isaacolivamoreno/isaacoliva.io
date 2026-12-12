@@ -1,0 +1,54 @@
+---
+// Page-local San Francisco skyline line drawing for the SF Park Predict story.
+// Hand-built inline SVG: hills, Coit Tower, the Transamerica Pyramid, Salesforce Tower, and the Bay Bridge.
+interface Props {
+  tone?: "cream" | "orange";
+  class?: string;
+  id?: string;
+}
+const { tone = "cream", class: cls, id } = Astro.props;
+---
+<svg
+  class:list={["sfp-skyline", "sfp-skyline-" + tone, cls]}
+  data-sfp-skyline={id}
+  viewBox="0 0 1440 250"
+  preserveAspectRatio="xMidYMax meet"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="3"
+  stroke-linejoin="round"
+  stroke-linecap="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path d="M0 226 C120 222 220 206 330 182 C400 166 440 164 490 176 C510 181 530 186 560 190" />
+  <path d="M1180 206 C1250 184 1330 172 1380 178 C1405 181 1425 186 1440 188" />
+  <path d="M20 226 V206 H60 V226 M72 226 V198 H104 V226 M116 226 V212 H150 V226 M162 226 V204 H196 V226 M208 222 V196 H240 V222" />
+  <!-- Coit Tower -->
+  <path d="M340 181 V108 M372 181 V108" />
+  <path d="M334 108 Q336 98 356 98 Q376 98 378 108 Z" />
+  <path d="M348 98 V92 H364 V98 M356 92 V84" />
+  <path d="M348 110 V178 M356 110 V178 M364 110 V178" stroke-width="2" opacity="0.75" />
+  <path d="M440 178 V140 H470 V176 M478 172 V128 H512 V186 M520 186 V146 H548 V188" />
+  <path d="M486 136 H504 M486 146 H504 M486 156 H504 M486 166 H504" stroke-width="2" opacity="0.75" />
+  <!-- Transamerica Pyramid -->
+  <path d="M560 222 L612 30 L664 222 M612 30 V10" />
+  <path d="M560 156 H582 V222 M664 156 H642 V222" />
+  <path d="M598 78 H626 M592 100 H632" stroke-width="2.4" />
+  <path d="M676 222 V120 H712 V222 M720 222 V142 H756 V222" />
+  <path d="M684 130 H704 M684 142 H704 M684 154 H704 M684 166 H704 M684 178 H704" stroke-width="2" opacity="0.75" />
+  <!-- Salesforce Tower -->
+  <path d="M770 222 V58 C770 44 784 38 806 38 C828 38 842 44 842 58 V222" />
+  <path d="M782 62 C782 54 790 50 806 50 C822 50 830 54 830 62 V222" stroke-width="2" opacity="0.75" />
+  <path d="M854 222 V104 H890 V222 M898 222 V88 H936 V222 M944 222 V136 H978 V222 M986 222 V160 H1016 V222" />
+  <path d="M906 98 H928 M906 110 H928 M906 122 H928 M906 134 H928 M906 146 H928" stroke-width="2" opacity="0.75" />
+  <path d="M862 114 H882 M862 126 H882 M862 138 H882" stroke-width="2" opacity="0.75" />
+  <!-- Bay Bridge -->
+  <path d="M1016 200 H1440" stroke-width="4" />
+  <path d="M1076 226 V118 M1094 226 V118 M1076 118 H1094 M1076 144 H1094 M1076 170 H1094 M1085 118 V106" />
+  <path d="M1316 226 V118 M1334 226 V118 M1316 118 H1334 M1316 144 H1334 M1316 170 H1334 M1325 118 V106" />
+  <path d="M1016 192 C1036 168 1058 130 1085 118 C1130 140 1170 190 1205 192 C1240 190 1280 140 1325 118 C1364 130 1386 168 1406 192 C1418 170 1430 140 1440 126" />
+  <path d="M1030 178 V200 M1044 160 V200 M1058 144 V200 M1100 136 V200 M1116 152 V200 M1132 166 V200 M1148 178 V200 M1164 186 V200 M1246 186 V200 M1262 178 V200 M1278 166 V200 M1294 152 V200 M1310 136 V200 M1340 136 V200 M1354 152 V200 M1368 166 V200 M1382 178 V200 M1394 188 V200 M1418 168 V200 M1432 148 V200" stroke-width="2" />
+  <path d="M0 226 H1440" stroke-width="3.5" />
+  <path d="M1040 238 H1110 M1130 238 H1210 M1230 238 H1290 M1310 238 H1380" stroke-width="2.4" opacity="0.6" />
+</svg>
