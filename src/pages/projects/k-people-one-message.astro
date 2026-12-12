@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import ArrowUpRight from "../../components/ArrowUpRight.astro";
 import { absoluteUrl, site } from "../../data/site";
 import { getProject, projects } from "../../data/projects";
+import lossData from "../../data/kpeople-loss-ego107.json";
 
 const project = getProject("k-people-one-message")!;
 const path = "/projects/k-people-one-message/";
@@ -75,6 +76,40 @@ const edges = [
   [10, 6], [9, 11], [11, 4], [11, 5], [1, 8], [2, 9], [10, 11],
 ];
 const seeds = [1, 4, 10];
+
+
+// Real optimizer traces for ego network 107 (results/part1/part1_history.csv, median of 3 runs
+// at each method's best step size). Gap to the best loss, recorded every 10 iterations.
+const gd = { L: 64, R: 500, T: 16, B: 272, xmax: 300, ymin: -8 };
+const gdX = (i: number) => gd.L + ((gd.R - gd.L) * i) / gd.xmax;
+const gdY = (v: number) => gd.T + ((0 - Math.log10(v)) / (0 - gd.ymin)) * (gd.B - gd.T);
+const gdSeries = [
+  { k: "spsa", name: "SPSA", color: "#d9534f", pts: lossData.spsa as number[][] },
+  { k: "adam", name: "Adam", color: "#8b9dc3", pts: lossData.adam as number[][] },
+  { k: "lbfgs", name: "L-BFGS", color: "#29487d", pts: lossData.lbfgs as number[][] },
+].map((s) => ({ ...s, path: s.pts.map(([i, v], n) => (n ? "L" : "M") + gdX(i).toFixed(1) + " " + gdY(v).toFixed(1)).join(" ") }));
+const gdYTicks = [0, -2, -4, -6, -8];
+const gdXTicks = [0, 50, 100, 150, 200, 250, 300];
+
+// Interactive independent cascade schematic (illustrative graph, not project data).
+const cNodes: number[][] = [[45, 120], [110, 55], [110, 185], [180, 120], [255, 50], [235, 190], [310, 115], [370, 60], [360, 175], [300, 218], [402, 118], [170, 218]];
+const cSeeds = [0, 5];
+const cEdges: [number, number, boolean][] = [
+  [0, 1, true], [0, 2, true], [1, 3, true], [2, 3, true], [3, 4, true], [3, 5, false], [4, 6, true], [5, 6, false],
+  [6, 7, true], [6, 8, true], [5, 8, true], [5, 9, true], [4, 7, false], [7, 10, true], [8, 10, false], [5, 11, false], [2, 11, false],
+];
+const cRound: number[] = cNodes.map((_, i) => (cSeeds.includes(i) ? 0 : Infinity));
+for (let r = 0; r < 12; r++) {
+  for (const [a, b, open] of cEdges) {
+    if (!open) continue;
+    if (cRound[a] === r && cRound[b] === Infinity) cRound[b] = r + 1;
+    if (cRound[b] === r && cRound[a] === Infinity) cRound[a] = r + 1;
+  }
+}
+const cMax = Math.max(...cRound.filter((r) => Number.isFinite(r)));
+const cColors = ["#d9534f", "#3b5998", "#f0883e", "#42b72a", "#8b9dc3"];
+const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b]) : Math.min(cRound[a], cRound[b])));
+
 ---
 
 <Base title={project.title} description={project.lede} path={path} image={project.hero.src} jsonLd={jsonLd}>
@@ -166,7 +201,36 @@ const seeds = [1, 4, 10];
               <figure class="post-img">
                 <img src={media + "network-seeds.webp"} width="1563" height="1173" loading="lazy" decoding="async" alt="Friendship network with ten seed users marked in red, spread across different friend groups." />
               </figure>
-              <footer class="post-actions" aria-hidden="true"><span>Like</span><span>Comment</span><span>Share</span></footer>
+              <footer class="post-actions">
+                <button type="button" class="act like" data-like aria-pressed="false">
+                  <svg class="thumb" viewBox="0 0 24 24" aria-hidden="true"><path class="thumb-body" d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" /><path class="thumb-cuff" d="M7 10v12" /></svg>
+                  <span data-like-label>Like</span>
+                </button>
+                <button type="button" class="act" data-comment-btn>Comment</button>
+                <span class="share-wrap">
+                  <button type="button" class="act" data-share aria-haspopup="menu" aria-expanded="false">Share</button>
+                  <div class="share-menu" data-share-menu role="menu" hidden>
+                    <button type="button" class="share-item" role="menuitem" data-share-copy>Copy link</button>
+                    <a class="share-item" role="menuitem" data-share-li target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                    <a class="share-item" role="menuitem" data-share-x target="_blank" rel="noopener noreferrer">X</a>
+                    <a class="share-item" role="menuitem" data-share-mail>Email</a>
+                  </div>
+                </span>
+              </footer>
+              <section class="comments" aria-label="Comments" data-comments>
+                <ul class="comment-list" data-comment-list></ul>
+                <form class="comment-form" data-comment-form autocomplete="off">
+                  <span class="post-avatar sm" aria-hidden="true"></span>
+                  <div class="comment-fields">
+                    <input class="c-name" type="text" name="name" maxlength="24" placeholder="Your name (optional)" aria-label="Your name (optional)" data-comment-name />
+                    <div class="c-row">
+                      <input class="c-text" type="text" name="text" maxlength="280" placeholder="Write a comment..." aria-label="Write a comment" data-comment-text required />
+                      <button type="submit" class="k-btn c-post">Post</button>
+                    </div>
+                  </div>
+                </form>
+                <p class="c-note" data-comment-note role="status" aria-live="polite">Saved in your browser</p>
+              </section>
             </article>
             <div class="q-side">
               <div class="k-card rv" style="--i:3">
@@ -257,9 +321,50 @@ const seeds = [1, 4, 10];
           <div class="train-grid">
             <figure class="k-card rv" style="--i:2">
               <figcaption class="k-card-h">Training loss on ego network 107</figcaption>
-              <div class="k-card-b fig-b">
-                <img src={media + "loss-ego107.webp"} width="1560" height="960" loading="lazy" decoding="async" alt="Log-scale chart of the gap to the best training loss over 300 iterations on ego network 107. L-BFGS drops almost straight down, Adam improves slowly, and SPSA barely moves." />
-                <p class="k-small">Lower is better. L-BFGS stopped after 37 iterations.</p>
+              <div class="k-card-b fig-b gd" data-gd data-cfg={JSON.stringify(gd)}>
+                <svg class="gd-svg" viewBox="0 0 520 330" role="img" aria-label="Animated log-scale chart of the gap to the best training loss over 300 iterations on ego network 107. L-BFGS drops almost straight down and stops at 37 iterations, Adam improves slowly, and SPSA barely moves.">
+                  <defs>
+                    <clipPath id="gd-clip"><rect data-gd-clip x={gd.L} y="0" width={gd.R - gd.L} height="330" /></clipPath>
+                  </defs>
+                  {gdYTicks.map((t) => (
+                    <g>
+                      <line class="gd-grid" x1={gd.L} x2={gd.R} y1={gdY(Math.pow(10, t))} y2={gdY(Math.pow(10, t))} />
+                      <text class="gd-tick" x={gd.L - 8} y={gdY(Math.pow(10, t)) + 5} text-anchor="end">10<tspan dy="-6" font-size="11">{t === 0 ? "0" : "−" + Math.abs(t)}</tspan></text>
+                    </g>
+                  ))}
+                  {gdXTicks.map((t) => (
+                    <text class="gd-tick" x={gdX(t)} y={gd.B + 22} text-anchor="middle">{t}</text>
+                  ))}
+                  <line class="gd-axis" x1={gd.L} x2={gd.L} y1={gd.T} y2={gd.B} />
+                  <line class="gd-axis" x1={gd.L} x2={gd.R} y1={gd.B} y2={gd.B} />
+                  <text class="gd-axlbl" x={(gd.L + gd.R) / 2} y="322" text-anchor="middle">Training steps (iterations)</text>
+                  <text class="gd-axlbl" transform="translate(14 144) rotate(-90)" text-anchor="middle">Gap to best loss (log scale)</text>
+                  <g clip-path="url(#gd-clip)">
+                    {gdSeries.map((s) => (
+                      <path class="gd-line" d={s.path} stroke={s.color} />
+                    ))}
+                  </g>
+                  <line class="gd-now" data-gd-now x1={gd.R} x2={gd.R} y1={gd.T} y2={gd.B} />
+                  {gdSeries.map((s) => {
+                    const last = s.pts[s.pts.length - 1];
+                    return <circle class="gd-dot" data-gd-dot={s.k} cx={gdX(last[0])} cy={gdY(last[1])} r="6.5" fill={s.color} />;
+                  })}
+                  <text class="gd-stop" data-gd-stop x={gdX(37) + 10} y={gdY(2.8e-8) - 10} opacity="1">L-BFGS stopped at 37</text>
+                </svg>
+                <div class="gd-legend">
+                  {gdSeries.map((s) => (
+                    <span class="gd-key"><i style={"background:" + s.color}></i><b>{s.name}</b><em data-gd-val={s.k}>{s.pts[s.pts.length - 1][1].toExponential(1)}</em></span>
+                  ))}
+                </div>
+                <div class="gd-controls">
+                  <button type="button" class="k-btn gd-btn" data-gd-play aria-label="Play or pause the animation">Pause</button>
+                  <button type="button" class="k-btn gd-btn ghost" data-gd-replay>Replay</button>
+                  <label class="gd-scrub"><span class="sr-only">Iteration</span>
+                    <input type="range" min="0" max="300" step="1" value="300" data-gd-range aria-label="Scrub through iterations" />
+                  </label>
+                  <span class="gd-iter" aria-live="off">Iteration <b data-gd-iter>300</b> / 300</span>
+                </div>
+                <p class="k-small">Lower is better. Real recorded losses for this network (median of 3 runs at each method's best step size, recorded every 10 iterations). Readouts show the latest recorded gap.</p>
               </div>
             </figure>
             <div class="train-stats">
@@ -311,28 +416,47 @@ const seeds = [1, 4, 10];
           <div class="duo">
             <div class="k-card rv" style="--i:2">
               <div class="k-card-h">One simulated spread (independent cascade)</div>
-              <div class="k-card-b">
-                <svg class="cascade" viewBox="0 0 420 220" role="img" aria-label="Small network: one seed reaches its connected group through open links; closed links stop the spread to a second group.">
-                  <line x1="70" y1="70" x2="150" y2="50" class="open" />
-                  <line x1="70" y1="70" x2="110" y2="150" class="open" />
-                  <line x1="150" y1="50" x2="200" y2="120" class="open" />
-                  <line x1="110" y1="150" x2="200" y2="120" class="open" />
-                  <line x1="200" y1="120" x2="290" y2="80" class="closed" />
-                  <line x1="200" y1="120" x2="290" y2="170" class="closed" />
-                  <line x1="290" y1="80" x2="370" y2="120" class="open" />
-                  <line x1="290" y1="170" x2="370" y2="120" class="open" />
-                  <circle cx="70" cy="70" r="16" class="n-seed" />
-                  <circle cx="150" cy="50" r="13" class="n-on" />
-                  <circle cx="110" cy="150" r="13" class="n-on" />
-                  <circle cx="200" cy="120" r="13" class="n-on" />
-                  <circle cx="290" cy="80" r="13" class="n-off" />
-                  <circle cx="290" cy="170" r="13" class="n-off" />
-                  <circle cx="370" cy="120" r="13" class="n-off" />
-                  <text x="40" y="200" class="lbl">reached group</text>
-                  <text x="292" y="212" class="lbl">not reached</text>
-                  <text x="300" y="132" class="lbl">closed links</text>
-                </svg>
-                <p class="k-small">Each link is open with chance p<sub>uv</sub>. A <span class="t-orange">seed</span> reaches its whole connected group.</p>
+              <div class="k-card-b cas" data-cas data-max={cMax}>
+                <div class="cas-stage" data-cas-stage>
+                  <svg class="cascade" viewBox="0 0 440 240" role="img" aria-label="Interactive schematic of an independent cascade. Two red seeds spread through open links round by round. Closed links stop the spread, so some people are never reached.">
+                    {cEdges.map(([a, b, open], i) => (
+                      <g>
+                        <line class={open ? "e-base" : "e-closed"} x1={cNodes[a][0]} y1={cNodes[a][1]} x2={cNodes[b][0]} y2={cNodes[b][1]} />
+                        {open ? (
+                          <line class="e-on" data-cas-edge data-t={cEdgeT[i]} stroke={cColors[Math.min(cEdgeT[i], 4)]} x1={cNodes[a][0]} y1={cNodes[a][1]} x2={cNodes[b][0]} y2={cNodes[b][1]} opacity="0" />
+                        ) : (
+                          <g class="e-x" data-cas-x data-t={cEdgeT[i]} opacity="0" transform={"translate(" + (cNodes[a][0] + cNodes[b][0]) / 2 + " " + (cNodes[a][1] + cNodes[b][1]) / 2 + ")"}>
+                            <circle r="8" /><path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" />
+                          </g>
+                        )}
+                      </g>
+                    ))}
+                    {cNodes.map(([x, y], i) => (
+                      <g>
+                        <circle class="n-base" cx={x} cy={y} r={cSeeds.includes(i) ? 16 : 13} />
+                        {Number.isFinite(cRound[i]) && (
+                          <circle class="n-fill" data-cas-node data-r={cRound[i]} cx={x} cy={y} r={cSeeds.includes(i) ? 16 : 13} fill={cColors[Math.min(cRound[i], 4)]} opacity={cRound[i] === 0 ? 1 : 0} />
+                        )}
+                      </g>
+                    ))}
+                  </svg>
+                </div>
+                <div class="cas-controls">
+                  <button type="button" class="k-btn gd-btn" data-cas-play>Replay</button>
+                  <label class="cas-scrub"><span class="sr-only">Spread round</span>
+                    <input type="range" min="0" max={cMax} step="0.01" value="0" data-cas-range aria-label="Scrub the spread round by round" />
+                  </label>
+                  <span class="gd-iter">Round <b data-cas-round>0</b> / {cMax}</span>
+                </div>
+                <p class="cas-legend" aria-hidden="true">
+                  <span><i style="background:#d9534f"></i>Seeds</span>
+                  <span><i style="background:#3b5998"></i>Round 1</span>
+                  <span><i style="background:#f0883e"></i>Round 2</span>
+                  <span><i style="background:#42b72a"></i>Round 3</span>
+                  <span><i style="background:#8b9dc3"></i>Round 4</span>
+                  <span><i class="x">×</i>Closed link</span>
+                </p>
+                <p class="k-small"><b>Swipe or drag across the network</b>, or use the slider, to watch the message spread round by round. Each link is open with chance p<sub>uv</sub>. A seed reaches its whole connected group. This is an illustrative schematic, not project data.</p>
                 <p class="k-small"><b>200</b> scenarios to choose. <b>1,000</b> fresh ones to score.</p>
               </div>
             </div>
@@ -482,7 +606,19 @@ const seeds = [1, 4, 10];
             <div class="k-card-b close-b">
               <h2 class="close-title">Thank you!</h2>
               <p class="k-lead">Questions? Leave them on our wall.</p>
-              <p class="wall" aria-hidden="true">Write a comment...</p>
+              <form class="q-form" data-q-form novalidate>
+                <label class="q-lbl" for="q-name">Name <span>(optional)</span></label>
+                <input id="q-name" class="q-in" type="text" name="name" maxlength="60" autocomplete="name" />
+                <label class="q-lbl" for="q-email">Email <span>(optional, so we can reply)</span></label>
+                <input id="q-email" class="q-in" type="email" name="email" maxlength="120" autocomplete="email" />
+                <label class="q-lbl" for="q-message">Your question</label>
+                <textarea id="q-message" class="q-in q-ta" name="message" rows="4" maxlength="2000" placeholder="Write a comment..." required></textarea>
+                <input type="checkbox" name="botcheck" class="q-bot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                <div class="q-row">
+                  <button type="submit" class="k-btn q-send" data-q-send>Post question</button>
+                  <p class="q-status" data-q-status role="status" aria-live="polite"></p>
+                </div>
+              </form>
               <p class="refs">Data: SNAP ego-Facebook (McAuley and Leskovec, NeurIPS 2012). Methods build on Kempe, Kleinberg and Tardos (KDD 2003), Leskovec et al. (KDD 2007), Spall (1992).</p>
             </div>
           </div>
@@ -505,6 +641,329 @@ const seeds = [1, 4, 10];
     </div>
   </article>
 </Base>
+<script type="application/json" id="gd-data" set:html={JSON.stringify(lossData)}></script>
+
+<script>
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+  /* ---------- Gradient descent animation (real recorded losses) ---------- */
+  (() => {
+    const root = document.querySelector("[data-gd]") as HTMLElement | null;
+    const raw = document.getElementById("gd-data");
+    if (!root || !raw) return;
+    const data = JSON.parse(raw.textContent || "{}") as Record<string, number[][]>;
+    const cfg = JSON.parse(root.dataset.cfg || "{}") as { L: number; R: number; T: number; B: number; xmax: number; ymin: number };
+    const X = (i: number) => cfg.L + ((cfg.R - cfg.L) * i) / cfg.xmax;
+    const Y = (v: number) => cfg.T + ((0 - Math.log10(v)) / (0 - cfg.ymin)) * (cfg.B - cfg.T);
+    const keys = Object.keys(data);
+    const clip = root.querySelector("[data-gd-clip]") as SVGRectElement;
+    const now = root.querySelector("[data-gd-now]") as SVGLineElement;
+    const stop = root.querySelector("[data-gd-stop]") as SVGTextElement;
+    const iterEl = root.querySelector("[data-gd-iter]") as HTMLElement;
+    const range = root.querySelector("[data-gd-range]") as HTMLInputElement;
+    const playBtn = root.querySelector("[data-gd-play]") as HTMLButtonElement;
+    const replayBtn = root.querySelector("[data-gd-replay]") as HTMLButtonElement;
+    const dots: Record<string, SVGCircleElement> = {};
+    const vals: Record<string, HTMLElement> = {};
+    keys.forEach((k) => {
+      dots[k] = root.querySelector('[data-gd-dot="' + k + '"]') as SVGCircleElement;
+      vals[k] = root.querySelector('[data-gd-val="' + k + '"]') as HTMLElement;
+    });
+    const xmax = cfg.xmax;
+    let p = xmax, playing = false, last = 0, raf = 0, started = false;
+
+    const render = () => {
+      clip.setAttribute("width", String(X(p) - cfg.L));
+      now.setAttribute("x1", String(X(p)));
+      now.setAttribute("x2", String(X(p)));
+      iterEl.textContent = String(Math.floor(p));
+      range.value = String(Math.floor(p));
+      keys.forEach((k) => {
+        const pts = data[k];
+        let cx: number, cy: number, v = pts[0][1];
+        const end = pts[pts.length - 1];
+        if (p >= end[0]) { cx = X(end[0]); cy = Y(end[1]); v = end[1]; }
+        else {
+          let j = 0;
+          while (j < pts.length - 2 && pts[j + 1][0] <= p) j++;
+          const a = pts[j], b = pts[j + 1];
+          const f = (p - a[0]) / (b[0] - a[0]);
+          const la = Math.log10(a[1]), lb = Math.log10(b[1]);
+          cx = X(p); cy = Y(Math.pow(10, la + (lb - la) * f));
+          v = pts.filter((q) => q[0] <= p).pop()![1];
+        }
+        dots[k].setAttribute("cx", cx.toFixed(1));
+        dots[k].setAttribute("cy", cy.toFixed(1));
+        vals[k].textContent = v.toExponential(1);
+      });
+      stop.setAttribute("opacity", p >= 37 ? "1" : "0");
+    };
+    const setPlaying = (on: boolean) => {
+      playing = on;
+      playBtn.textContent = on ? "Pause" : p >= xmax ? "Play again" : "Play";
+      cancelAnimationFrame(raf);
+      if (on) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    };
+    const tick = (t: number) => {
+      const dt = (t - last) / 1000; last = t;
+      p = Math.min(xmax, p + dt * (reduce ? 60 : 44));
+      if (reduce) p = Math.floor(p / 10) * 10 + (p >= xmax ? 0 : 0);
+      render();
+      if (p >= xmax) { p = xmax; render(); setPlaying(false); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    const restart = () => { p = 0; render(); setPlaying(true); };
+    playBtn.addEventListener("click", () => {
+      started = true;
+      if (playing) setPlaying(false);
+      else { if (p >= xmax) p = 0; setPlaying(true); }
+    });
+    replayBtn.addEventListener("click", () => { started = true; restart(); });
+    range.addEventListener("input", () => { started = true; setPlaying(false); p = Number(range.value); render(); playBtn.textContent = p >= xmax ? "Play again" : "Play"; });
+
+    render();
+    setPlaying(false);
+    if ("IntersectionObserver" in window && !reduce) {
+      const io = new IntersectionObserver((es) => {
+        if (es.some((e) => e.isIntersecting) && !started) { started = true; restart(); io.disconnect(); }
+      }, { threshold: 0.45 });
+      io.observe(root);
+    }
+  })();
+
+  /* ---------- Swipeable spread simulation ---------- */
+  (() => {
+    const root = document.querySelector("[data-cas]") as HTMLElement | null;
+    if (!root) return;
+    const max = Number(root.dataset.max);
+    const stage = root.querySelector("[data-cas-stage]") as HTMLElement;
+    const range = root.querySelector("[data-cas-range]") as HTMLInputElement;
+    const roundEl = root.querySelector("[data-cas-round]") as HTMLElement;
+    const btn = root.querySelector("[data-cas-play]") as HTMLButtonElement;
+    const nodes = Array.from(root.querySelectorAll("[data-cas-node]")) as SVGElement[];
+    const edges = Array.from(root.querySelectorAll("[data-cas-edge]")) as SVGElement[];
+    const xs = Array.from(root.querySelectorAll("[data-cas-x]")) as SVGElement[];
+    let p = 0, raf = 0, touched = false;
+    const render = () => {
+      nodes.forEach((n) => { const r = Number(n.dataset.r); if (r > 0) n.setAttribute("opacity", String(clamp(p - (r - 1), 0, 1))); });
+      edges.forEach((e) => { const t = Number(e.dataset.t); e.setAttribute("opacity", String(clamp(p - (t - 1), 0, 1))); });
+      xs.forEach((e) => { const t = Number(e.dataset.t); e.setAttribute("opacity", String(clamp(p - t, 0, 1))); });
+      range.value = String(p);
+      roundEl.textContent = String(Math.floor(p + 1e-6));
+    };
+    const stopAnim = () => cancelAnimationFrame(raf);
+    const setFromX = (clientX: number) => {
+      const r = stage.getBoundingClientRect();
+      p = clamp(((clientX - r.left) / r.width) * max, 0, max);
+      render();
+    };
+    let dragging = false;
+    stage.addEventListener("pointerdown", (e) => { touched = true; stopAnim(); dragging = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {} setFromX(e.clientX); });
+    stage.addEventListener("pointermove", (e) => { if (dragging) setFromX(e.clientX); });
+    const end = () => { dragging = false; };
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", end);
+    range.addEventListener("input", () => { touched = true; stopAnim(); p = Number(range.value); render(); });
+    const play = () => {
+      stopAnim();
+      if (reduce) { p = max; render(); return; }
+      p = 0; render();
+      const t0 = performance.now(), dur = 600 * max + 400;
+      const step = (t: number) => {
+        p = clamp(((t - t0) / dur) * max, 0, max); render();
+        if (p < max) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    btn.addEventListener("click", () => { touched = true; play(); });
+    render();
+    if ("IntersectionObserver" in window && !reduce) {
+      const io = new IntersectionObserver((es) => {
+        if (es.some((e) => e.isIntersecting) && !touched) { io.disconnect(); play(); }
+      }, { threshold: 0.6 });
+      io.observe(root);
+    }
+  })();
+
+
+  /* ---------- Questions form (Web3Forms) ---------- */
+  (() => {
+    const form = document.querySelector("[data-q-form]") as HTMLFormElement | null;
+    if (!form) return;
+    const status = form.querySelector("[data-q-status]") as HTMLElement;
+    const send = form.querySelector("[data-q-send]") as HTMLButtonElement;
+    const say = (cls: string, text: string, spin = false) => {
+      status.className = "q-status " + cls;
+      status.textContent = "";
+      if (spin) { const s = document.createElement("span"); s.className = "q-spin"; s.setAttribute("aria-hidden", "true"); status.append(s); }
+      status.append(document.createTextNode(text));
+    };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const message = String(fd.get("message") || "").trim();
+      if (!message) { say("err", "Please write a question first."); (form.elements.namedItem("message") as HTMLElement).focus(); return; }
+      if (fd.get("botcheck")) return;
+      const name = String(fd.get("name") || "").trim();
+      const email = String(fd.get("email") || "").trim();
+      send.disabled = true;
+      say("", "Sending...", true);
+      try {
+        const res = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            access_key: "545433c7-43a7-4bbd-ba7a-74fba4f5be57",
+            subject: "New question on K People, One Message (isaacoliva.io)",
+            from_name: name || "isaacoliva.io visitor",
+            name: name || "Anonymous",
+            email: email || undefined,
+            message,
+            page: "https://isaacoliva.io/projects/k-people-one-message/",
+            botcheck: "",
+          }),
+        });
+        const out = await res.json().catch(() => ({}));
+        if (res.ok && out.success !== false) { say("ok", "Sent! Thanks for the question."); form.reset(); }
+        else say("err", "Could not send that. Please try again in a moment.");
+      } catch (_) {
+        say("err", "Network problem, so it was not sent. Check your connection and try again.");
+      } finally { send.disabled = false; }
+    });
+  })();
+
+
+  /* ---------- Share ---------- */
+  (() => {
+    const btn = document.querySelector("[data-share]") as HTMLButtonElement | null;
+    const menu = document.querySelector("[data-share-menu]") as HTMLElement | null;
+    if (!btn || !menu) return;
+    const title = "K People, One Message";
+    const text = "How model training and seed selection shape simulated message spread in Facebook networks";
+    const copyBtn = menu.querySelector("[data-share-copy]") as HTMLButtonElement;
+    const setLinks = () => {
+      const url = window.location.href;
+      (menu.querySelector("[data-share-li]") as HTMLAnchorElement).href = "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(url);
+      (menu.querySelector("[data-share-x]") as HTMLAnchorElement).href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(title + ": " + text) + "&url=" + encodeURIComponent(url);
+      (menu.querySelector("[data-share-mail]") as HTMLAnchorElement).href = "mailto:?subject=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(text + "\n" + url);
+    };
+    const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (typeof navigator.share === "function") {
+        try { await navigator.share({ title, text, url: window.location.href }); }
+        catch (err) { if (!(err && (err as Error).name === "AbortError")) { setLinks(); menu.hidden = false; btn.setAttribute("aria-expanded", "true"); } }
+        return;
+      }
+      setLinks();
+      const open = menu.hidden;
+      menu.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      if (open) (menu.querySelector(".share-item") as HTMLElement).focus();
+    });
+    copyBtn.addEventListener("click", async () => {
+      const url = window.location.href;
+      let ok = false;
+      try { await navigator.clipboard.writeText(url); ok = true; }
+      catch (_) {
+        const ta = document.createElement("textarea"); ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.append(ta); ta.select();
+        try { ok = document.execCommand("copy"); } catch (_e) {}
+        ta.remove();
+      }
+      copyBtn.textContent = ok ? "Link copied!" : "Press Ctrl+C to copy";
+      copyBtn.classList.toggle("done", ok);
+      window.setTimeout(() => { copyBtn.textContent = "Copy link"; copyBtn.classList.remove("done"); }, 2000);
+    });
+    document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target as Node) && e.target !== btn) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { close(); btn.focus(); } });
+  })();
+
+  /* ---------- Like button ---------- */
+  (() => {
+    const btn = document.querySelector("[data-like]") as HTMLButtonElement | null;
+    if (!btn) return;
+    const label = btn.querySelector("[data-like-label]") as HTMLElement;
+    btn.addEventListener("click", () => {
+      const on = btn.getAttribute("aria-pressed") !== "true";
+      btn.setAttribute("aria-pressed", String(on));
+      label.textContent = on ? "Liked" : "Like";
+      btn.classList.remove("pop");
+      if (on) { void btn.offsetWidth; btn.classList.add("pop"); }
+    });
+  })();
+
+  /* ---------- Browser-only comments ---------- */
+  (() => {
+    const wrap = document.querySelector("[data-comments]") as HTMLElement | null;
+    if (!wrap) return;
+    const list = wrap.querySelector("[data-comment-list]") as HTMLUListElement;
+    const form = wrap.querySelector("[data-comment-form]") as HTMLFormElement;
+    const nameIn = wrap.querySelector("[data-comment-name]") as HTMLInputElement;
+    const textIn = wrap.querySelector("[data-comment-text]") as HTMLInputElement;
+    const openBtn = document.querySelector("[data-comment-btn]") as HTMLButtonElement;
+    const note = wrap.querySelector("[data-comment-note]") as HTMLElement;
+    const KEY = "kp-story-comments-v1", NAME = "kp-story-comment-name";
+    type C = { id: string; name: string; text: string; t: number };
+    const load = (): C[] => { try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a.filter((c) => c && typeof c.text === "string").slice(-50) : []; } catch (_) { return []; } };
+    const save = (a: C[]) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (_) {} };
+    let items = load();
+    try { nameIn.value = localStorage.getItem(NAME) || ""; } catch (_) {}
+    const ago = (t: number) => {
+      const s = Math.max(0, (Date.now() - t) / 1000);
+      if (s < 60) return "Just now";
+      if (s < 3600) return Math.floor(s / 60) + " min ago";
+      if (s < 86400) return Math.floor(s / 3600) + " hr ago";
+      return new Date(t).toLocaleDateString();
+    };
+    const render = () => {
+      list.textContent = "";
+      items.forEach((c) => {
+        const li = document.createElement("li"); li.className = "comment";
+        const av = document.createElement("span"); av.className = "post-avatar sm"; av.setAttribute("aria-hidden", "true");
+        const body = document.createElement("div"); body.className = "comment-body";
+        const who = document.createElement("b"); who.className = "comment-who"; who.textContent = c.name || "You";
+        const txt = document.createElement("span"); txt.textContent = c.text;
+        const meta = document.createElement("span"); meta.className = "comment-meta"; meta.textContent = ago(c.t);
+        body.append(who, txt, meta);
+        const del = document.createElement("button"); del.type = "button"; del.className = "comment-del"; del.textContent = "×"; del.setAttribute("aria-label", "Delete comment");
+        del.addEventListener("click", () => { items = items.filter((x) => x.id !== c.id); save(items); render(); });
+        li.append(av, body, del);
+        list.append(li);
+      });
+    };
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = textIn.value.trim().slice(0, 280);
+      if (!text) return;
+      const name = nameIn.value.trim().slice(0, 24);
+      try { localStorage.setItem(NAME, name); } catch (_) {}
+      items = items.concat({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, text, t: Date.now() }).slice(-50);
+      save(items); render(); textIn.value = "";
+      note.textContent = "Saved in your browser. Emailing Isaac...";
+      fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: "545433c7-43a7-4bbd-ba7a-74fba4f5be57",
+          subject: "New comment on K People, One Message (isaacoliva.io)",
+          from_name: name || "isaacoliva.io visitor",
+          name: name || "Anonymous",
+          message: text,
+          page: "https://isaacoliva.io/projects/k-people-one-message/",
+          botcheck: "",
+        }),
+      })
+        .then((res) => res.json().catch(() => ({})).then((out) => ({ ok: res.ok && out.success !== false })))
+        .catch(() => ({ ok: false }))
+        .then(({ ok }) => { note.textContent = ok ? "Posted and emailed to Isaac" : "Saved in your browser (email to Isaac not sent)"; });
+    });
+    openBtn?.addEventListener("click", () => textIn.focus());
+    render();
+    window.setInterval(render, 60000);
+  })();
+</script>
 
 <script>
   const root = document.documentElement;
@@ -697,7 +1156,7 @@ const seeds = [1, 4, 10];
   .q-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .q-side { display: grid; gap: 14px; }
   .post-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 8px; }
-  .post-avatar { width: 44px; height: 44px; border-radius: 4px; background: var(--pale); border: 1px solid var(--line-blue); }
+  :global(.post-avatar) { width: 44px; height: 44px; border-radius: 4px; background: var(--pale); border: 1px solid var(--line-blue); }
   .post-who { display: block; color: var(--link); font-size: 1rem; }
   .post-when { display: block; color: var(--grey); font-size: 0.82rem; }
   .post-text { margin: 4px 18px 14px; font-size: 1.05rem; line-height: 1.5; }
@@ -725,7 +1184,7 @@ const seeds = [1, 4, 10];
   .landscape .step { fill: none; stroke: var(--bar-dark); stroke-width: 2.5; stroke-dasharray: 5 5; }
   .landscape .dot-r { fill: var(--red); }
   .landscape .dot-g { fill: var(--green); stroke: #fff; stroke-width: 3; }
-  .landscape .lbl, .cascade .lbl { fill: var(--muted); font: 700 14px var(--font); }
+  .landscape .lbl { fill: var(--muted); font: 700 14px var(--font); }
   .landscape .lbl.b { fill: var(--green-ink); }
 
   .train-grid, .names-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -735,12 +1194,6 @@ const seeds = [1, 4, 10];
   .defs { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--muted); font-size: 0.92rem; }
   .defs b { color: var(--text); }
 
-  .cascade { display: block; width: 100%; height: auto; }
-  .cascade .open { stroke: var(--bar); stroke-width: 3.5; }
-  .cascade .closed { stroke: var(--line-blue); stroke-width: 3; stroke-dasharray: 6 6; }
-  .cascade .n-seed { fill: var(--orange); stroke: var(--orange-ink); stroke-width: 3; }
-  .cascade .n-on { fill: var(--bar); }
-  .cascade .n-off { fill: var(--line); stroke: var(--grey); stroke-width: 2; }
 
   .rows { list-style: none; margin: 0; padding: 0; }
   .k-card-b.rows { padding: 12px 20px; }
@@ -827,4 +1280,106 @@ const seeds = [1, 4, 10];
     .bars-axis { margin: 6px 4rem 0 calc(6.4rem + 8px) !important; }
     .fees { grid-template-columns: minmax(0, 1fr); }
   }
+
+  /* Interactive training chart */
+  .gd-svg { display: block; width: 100%; height: auto; }
+  .gd-grid { stroke: var(--line); stroke-width: 1; }
+  .gd-axis { stroke: var(--grey); stroke-width: 1.5; }
+  .gd-tick { fill: var(--muted); font: 400 14px var(--font); }
+  .gd-axlbl { fill: var(--muted); font: 700 14px var(--font); }
+  .gd-line { fill: none; stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; }
+  .gd-now { stroke: var(--orange); stroke-width: 2; stroke-dasharray: 5 5; }
+  .gd-dot { stroke: #fff; stroke-width: 2.5; }
+  .gd-stop { fill: var(--bar-dark); font: 700 13px var(--font); }
+  .gd-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 2px; font-size: 0.86rem; }
+  .gd-key { display: inline-flex; align-items: center; gap: 6px; }
+  .gd-key i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+  .gd-key em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .gd-controls, .cas-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0 4px; }
+  .gd-btn { margin: 0; cursor: pointer; font-family: inherit; }
+  .gd-btn.ghost { background: var(--card-h); color: var(--link); border-color: var(--line-blue); }
+  .gd-btn.ghost:hover { background: var(--pale); }
+  .gd-scrub, .cas-scrub { flex: 1 1 120px; min-width: 100px; }
+  .gd-scrub input, .cas-scrub input { width: 100%; accent-color: var(--bar); }
+  .gd-iter { color: var(--muted); font-size: 0.86rem; white-space: nowrap; }
+  .gd-iter b { color: var(--link); font-variant-numeric: tabular-nums; }
+
+  /* Interactive spread */
+  .cas-stage { touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; border: 1px dashed var(--line-blue); border-radius: 4px; background: var(--page); }
+  .cascade { display: block; width: 100%; height: auto; pointer-events: none; }
+  .cascade .e-base { stroke: var(--line-blue); stroke-width: 3; }
+  .cascade .e-closed { stroke: var(--line-blue); stroke-width: 2.5; stroke-dasharray: 6 6; }
+  .cascade .e-on { stroke-width: 4.5; stroke-linecap: round; }
+  .cascade .e-x circle { fill: #fff; stroke: var(--red); stroke-width: 2; }
+  .cascade .e-x path { stroke: var(--red); stroke-width: 2.2; stroke-linecap: round; }
+  .cascade .n-base { fill: var(--line); stroke: var(--grey); stroke-width: 2; }
+  .cascade .n-fill { stroke: #fff; stroke-width: 2.5; }
+  .cas-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0 !important; color: var(--muted); font-size: 0.8rem; }
+  .cas-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .cas-legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .cas-legend i.x { background: #fff; border: 1.5px solid var(--red); color: var(--red); font-size: 9px; line-height: 8px; text-align: center; font-style: normal; font-weight: 700; }
+
+  /* Like, comment */
+  .post-actions { align-items: center; padding: 4px 10px; gap: 6px; }
+  .post-actions .act { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border: 0; border-radius: 3px; background: none; color: var(--muted); font: 700 0.86rem var(--font); cursor: pointer; }
+  .post-actions .act:hover { background: var(--card-h); }
+  .post-actions .act-static { padding: 8px 10px; }
+  .thumb { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: fill 0.2s; }
+  .like[aria-pressed="true"] { color: #42b72a; }
+  .like[aria-pressed="true"] [data-like-label] { color: var(--green-ink); }
+  .like[aria-pressed="true"] .thumb-body { fill: #42b72a; }
+  .like[aria-pressed="true"] .thumb-cuff { stroke: #fff; }
+  .like.pop .thumb { animation: kp-pop 0.45s var(--ease); }
+  @keyframes kp-pop { 0% { transform: scale(1); } 40% { transform: scale(1.45) rotate(-12deg); } 100% { transform: scale(1); } }
+  .comments { padding: 0 18px 14px; border-top: 1px solid var(--line); background: var(--page); border-radius: 0 0 4px 4px; }
+  .comment-list { list-style: none; margin: 0; padding: 10px 0 0; display: grid; gap: 10px; }
+  .comment-list:empty { padding: 0; }
+  :global(.comment) { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9rem; }
+  :global(.post-avatar.sm) { flex: none; width: 32px; height: 32px; }
+  :global(.comment-body) { min-width: 0; flex: 1; line-height: 1.4; overflow-wrap: anywhere; }
+  :global(.comment-who) { color: var(--link); font-weight: 700; margin-right: 6px; }
+  :global(.comment-meta) { display: block; color: var(--grey); font-size: 0.78rem; margin-top: 2px; }
+  :global(.comment-del) { flex: none; border: 0; background: none; color: var(--grey); font-size: 1.1rem; line-height: 1; padding: 2px 6px; cursor: pointer; border-radius: 3px; }
+  :global(.comment-del):hover { color: var(--red-ink); background: var(--red-pale); }
+  .comment-form { display: flex; gap: 10px; align-items: flex-start; padding-top: 12px; }
+  .comment-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .c-row { display: flex; gap: 6px; min-width: 0; }
+  .comment-form input { font: inherit; font-size: 0.9rem; padding: 7px 9px; border: 1px solid var(--line-blue); border-radius: 3px; background: #fff; color: var(--text); min-width: 0; }
+  .c-name { max-width: 14rem; }
+  .c-text { flex: 1; }
+  .comment-form input:focus-visible { outline: 2px solid var(--bar); outline-offset: 1px; }
+  .c-post { margin: 0; cursor: pointer; font-family: inherit; }
+  .c-note { margin: 8px 0 0 !important; color: var(--grey); font-size: 0.76rem; }
+  @media (prefers-reduced-motion: reduce) { .like.pop .thumb { animation: none; } .thumb { transition: none; } }
+
+  /* Questions form */
+  .q-form { display: grid; gap: 6px; margin: 12px 0 14px; }
+  .q-lbl { color: var(--muted); font-size: 0.8rem; font-weight: 700; margin-top: 4px; }
+  .q-lbl span { font-weight: 400; color: var(--grey); }
+  .q-in { font: inherit; font-size: 0.95rem; padding: 8px 10px; border: 1px solid var(--line-blue); border-radius: 3px; background: #fff; color: var(--text); width: 100%; box-sizing: border-box; }
+  .q-in:focus-visible { outline: 2px solid var(--bar); outline-offset: 1px; }
+  .q-ta { resize: vertical; min-height: 96px; }
+  .q-bot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .q-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
+  .q-send { margin: 0; cursor: pointer; font-family: inherit; }
+  .q-send[disabled] { opacity: 0.7; cursor: progress; }
+  .q-status { margin: 0 !important; font-size: 0.88rem; color: var(--muted); }
+  .q-status.ok { color: var(--green-ink); font-weight: 700; }
+  .q-status.err { color: var(--red-ink); font-weight: 700; }
+  :global(.q-spin) { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border: 2px solid var(--line-blue); border-top-color: var(--bar); border-radius: 50%; animation: kp-spin 0.7s linear infinite; }
+  @keyframes kp-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .q-spin { animation-duration: 2s; } }
+
+  .share-wrap { position: relative; display: inline-block; }
+  .share-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 10.5rem; padding: 4px 0; background: #fff; border: 1px solid var(--line-blue); border-radius: 4px; box-shadow: 0 6px 18px rgba(29, 52, 97, 0.2); }
+  .share-menu[hidden] { display: none; }
+  .share-item { display: block; width: 100%; box-sizing: border-box; padding: 9px 14px; border: 0; background: none; color: var(--link); font: 700 0.88rem var(--font); text-align: left; text-decoration: none; cursor: pointer; }
+  .share-item:hover, .share-item:focus-visible { background: var(--bar); color: #fff; outline: none; }
+  .share-item.done { color: var(--green-ink); }
+  .share-item.done:hover { color: #fff; }
+  .post-actions .act.like[aria-pressed="true"] { color: #42b72a; }
+
+  .comment-form input { width: 100%; box-sizing: border-box; }
+  .c-row .c-text { flex: 1 1 0; width: auto; }
+  .c-row .c-post { flex: none; }
 </style>
