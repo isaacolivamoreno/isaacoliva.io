@@ -27,7 +27,6 @@ const chapters = [
   { id: "two-models", label: "MySQL vs MongoDB" },
   { id: "queries", label: "Four questions" },
   { id: "results", label: "What they return" },
-  { id: "my-part", label: "My part" },
   { id: "takeaways", label: "Takeaways" },
 ];
 const total = String(chapters.length).padStart(2, "0");
@@ -70,7 +69,7 @@ const sqlTables = ["Person", "Membership", "Membership_Plan", "Wearable_Device",
 
 const queries = [
   { db: "MySQL", n: "Q1", title: "Class demand & scheduling", q: "Which classes attract demand, and which turn bookings into attendance?", how: "A CTE joins Class_Session, Fitness_Class, and Books, then rolls sessions up by class and status." },
-  { db: "MySQL", n: "Q2", title: "Member engagement", q: "Who attends most, and who is fading?", how: "Frequency, trend, and recency per active member, then k-means (k = 4) in Python with pandas and scikit-learn.", mine: true },
+  { db: "MySQL", n: "Q2", title: "Member engagement", q: "Who attends most, and who is fading?", how: "Frequency, trend, and recency per active member, then k-means (k = 4) in Python with pandas and scikit-learn." },
   { db: "MongoDB", n: "Q3", title: "Class demand & attendance", q: "Help BeatBase plan classes and assign instructors.", how: "$unwind the embedded class_bookings, then $group by class and session status." },
   { db: "MongoDB", n: "Q4", title: "Membership starts by plan", q: "See which plans members choose and plan promotions.", how: "$unwind memberships, $group by month and plan, then pivot to Basic / Premium / Student." },
 ];
@@ -79,13 +78,6 @@ const results = [
   { src: "/media/beatbase/story/engagement.webp", w: 1400, h: 788, alt: "Slide for MySQL query 2: a member-engagement table with four k-means segments and a scatter plot of class frequency against recent trend.", cap: "MySQL query 2, member engagement: the query's three features and the four k-means segments it produced." },
   { src: "/media/beatbase/mysql.webp", w: 900, h: 507, alt: "MySQL Workbench screenshots of the class-demand query and of the table constraints.", cap: "MySQL query 1 running in MySQL Workbench next to the implemented keys and constraints." },
   { src: "/media/beatbase/story/mongo-class-demand.webp", w: 1400, h: 788, alt: "Slide for MongoDB query 1 with its attendance and waitlist formulas, a small results table, and the aggregation pipeline.", cap: "MongoDB query 1: the aggregation pipeline and its output on the five sample documents." },
-];
-
-const mine = [
-  { k: "Design Project 1", t: "Data analysis", d: "I was on the team's data-analysis group with Shubhra Singhal, which owned the two analytical MySQL queries." },
-  { k: "MySQL · Python", t: "Interesting Query 2: member engagement", d: "I wrote the engagement query (90-day frequency, 30-day trend, recency, and a no-class-in-30-days flag) and the k-means segmentation on top of it." },
-  { k: "Design Project 2", t: "MongoDB setup and data loading", d: "I set up the MongoDB side and loaded the member documents so the team could run its pipelines." },
-  { k: "Portfolio repo", t: "Re-ran everything", d: "For the public repo I re-ran the SQL on MariaDB 11.8 and the pipelines on a local MongoDB. The output matched the slides and the report." },
 ];
 
 const takeaways = [
@@ -114,7 +106,7 @@ const takeaways = [
 
     <!-- 01 · Hero -->
     <section class="chap chap-hero" id="start" data-chapter="0">
-      <div class="folder theme-yellow">
+      <div class="folder theme-green">
         <span class="folder-tab">Project {project.number}</span>
         <div class="folder-body">
           <p class="eyebrow rv" style="--i:0">{project.meta}</p>
@@ -125,7 +117,7 @@ const takeaways = [
           <p class="hero-line rv" style="--i:3">Designing the database for a fitness studio that doesn't exist.</p>
           <p class="disclaimer rv" style="--i:4">
             <span class="disclaimer-tag">Fictional company · synthetic data</span>
-            <span>BeatBase: The Place 2B was invented for a UC Berkeley database design course. Every member, class, and workout in this project is made up.</span>
+            <span>A Team 10 group project for a UC Berkeley database design course. BeatBase: The Place 2B is a fictional studio, and every member, class, and workout in this project is made up.</span>
           </p>
           <div class="hero-links rv" style="--i:5">
             {project.links.filter((l) => l.visible).map((l) => (
@@ -262,10 +254,9 @@ const takeaways = [
       <h2 id="h-q" class="big rv" style="--i:1">Four questions, <span class="muted">two engines.</span></h2>
       <ol class="queries">
         {queries.map((q, i) => (
-          <li class:list={["query rv", { "query-mine": q.mine }]} style={"--i:" + (i + 2)}>
+          <li class="query rv" style={"--i:" + (i + 2)}>
             <div class="query-top">
               <span class:list={["db", q.db === "MySQL" ? "db-sql" : "db-mongo"]}>{q.db}</span>
-              {q.mine && <span class="mine-tag">My query</span>}
             </div>
             <h3>{q.title}</h3>
             <p class="query-q">{q.q}</p>
@@ -326,31 +317,10 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
       </div>
     </section>
 
-    <!-- 09 · My part -->
-    <section class="chap" id="my-part" data-chapter="8" aria-labelledby="h-mine">
-      <div class="folder theme-ink">
-        <span class="folder-tab">Isaac's part</span>
-        <div class="folder-body">
-          <p class="chap-num chap-num-on-dark rv">09 / {total} · My part</p>
-          <h2 id="h-mine" class="big rv" style="--i:1">One team of twelve. <span class="muted-dark">Here's what I owned.</span></h2>
-          <ol class="mine">
-            {mine.map((m, i) => (
-              <li class="rv" style={"--i:" + (i + 2)}>
-                <span class="mine-k">{m.k}</span>
-                <h3>{m.t}</h3>
-                <p>{m.d}</p>
-              </li>
-            ))}
-          </ol>
-          <p class="team rv" style="--i:6"><span class="mine-k">Team 10</span> {project.team.map((t) => t.name).join(" · ")}</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 10 · Takeaways -->
-    <section class="chap" id="takeaways" data-chapter="9" aria-labelledby="h-take">
-      <p class="chap-num rv">10 / {total} · Takeaways</p>
-      <h2 id="h-take" class="big rv" style="--i:1">What I'd keep from BeatBase.</h2>
+    <!-- 09 · Takeaways -->
+    <section class="chap" id="takeaways" data-chapter="8" aria-labelledby="h-take">
+      <p class="chap-num rv">09 / {total} · Takeaways</p>
+      <h2 id="h-take" class="big rv" style="--i:1">What to keep from BeatBase.</h2>
       <ol class="takeaways">
         {takeaways.map((t, i) => (
           <li class="rv" style={"--i:" + (i + 2)}>
@@ -380,7 +350,6 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
 <style>
   .story {
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
-    --y: var(--yellow-bg);
     padding-left: clamp(8px, 2vw, 28px);
     padding-right: clamp(8px, 2vw, 28px);
   }
@@ -440,7 +409,7 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
   .progress-bar span {
     display: block;
     height: 100%;
-    background: #d9a80f;
+    background: #4f7d24;
     transform: scaleX(0.1);
     transform-origin: left;
     transition: transform 0.5s var(--ease);
@@ -519,14 +488,6 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
   }
   .card-k,
   .side-k,
-  .mine-k {
-    display: block;
-    font-size: 0.7rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-  }
   .grid-4,
   .grid-3 {
     display: grid;
@@ -640,7 +601,7 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     padding: 6px 12px;
     border-radius: var(--radius-pill);
     background: var(--ink);
-    color: var(--yellow-bg);
+    color: var(--green-bg);
     font-size: 0.72rem;
     font-weight: 650;
     letter-spacing: 0.09em;
@@ -736,10 +697,10 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     padding: 14px 14px 12px;
   }
   .counts li:first-child {
-    background: var(--yellow-bg);
+    background: var(--green-bg);
   }
   .counts li:first-child small {
-    color: var(--yellow-muted);
+    color: var(--green-muted);
   }
   .counts strong {
     display: block;
@@ -820,8 +781,8 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     border-color: var(--ink);
   }
   .node-leaf {
-    background: #fbf2d2;
-    border-color: rgba(217, 168, 15, 0.35);
+    background: #e8f0d6;
+    border-color: rgba(110, 150, 60, 0.4);
   }
 
   /* ---------- normalization ---------- */
@@ -887,11 +848,11 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     box-shadow: var(--shadow-card);
   }
   .side-doc {
-    background: var(--yellow-bg);
-    color: var(--yellow-fg);
+    background: var(--green-bg);
+    color: var(--green-fg);
   }
   .side-doc .side-k {
-    color: var(--yellow-muted);
+    color: var(--green-muted);
   }
   .side-big {
     margin: 10px 0 0;
@@ -924,7 +885,7 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     font-size: 0.88rem;
   }
   .side-doc .side-note {
-    color: var(--yellow-muted);
+    color: var(--green-muted);
   }
 
   /* ---------- code ---------- */
@@ -965,17 +926,12 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     box-shadow: var(--shadow-card);
     padding: 18px;
   }
-  .query-mine {
-    outline: 2px solid var(--ink);
-    outline-offset: -2px;
-  }
   .query-top {
     display: flex;
     gap: 6px;
     align-items: center;
   }
-  .db,
-  .mine-tag {
+  .db {
     padding: 3px 9px;
     border-radius: var(--radius-pill);
     font-size: 0.66rem;
@@ -990,10 +946,6 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
   .db-mongo {
     background: #dcefe2;
     color: #1c5a35;
-  }
-  .mine-tag {
-    background: var(--ink);
-    color: var(--yellow-bg);
   }
   .query h3 {
     margin: 14px 0 0;
@@ -1065,57 +1017,6 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     margin: 10px 6px 4px;
     color: var(--ink-soft);
     font-size: 0.85rem;
-  }
-
-  /* ---------- my part ---------- */
-  .chap-num-on-dark,
-  .muted-dark {
-    color: var(--ink-muted);
-  }
-  .theme-ink .mine-k {
-    color: rgba(247, 242, 232, 0.55);
-  }
-  .mine {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    list-style: none;
-    margin: 30px 0 0;
-    padding: 0;
-  }
-  .mine li {
-    border-radius: 18px;
-    background: rgba(247, 242, 232, 0.07);
-    border: 1px solid rgba(247, 242, 232, 0.12);
-    padding: 18px;
-  }
-  .mine li:nth-child(2) {
-    background: var(--yellow-bg);
-    color: var(--yellow-fg);
-    border-color: transparent;
-  }
-  .mine li:nth-child(2) .mine-k {
-    color: var(--yellow-muted);
-  }
-  .mine h3 {
-    margin: 8px 0 0;
-    font-size: 1.2rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-  .mine p {
-    margin: 8px 0 0;
-    font-size: 0.93rem;
-    opacity: 0.86;
-  }
-  .team {
-    margin: 22px 0 0;
-    color: var(--ink-muted);
-    font-size: 0.86rem;
-  }
-  .team .mine-k {
-    display: inline;
-    margin-right: 6px;
   }
 
   /* ---------- takeaways ---------- */
@@ -1270,7 +1171,6 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     .grid-3,
     .queries,
     .trees,
-    .mine,
     .takeaways,
     .results {
       grid-template-columns: minmax(0, 1fr);
