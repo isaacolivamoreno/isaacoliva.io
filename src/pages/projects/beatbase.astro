@@ -19,26 +19,63 @@ const jsonLd = {
 };
 
 const chapters = [
-  { id: "start", label: "Intro" },
-  { id: "brief", label: "The brief" },
-  { id: "eer", label: "The EER" },
-  { id: "inheritance", label: "Inheritance" },
-  { id: "normalization", label: "Normalization" },
-  { id: "two-models", label: "MySQL vs MongoDB" },
-  { id: "queries", label: "Four questions" },
-  { id: "results", label: "What they return" },
-  { id: "takeaways", label: "Takeaways" },
+  { id: "start", label: "Intro", tag: "Fitness & wellness center" },
+  { id: "brief", label: "The brief", tag: "DP 01 / Database design" },
+  { id: "design", label: "Database design", tag: "DP 01 / Database design" },
+  { id: "inheritance", label: "Inheritance", tag: "DP 01 / Database design" },
+  { id: "normalization", label: "Normalization", tag: "DP 01 / Normalization" },
+  { id: "mysql", label: "MySQL queries", tag: "DP 01 / MySQL" },
+  { id: "documents", label: "One document per member", tag: "DP 02 / MongoDB" },
+  { id: "harder", label: "Why harder in SQL", tag: "DP 02 / MongoDB" },
+  { id: "mongo", label: "MongoDB queries", tag: "DP 02 / MongoDB" },
+  { id: "scale", label: "Growing 100x", tag: "DP 02 / MongoDB" },
+  { id: "takeaways", label: "Takeaways", tag: "Wrap up" },
 ];
 const total = String(chapters.length).padStart(2, "0");
 const num = (i: number) => String(i).padStart(2, "0");
+const head = (i: number) => ({ tag: chapters[i].tag, n: num(i + 1) });
 
+// ---- tiny syntax highlighters for the deck-style code panels ----
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const SQL_KW = /\b(SELECT|SUM|COUNT|CASE|WHEN|THEN|ELSE|END|AS|INTERVAL|DAY|DATEDIFF|MAX|FROM|JOIN|LEFT|ON|GROUP BY|NOT EXISTS)\b/g;
+function hlSql(src: string) {
+  return src
+    .split("\n")
+    .map((line) => {
+      const ci = line.indexOf("--");
+      const code = ci >= 0 ? line.slice(0, ci) : line;
+      const com = ci >= 0 ? line.slice(ci) : "";
+      const h = esc(code)
+        .replace(SQL_KW, '<span class="k">$1</span>')
+        .replace(/@as_of/g, '<span class="v">@as_of</span>')
+        .replace(/\b(\d+)\b/g, '<span class="n">$1</span>');
+      return h + (com ? '<span class="c">' + esc(com) + "</span>" : "");
+    })
+    .join("\n");
+}
+function hlDoc(src: string) {
+  const re = /("(?:[^"\\]|\\.)*")(\s*:)?|(\$?[A-Za-z_][\w.]*)(\s*:)|\b(\d+(?:\.\d+)?|true|false|null)\b|(\u2026)/g;
+  let out = "";
+  let last = 0;
+  for (const m of src.matchAll(re)) {
+    out += esc(src.slice(last, m.index));
+    if (m[1]) out += m[2] ? '<span class="key">' + esc(m[1]) + "</span>" + m[2] : '<span class="s">' + esc(m[1]) + "</span>";
+    else if (m[3]) out += '<span class="key">' + esc(m[3]) + "</span>" + m[4];
+    else if (m[5]) out += '<span class="n">' + m[5] + "</span>";
+    else out += '<span class="c">' + m[6] + "</span>";
+    last = (m.index ?? 0) + m[0].length;
+  }
+  return out + esc(src.slice(last));
+}
+
+// ---- slide 3: database design counts ----
 const counts = [
   { n: 35, label: "Relations", note: "35 CREATE TABLE statements in the MySQL DDL" },
   { n: 11, label: "Subclasses", note: "Under Person, Activity, and Product_Type" },
   { n: 6, label: "Weak entities", note: "Membership, Fitness_Goal, Activity_Record, Class_Session, Product_Instance, Equipment_Unit" },
   { n: 8, label: "N:M relationships", note: "Prefers, Books, Buys, Supplies, Uses, Cleans, and more" },
-  { n: 5, label: "1:N relationships", note: "Membership_Plan → Membership, Instructor → Class_Session, and more" },
   { n: 2, label: "Multivalued attributes", note: "Certifications, Goal_Update_Time" },
+  { n: 5, label: "1:N relationships", note: "Membership_Plan to Membership, Instructor to Class_Session, and more" },
 ];
 
 const trees = [
@@ -47,37 +84,157 @@ const trees = [
   { root: "Product_Type", kids: [{ name: "Shirts" }, { name: "Bottles" }, { name: "Drinks" }] },
 ];
 
+// ---- slide 4 ----
 const forms = [
-  {
-    nf: "1NF",
-    before: "An instructor's certifications sit in one cell: \"CPR, First Aid\".",
-    after: "One row per certification in Certifications (Person_ID, Certification).",
-  },
-  {
-    nf: "2NF",
-    before: "Class_Session repeats Class_Name, which depends only on Activity_ID.",
-    after: "Class_Name lives in Fitness_Class. The session keeps its key (Activity_ID, Session_Start_Date, Session_Start_Hour).",
-  },
-  {
-    nf: "3NF",
-    before: "Membership repeats Plan_Name, which Plan_ID already determines.",
-    after: "Plan_Name lives in Membership_Plan. Membership keeps only Plan_ID.",
-  },
+  { nf: "1NF", before: "Instructor stores \"CPR, First Aid\" in one Certifications cell.", after: "One row per certification in Certifications (Person_ID, Certification)." },
+  { nf: "2NF", before: "Class_Session repeats Class_Name, which depends only on Activity_ID.", after: "Class_Name lives in Fitness_Class. The session keeps its key (Activity_ID, Session_Start_Date, Session_Start_Hour)." },
+  { nf: "3NF", before: "Membership repeats Plan_Name, which Plan_ID already determines.", after: "Plan_Name lives in Membership_Plan. Membership keeps only Plan_ID." },
 ];
 
+// ---- slide 7: MySQL query 1 ----
+const classes = [
+  { name: "Power Yoga", sess: 7, booked: 58, attended: 49, noshow: "15.52", util: 82.9, att: 84.5, hi: "util" },
+  { name: "Contemporary Dance", sess: 6, booked: 48, attended: 40, noshow: "16.67", util: 80.0, att: 83.3 },
+  { name: "Mat Pilates", sess: 7, booked: 56, attended: 50, noshow: "10.71", util: 80.0, att: 89.3 },
+  { name: "Gentle Yoga", sess: 6, booked: 47, attended: 41, noshow: "12.77", util: 78.3, att: 87.2 },
+  { name: "Hip Hop Dance", sess: 6, booked: 47, attended: 40, noshow: "14.89", util: 78.3, att: 85.1 },
+  { name: "Reformer Pilates", sess: 7, booked: 54, attended: 51, noshow: "5.56", util: 77.1, att: 94.4, hi: "att" },
+];
+const q1Sql = hlSql([
+  "COUNT(B.Person_ID) AS total_bookings,",
+  "SUM(CASE WHEN B.Attended = 1 THEN 1 ELSE 0 END)",
+  "-- Join Class_Session, Fitness_Class and Books",
+].join("\n"));
+
+// ---- slide 8: MySQL query 2 (k-means) ----
+const segments = [
+  { key: "engaged", label: "Highly Engaged", members: "Aisha, Diego, Maya", avg: "14.3 / 0.0 / 3d", action: "VIP + referral" },
+  { key: "growing", label: "Growing", members: "Mateo, Chloe, Hana", avg: "7.0 / +4.0 / 3d", action: "Upgrade offer" },
+  { key: "declining", label: "Declining", members: "Omar, Sofia, Kwame", avg: "7.3 / -3.7 / 28d", action: "Retention offer" },
+  { key: "inactive", label: "Inactive", members: "Elena, Ryan, Fatima", avg: "2.0 / -0.3 / 70d", action: "Re-engage email" },
+];
+const pts = [
+  { n: "Aisha", f: 15, t: -1, s: "engaged", dx: 10, dy: 4 },
+  { n: "Diego", f: 14, t: 1, s: "engaged", dx: 10, dy: 4 },
+  { n: "Maya", f: 14, t: 0, s: "engaged", dx: 10, dy: 4 },
+  { n: "Mateo", f: 8, t: 5, s: "growing", dx: 10, dy: 4 },
+  { n: "Hana", f: 6, t: 4, s: "growing", dx: 10, dy: 4 },
+  { n: "Chloe", f: 7, t: 3, s: "growing", dx: 10, dy: 4 },
+  { n: "Sofia", f: 7, t: -3, s: "declining", dx: 10, dy: 4 },
+  { n: "Kwame", f: 7, t: -4, s: "declining", dx: -12, dy: 4, end: true },
+  { n: "Omar", f: 8, t: -4, s: "declining", dx: 10, dy: 4 },
+  { n: "Fatima", f: 1, t: 0, s: "inactive", dx: -4, dy: -12, end: false },
+  { n: "Ryan", f: 2, t: 0, s: "inactive", dx: 4, dy: -12 },
+  { n: "Elena", f: 3, t: -1, s: "inactive", dx: 10, dy: 4 },
+];
+const plot = { w: 560, h: 360, l: 46, r: 18, t: 16, b: 44, x0: 0, x1: 16, y0: -5, y1: 6 };
+const px = (f: number) => plot.l + ((f - plot.x0) / (plot.x1 - plot.x0)) * (plot.w - plot.l - plot.r);
+const py = (t: number) => plot.t + ((plot.y1 - t) / (plot.y1 - plot.y0)) * (plot.h - plot.t - plot.b);
+const xTicks = [0, 2, 4, 6, 8, 10, 12, 14, 16];
+const yTicks = [-4, -2, 0, 2, 4, 6];
+const q2Sql = hlSql([
+  "-- Frequency: classes attended in the last 90 days",
+  "SUM(CASE",
+  "  WHEN cs.Session_Start_Date >= @as_of - INTERVAL 90 DAY",
+  "  THEN 1 ELSE 0 END) AS Freq_90d,",
+  "-- Trend: last 30 days vs. the 30 before",
+  "SUM(CASE",
+  "  WHEN cs.Session_Start_Date >= @as_of - INTERVAL 30 DAY",
+  "    THEN 1",
+  "  WHEN cs.Session_Start_Date >= @as_of - INTERVAL 60 DAY",
+  "    THEN -1",
+  "  ELSE 0 END) AS Trend,",
+  "-- Recency: days since the last attended class",
+  "DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days",
+].join("\n"));
+
+// ---- slide 9 + 10: documents ----
+const docBranches = [
+  { k: "memberships", d: "Plans, payments, dates and wearables" },
+  { k: "workout_history", d: "Workout details and heart-rate readings" },
+  { k: "class_bookings", d: "Class, instructor and booking status" },
+];
+const doc = hlDoc([
+  "{",
+  "  \"_id\": \"M001\",",
+  "  \"name\": \"Alice Chen\",",
+  "  \"join_date\": \"2026-09-01\",",
+  "  \"tracking_consent\": true,",
+  "  \"memberships\": [",
+  "    { \"plan_name\": \"Premium\",",
+  "      \"start_date\": \"2026-09-01\",",
+  "      \"amount_paid\": 600 }",
+  "  ],",
+  "  \"workout_history\": [",
+  "    { \"activity_name\": \"Treadmill\",",
+  "      \"activity_type\": \"cardio\",",
+  "      \"duration_min\": 45,",
+  "      \"calories_burned\": 320,",
+  "      \"details\": { \"cardio_distance_km\": 4.8 } },",
+  "    \u2026",
+  "  ],",
+  "  \"class_bookings\": [ \u2026 ]",
+  "}",
+].join("\n"));
+const members = [
+  { id: "M001", name: "Alice Chen", plan: "Premium", feat: "8 workouts across 4 activity types" },
+  { id: "M002", name: "Priya Nair", plan: "Basic to Premium", feat: "2 membership periods and 5 bookings" },
+  { id: "M003", name: "Jordan Rivera", plan: "Premium", feat: "3 tracked cardio sessions with 17 readings" },
+  { id: "M004", name: "Daniel Okafor", plan: "Premium", feat: "Trainer and injury notes, no wearable" },
+  { id: "M005", name: "Mei Tanaka", plan: "Student", feat: "2 wearables and 2 tracked workouts" },
+];
+const docTotals = [
+  { n: 5, l: "member profiles" },
+  { n: 6, l: "membership periods" },
+  { n: 10, l: "bookings" },
+  { n: 21, l: "workouts" },
+];
+
+// ---- slide 11 ----
 const sqlTables = ["Person", "Membership", "Membership_Plan", "Wearable_Device", "Activity_Record", "Heart_Rate_Reading", "Class_Session", "Books", "Instructor"];
-
-const queries = [
-  { db: "MySQL", n: "Q1", title: "Class demand & scheduling", q: "Which classes attract demand, and which turn bookings into attendance?", how: "A CTE joins Class_Session, Fitness_Class, and Books, then rolls sessions up by class and status." },
-  { db: "MySQL", n: "Q2", title: "Member engagement", q: "Who attends most, and who is fading?", how: "Frequency, trend, and recency per active member, then k-means (k = 4) in Python with pandas and scikit-learn." },
-  { db: "MongoDB", n: "Q3", title: "Class demand & attendance", q: "Help BeatBase plan classes and assign instructors.", how: "$unwind the embedded class_bookings, then $group by class and session status." },
-  { db: "MongoDB", n: "Q4", title: "Membership starts by plan", q: "See which plans members choose and plan promotions.", how: "$unwind memberships, $group by month and plan, then pivot to Basic / Premium / Student." },
+const harder = [
+  { t: "Unused fields", d: "30 of Alice's 40 activity-specific cells would be NULL in a single activity table." },
+  { t: "Cross-table rules", d: "A trigger may be needed to check attendance against the session status." },
+  { t: "Nested readings", d: "Jordan's 17 heart-rate readings require separate relational rows." },
 ];
 
-const results = [
-  { src: "/media/beatbase/story/engagement.webp", w: 1400, h: 788, alt: "Slide for MySQL query 2: a member-engagement table with four k-means segments and a scatter plot of class frequency against recent trend.", cap: "MySQL query 2, member engagement: the query's three features and the four k-means segments it produced." },
-  { src: "/media/beatbase/mysql.webp", w: 900, h: 507, alt: "MySQL Workbench screenshots of the class-demand query and of the table constraints.", cap: "MySQL query 1 running in MySQL Workbench next to the implemented keys and constraints." },
-  { src: "/media/beatbase/story/mongo-class-demand.webp", w: 1400, h: 788, alt: "Slide for MongoDB query 1 with its attendance and waitlist formulas, a small results table, and the aggregation pipeline.", cap: "MongoDB query 1: the aggregation pipeline and its output on the five sample documents." },
+// ---- slide 12 + 13 ----
+const mongoDemand = [
+  { c: "HIIT", att: "100% (1/1)", wait: "100% (1/1)", attP: 100, waitP: 100 },
+  { c: "Spin", att: "100% (2/2)", wait: "0% (0/1)", attP: 100, waitP: 0 },
+  { c: "Yoga", att: "66.67% (2/3)", wait: "100% (1/1)", attP: 66.67, waitP: 100 },
+];
+const mongoQ1 = hlDoc([
+  "db.members.aggregate([",
+  "  { $unwind: \"$class_bookings\" },",
+  "  { $group: {",
+  "    _id: {",
+  "      class_name: \"$class_bookings.class_name\",",
+  "      session_status: \"$class_bookings.session_status\"",
+  "    },",
+  "    total_requests: { $sum: 1 },",
+  "    waitlisted: { $sum: { $cond: [",
+  "      { $eq: [\"$class_bookings.booking_status\",",
+  "              \"waitlisted\"] }, 1, 0",
+  "    ] } }",
+  "  } },",
+  "  \u2026",
+  "])",
+].join("\n"));
+const starts = [
+  { m: "Jun 2026", basic: 1, premium: 0, student: 0 },
+  { m: "Jul 2026", basic: 0, premium: 1, student: 0 },
+  { m: "Aug 2026", basic: 0, premium: 1, student: 0 },
+  { m: "Sep 2026", basic: 0, premium: 2, student: 0 },
+  { m: "Oct 2026", basic: 0, premium: 0, student: 1 },
+];
+const plans = ["basic", "premium", "student"] as const;
+
+// ---- slide 14 ----
+const scaleCols = [
+  { t: "Scale & availability", d: "Sharding spreads the workload across servers. Replica sets help keep services available if a server fails." },
+  { t: "Schema flexibility", d: "Add fields for new activities and wearable devices without changing every existing document." },
+  { t: "Cost & operations", d: "Add capacity as needed. Atlas can reduce maintenance and backup work. Savings depend on the workload." },
 ];
 
 const takeaways = [
@@ -89,1171 +246,832 @@ const takeaways = [
 ---
 
 <Base title={project.title} description={project.lede} path={path} image={project.hero.src} jsonLd={jsonLd}>
-  <article class="story" aria-labelledby="story-title">
-    <a class="back" href="/#projects">← All projects</a>
+  <article class="bb" aria-labelledby="story-title">
+    <a class="bb-back" href="/#projects">← All projects</a>
 
-    <nav class="progress" aria-label="Story chapters">
-      <a class="progress-home" href="#start">BeatBase</a>
-      <span class="progress-label" aria-hidden="true"><span data-progress-label>{chapters[0].label}</span></span>
-      <span class="progress-count" aria-hidden="true"><span data-progress-num>01</span> / {total}</span>
-      <span class="progress-bar" aria-hidden="true"><span data-progress-bar></span></span>
-      <ol class="progress-dots">
+    <nav class="bb-progress" aria-label="Story chapters">
+      <a class="bb-progress-home" href="#start"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></a>
+      <span class="bb-progress-label" aria-hidden="true"><span data-progress-label>{chapters[0].label}</span></span>
+      <span class="bb-progress-count" aria-hidden="true"><span data-progress-num>01</span> / {total}</span>
+      <span class="bb-progress-bar" aria-hidden="true"><span data-progress-bar></span></span>
+      <ol class="bb-progress-dots">
         {chapters.map((c, i) => (
           <li><a href={"#" + c.id} data-dot={c.id}><span class="sr-only">{num(i + 1)}: {c.label}</span></a></li>
         ))}
       </ol>
     </nav>
 
-    <!-- 01 · Hero -->
-    <section class="chap chap-hero" id="start" data-chapter="0">
-      <div class="folder theme-green">
-        <span class="folder-tab">Project {project.number}</span>
-        <div class="folder-body">
-          <p class="eyebrow rv" style="--i:0">{project.meta}</p>
-          <h1 id="story-title" class="mega rv" style="--i:1">BeatBase</h1>
-          <svg class="pulse rv" style="--i:2" viewBox="0 0 600 60" aria-hidden="true" focusable="false">
-            <path d="M0 34 H210 l14 -22 l16 42 l18 -50 l16 44 l12 -14 H600" />
-          </svg>
-          <p class="hero-line rv" style="--i:3">Designing the database for a Berkeley fitness studio.</p>
-          <p class="disclaimer rv" style="--i:4">
-            <span class="disclaimer-tag">Fictional company · synthetic data</span>
-            <span>A Team 10 group project for a UC Berkeley database design course. BeatBase: The Place 2B offers climbing, Pilates, yoga, and dance.</span>
-          </p>
-          <div class="hero-links rv" style="--i:5">
-            {project.links.filter((l) => l.visible).map((l) => (
-              <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
-            ))}
+    <div class="deck">
+      <!-- 01 Cover, after slide 1 -->
+      <section class="chap t-dark cover" id="start" data-chapter="0">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">Design projects / 2026</span><span class="sh-n">01 / {total}</span></header>
+          <div class="cover-grid">
+            <div class="cover-copy">
+              <p class="eyebrow rv" style="--i:0">Fitness &amp; wellness center</p>
+              <h1 id="story-title" class="mega rv" style="--i:1">BeatBase</h1>
+              <p class="cover-sub rv" style="--i:2">Relational and document database design</p>
+              <p class="disclaimer rv" style="--i:3">
+                <span class="pill-tag">Fictional company · synthetic data</span>
+                <span>A Team 10 group project for the UC Berkeley Database Design course. BeatBase: The Place 2B offers climbing, Pilates, yoga, and dance.</span>
+              </p>
+              <div class="links rv" style="--i:4">
+                {project.links.filter((l) => l.visible).map((l) => (
+                  <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+                ))}
+              </div>
+            </div>
+            <div class="cover-art rv" style="--i:2" aria-hidden="true">
+              <svg viewBox="0 0 420 460" focusable="false">
+                <defs>
+                  <pattern id="bb-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#1f4a40" stroke-width="1" /></pattern>
+                  <linearGradient id="bb-lime" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4FB72" /><stop offset="1" stop-color="#B3D332" /></linearGradient>
+                </defs>
+                <rect x="1" y="1" width="418" height="458" rx="26" fill="#163D35" stroke="#2F5649" stroke-width="2" />
+                <rect x="1" y="1" width="418" height="458" rx="26" fill="url(#bb-grid)" opacity="0.7" />
+                <text x="32" y="50" class="art-label">BEATBASE / FITNESS SYSTEM</text>
+                <circle cx="250" cy="260" r="170" fill="none" stroke="#3B6457" stroke-width="2" stroke-dasharray="3 9" />
+                <circle cx="250" cy="260" r="140" fill="none" stroke="#2F5649" stroke-width="14" />
+                <path class="art-pulse" d="M0 262 H96 l22 -44 l18 70 l16 -26 H220" fill="none" stroke="#8FA99A" stroke-width="3" stroke-linejoin="round" />
+                <g transform="rotate(-32 250 260)">
+                  <rect x="250" y="248" width="190" height="26" rx="5" fill="#D6E5DA" />
+                  <path d="M300 256 h120 M300 266 h120" stroke="#7E9A8A" stroke-width="3" stroke-dasharray="8 7" />
+                  <rect x="166" y="196" width="34" height="132" rx="10" fill="#85A68E" />
+                  <rect x="196" y="160" width="52" height="204" rx="14" fill="url(#bb-lime)" />
+                  <rect x="256" y="176" width="40" height="172" rx="12" fill="#8EAF2C" />
+                </g>
+              </svg>
+            </div>
+          </div>
+          <div class="team-block rv" style="--i:5">
+            <p class="eyebrow">Team 10 · group project</p>
+            <ul class="team-grid">{project.team.map((t) => <li>{t.name}</li>)}</ul>
+          </div>
+          <a class="scroll-cue" href="#brief">Scroll the story <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <!-- 02 Brief, after slide 2 -->
+      <section class="chap t-cream" id="brief" data-chapter="1" aria-labelledby="h-brief">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(1).tag}</span><span class="sh-n">{head(1).n} / {total}</span></header>
+          <h2 id="h-brief" class="title rv">Client &amp; business requirements</h2>
+          <p class="sub rv" style="--i:1">25 employees, about 500 clients a year, and four kinds of activity under one roof.</p>
+          <div class="brief-grid">
+            <div class="brief rv" style="--i:2"><h3><span>01</span> Client background</h3><p><strong>Berkeley wellness center</strong> with 25 employees and 500 clients per year. Offers climbing, Pilates, yoga and dance.</p></div>
+            <div class="brief rv" style="--i:3"><h3><span>02</span> Business problems</h3><p>Operations and wearable data span multiple activities, making class planning, member analysis, and progress tracking difficult.</p></div>
+            <div class="brief rv" style="--i:4"><h3><span>03</span> Database requirements</h3><p>Centralize memberships, classes, instructors and workouts; support attendance analysis and progress summaries.</p></div>
+            <div class="brief rv" style="--i:5"><h3><span>04</span> Business rules</h3><p>Each member receives a <strong>personalized wearable</strong>. Workout, attendance and fitness records are associated with the member.</p></div>
           </div>
         </div>
-      </div>
-      <a class="scroll-cue" href="#brief">Scroll the story <span aria-hidden="true">↓</span></a>
-    </section>
+      </section>
 
-    <!-- 02 · The brief -->
-    <section class="chap" id="brief" data-chapter="1" aria-labelledby="h-brief">
-      <p class="chap-num rv">02 / {total} · The brief</p>
-      <h2 id="h-brief" class="big rv" style="--i:1">25 employees. About 500 clients a year. <span class="muted">Climbing, Pilates, yoga, and dance under one roof.</span></h2>
-      <div class="grid-4">
-        <div class="card rv" style="--i:2"><span class="card-k">01 · Client</span><p>A Berkeley wellness center that tracks workouts with wearables, with members' consent.</p></div>
-        <div class="card rv" style="--i:3"><span class="card-k">02 · Problem</span><p>Operations and wearable data span many activities, so class planning, member analysis, and progress tracking are hard.</p></div>
-        <div class="card rv" style="--i:4"><span class="card-k">03 · Requirements</span><p>Bring memberships, classes, instructors, and workouts into one place. Support attendance analysis and progress summaries.</p></div>
-        <div class="card rv" style="--i:5"><span class="card-k">04 · Business rule</span><p>Each member gets a personal wearable. Workout, attendance, and fitness records belong to that member.</p></div>
-      </div>
-    </section>
-
-    <!-- 03 · EER -->
-    <section class="chap" id="eer" data-chapter="2" aria-labelledby="h-eer">
-      <p class="chap-num rv">03 / {total} · Requirements → EER</p>
-      <h2 id="h-eer" class="big rv" style="--i:1">The whole studio on one diagram.</h2>
-      <div class="eer-layout">
-        <figure class="eer-frame rv" style="--i:2">
-          <span class="tape tape-a" aria-hidden="true"></span>
-          <span class="tape tape-b" aria-hidden="true"></span>
-          <a href="/media/beatbase/design/eer-final-full.webp" target="_blank" rel="noopener noreferrer">
-            <img src="/media/beatbase/design/eer-final.webp" width="2000" height="1624" loading="lazy" decoding="async" alt="Final BeatBase extended entity-relationship diagram for the MySQL design, covering people, memberships, activities, class sessions, products, suppliers, and equipment." />
-          </a>
-          <figcaption>Final EER diagram (MySQL design). Select it to open full size.</figcaption>
-        </figure>
-        <ul class="counts">
-          {counts.map((c, i) => (
-            <li class="rv" style={"--i:" + (i + 3)}>
-              <strong data-count={c.n}>{c.n}</strong>
-              <span>{c.label}</span>
-              <small>{c.note}</small>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-
-    <!-- 04 · Inheritance -->
-    <section class="chap" id="inheritance" data-chapter="3" aria-labelledby="h-inh">
-      <p class="chap-num rv">04 / {total} · Superclasses and subclasses</p>
-      <h2 id="h-inh" class="big rv" style="--i:1">Three families. <span class="muted">Eleven subclasses.</span></h2>
-      <p class="sub rv" style="--i:2">A climbing session and a yoga class are both an Activity, but they need different columns. Subclasses keep the shared fields in one place and the specific ones where they belong.</p>
-      <div class="trees">
-        {trees.map((t, i) => (
-          <div class="tree rv" style={"--i:" + (i + 3)}>
-            <span class="node node-root">{t.root}</span>
-            <ul>
-              {t.kids.map((k) => (
-                <li>
-                  <span class="node">{k.name}</span>
-                  {k.kids && (
-                    <ul>
-                      {k.kids.map((g) => <li><span class="node node-leaf">{g}</span></li>)}
-                    </ul>
-                  )}
+      <!-- 03 Database design, after slide 3 -->
+      <section class="chap t-sage" id="design" data-chapter="2" aria-labelledby="h-design">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(2).tag}</span><span class="sh-n">{head(2).n} / {total}</span></header>
+          <h2 id="h-design" class="title rv">The whole studio on one diagram.</h2>
+          <div class="design-grid">
+            <figure class="eer rv" style="--i:1">
+              <a href="/media/beatbase/design/eer-final-full.webp" target="_blank" rel="noopener noreferrer">
+                <img src="/media/beatbase/design/eer-final.webp" width="2000" height="1624" loading="lazy" decoding="async" alt="Final BeatBase extended entity-relationship diagram for the MySQL design, covering people, memberships, activities, class sessions, products, suppliers, and equipment." />
+              </a>
+              <figcaption>Final EER diagram (MySQL design). Select it to open full size.</figcaption>
+            </figure>
+            <ul class="counts">
+              {counts.map((c, i) => (
+                <li class="rv" style={"--i:" + (i + 2)}>
+                  <strong data-count={c.n}>{c.n}</strong>
+                  <span>{c.label}</span>
+                  <small>{c.note}</small>
                 </li>
               ))}
             </ul>
           </div>
-        ))}
-      </div>
-    </section>
+        </div>
+      </section>
 
-    <!-- 05 · Normalization -->
-    <section class="chap" id="normalization" data-chapter="4" aria-labelledby="h-norm">
-      <p class="chap-num rv">05 / {total} · Normalization</p>
-      <h2 id="h-norm" class="big rv" style="--i:1">Every fact, stored once.</h2>
-      <p class="sub rv" style="--i:2">The deck tests the schema against hypothetical violations, one per normal form.</p>
-      <ol class="forms">
-        {forms.map((f, i) => (
-          <li class="form rv" style={"--i:" + (i + 3)}>
-            <span class="nf">{f.nf}</span>
-            <p class="before"><span class="lbl">Before</span>{f.before}</p>
-            <span class="arrow" aria-hidden="true">→</span>
-            <p class="after"><span class="lbl">After</span>{f.after}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
+      <!-- 04 Inheritance -->
+      <section class="chap t-cream" id="inheritance" data-chapter="3" aria-labelledby="h-inh">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(3).tag}</span><span class="sh-n">{head(3).n} / {total}</span></header>
+          <h2 id="h-inh" class="title rv">Three families. <span class="soft">Eleven subclasses.</span></h2>
+          <p class="sub rv" style="--i:1">A climbing session and a yoga class are both an Activity, but they need different columns. Subclasses keep the shared fields in one place and the specific ones where they belong.</p>
+          <div class="trees">
+            {trees.map((t, i) => (
+              <div class="tree rv" style={"--i:" + (i + 2)}>
+                <span class="node node-root">{t.root}</span>
+                <ul>
+                  {t.kids.map((k) => (
+                    <li>
+                      <span class="node">{k.name}</span>
+                      {k.kids && (
+                        <ul>{k.kids.map((g) => <li><span class="node node-leaf">{g}</span></li>)}</ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-    <!-- 06 · Two models -->
-    <section class="chap" id="two-models" data-chapter="5" aria-labelledby="h-two">
-      <p class="chap-num rv">06 / {total} · MySQL vs MongoDB</p>
-      <h2 id="h-two" class="big rv" style="--i:1">Same five members. <span class="muted">Two shapes.</span></h2>
-      <div class="versus">
-        <div class="side side-sql rv" style="--i:2">
-          <p class="side-k">MySQL · relational</p>
-          <p class="side-big"><strong>9</strong> tables · <strong>~83</strong> rows · up to <strong>8</strong> joins</p>
-          <ul class="table-chips">
+      <!-- 05 Normalization, after slide 4 -->
+      <section class="chap t-cream" id="normalization" data-chapter="4" aria-labelledby="h-norm">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(4).tag}</span><span class="sh-n">{head(4).n} / {total}</span></header>
+          <h2 id="h-norm" class="title rv">Normalization analysis</h2>
+          <p class="sub rv" style="--i:1">Hypothetical violations using the BeatBase relational schema, one per normal form.</p>
+          <div class="nf-table rv" style="--i:2" role="table" aria-label="Normalization before and after">
+            <div class="nf-row nf-head" role="row"><span role="columnheader">Form</span><span role="columnheader">Before</span><span role="columnheader">After</span></div>
+            {forms.map((f) => (
+              <div class="nf-row" role="row"><span class="nf" role="cell">{f.nf}</span><span role="cell">{f.before}</span><span role="cell">{f.after}</span></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 MySQL queries, after slides 7 and 8 -->
+      <section class="chap t-cream" id="mysql" data-chapter="5" aria-labelledby="h-mysql">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(5).tag}</span><span class="sh-n">{head(5).n} / {total}</span></header>
+          <p class="q-k rv">MySQL query 01</p>
+          <h2 id="h-mysql" class="title rv" style="--i:1">Class demand &amp; scheduling</h2>
+          <p class="sub rv" style="--i:2">Which classes attract demand, and which turn bookings into attendance?</p>
+          <div class="q1-grid">
+            <div class="q1-left">
+              <div class="formula rv" style="--i:3">
+                <h3>Demand &amp; attendance metrics</h3>
+                <p>Attendance = attended / bookings × 100<br />Capacity utilization = bookings / capacity × 100<br />No-show rate = 100 − attendance rate (%)</p>
+              </div>
+              <div class="tbl-wrap rv" style="--i:4">
+                <table class="tbl">
+                  <thead><tr><th>Class</th><th>Sess.</th><th>Booked</th><th>Attended</th><th>No-show %</th></tr></thead>
+                  <tbody>
+                    {classes.map((c) => (
+                      <tr class:list={{ strong: !!c.hi }}><td>{c.name}</td><td>{c.sess}</td><td>{c.booked}</td><td>{c.attended}</td><td>{c.noshow}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <figure class="code-fig rv" style="--i:5">
+                <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>SQL / aggregation excerpt</figcaption>
+                <pre class="code" tabindex="0"><code set:html={q1Sql}></code></pre>
+              </figure>
+            </div>
+            <figure class="bars rv" style="--i:4">
+              <figcaption>
+                <strong>Booking utilization vs. attendance rate</strong>
+                <span class="legend"><span><i class="sw sw-olive"></i>Booking / capacity</span><span><i class="sw sw-ink"></i>Attendance / bookings</span></span>
+              </figcaption>
+              <ul>
+                {classes.map((c) => (
+                  <li>
+                    <span class="bar-name">{c.name}</span>
+                    <span class="bar-track">
+                      <span class="bar bar-util" style={"--w:" + c.util + "%"}><em>{c.util.toFixed(1)}</em></span>
+                      <span class="bar bar-att" style={"--w:" + c.att + "%"}><em>{c.att.toFixed(1)}</em></span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div class="bar-axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+              <p class="bar-note"><strong>Power Yoga:</strong> highest booking utilization (82.86%).<br /><strong>Reformer Pilates:</strong> highest attendance rate (94.44%).</p>
+            </figure>
+          </div>
+          <figure class="shot rv">
+            <img src="/media/beatbase/mysql.webp" width="900" height="507" loading="lazy" decoding="async" alt="MySQL Workbench screenshots of the class-demand query and of the table constraints." />
+            <figcaption>MySQL query 01 running in MySQL Workbench next to the implemented keys and constraints.</figcaption>
+          </figure>
+
+          <div class="q2">
+            <p class="q-k rv">MySQL query 02</p>
+            <h2 class="title rv" style="--i:1">Member engagement</h2>
+            <p class="sub rv" style="--i:2">Who attends most, and who is fading? Reward loyal members, win back the rest.</p>
+            <div class="q2-grid" data-seg-root>
+              <div class="q2-left">
+                <div class="formula rv" style="--i:3">
+                  <h3>k-means (WCSS): min Σ ||x<sub>i</sub> − μ<sub>c(i)</sub>||²</h3>
+                  <p>x<sub>i</sub> is a member's z-scored (Frequency, Trend, Recency). Frequency = classes in 90 days; Trend = last 30 minus prior 30 days; Recency = days since last class. k = 4 by elbow + silhouette (0.76).</p>
+                </div>
+                <div class="tbl-wrap rv" style="--i:4">
+                  <table class="tbl seg-tbl">
+                    <thead><tr><th>Segment</th><th>Members</th><th>Avg F / T / R</th><th>Action</th></tr></thead>
+                    <tbody>
+                      {segments.map((s) => (
+                        <tr data-seg-row={s.key}>
+                          <td><button type="button" class={"seg seg-" + s.key} data-seg={s.key} aria-pressed="false"><i></i>{s.label}</button></td>
+                          <td>{s.members}</td><td>{s.avg}</td><td>{s.action}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p class="hint rv" style="--i:5">Select a segment to spotlight it on the chart.</p>
+              </div>
+              <figure class="scatter rv" style="--i:4">
+                <svg viewBox={"0 0 " + plot.w + " " + plot.h} role="img" aria-label="Scatter plot of twelve active members: classes attended in the last 90 days against the trend of the last 30 days minus the previous 30, colored by k-means segment.">
+                  {xTicks.map((x) => <line class="grid" x1={px(x)} x2={px(x)} y1={plot.t} y2={plot.h - plot.b} />)}
+                  {yTicks.map((y) => <line class:list={["grid", { zero: y === 0 }]} x1={plot.l} x2={plot.w - plot.r} y1={py(y)} y2={py(y)} />)}
+                  {xTicks.map((x) => <text class="tick" x={px(x)} y={plot.h - plot.b + 18} text-anchor="middle">{x}</text>)}
+                  {yTicks.map((y) => <text class="tick" x={plot.l - 10} y={py(y) + 4} text-anchor="end">{y}</text>)}
+                  <text class="axis" x={(plot.l + plot.w - plot.r) / 2} y={plot.h - 6} text-anchor="middle">Frequency: classes attended, last 90 days</text>
+                  <text class="axis" transform={"translate(13 " + (plot.t + (plot.h - plot.t - plot.b) / 2) + ") rotate(-90)"} text-anchor="middle">Trend: recent 30 d minus previous 30 d</text>
+                  {pts.map((p) => (
+                    <g class={"pt pt-" + p.s} data-pt={p.s}>
+                      <circle cx={px(p.f)} cy={py(p.t)} r="7.5" />
+                      <text x={px(p.f) + p.dx} y={py(p.t) + p.dy} text-anchor={p.end ? "end" : "start"}>{p.n}</text>
+                    </g>
+                  ))}
+                </svg>
+                <figcaption><strong>12 active members, 92 attended classes, 4 clusters</strong><span>MariaDB + Python (pandas, scikit-learn)</span></figcaption>
+              </figure>
+            </div>
+            <figure class="code-fig code-wide rv">
+              <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>sql/03_query.sql · engagement features (excerpt)</figcaption>
+              <pre class="code" tabindex="0"><code set:html={q2Sql}></code></pre>
+              <p class="credit">Query written by Isaac</p>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07 Documents, after slides 9 and 10 -->
+      <section class="chap t-sage" id="documents" data-chapter="6" aria-labelledby="h-doc">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(6).tag}</span><span class="sh-n">{head(6).n} / {total}</span></header>
+          <h2 id="h-doc" class="title rv">One document per member</h2>
+          <p class="sub rv" style="--i:1">MongoDB Atlas / beatbase.members / five synthetic documents</p>
+          <div class="doc-grid">
+            <div class="doc-tree">
+              <div class="doc-root rv" style="--i:2"><h3>Member profile</h3><p>ID · name · email · join date · consent</p></div>
+              {docBranches.map((b, i) => (
+                <div class="doc-branch rv" style={"--i:" + (i + 3)}><code>{b.k} (array)</code><p>{b.d}</p></div>
+              ))}
+            </div>
+            <figure class="code-fig rv" style="--i:3">
+              <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Member M001 (excerpt)</figcaption>
+              <pre class="code" tabindex="0"><code set:html={doc}></code></pre>
+            </figure>
+          </div>
+          <h3 class="minor rv">Five members, five examples</h3>
+          <div class="tbl-wrap rv" style="--i:1">
+            <table class="tbl members">
+              <thead><tr><th>ID</th><th>Member</th><th>Plan</th><th>Document feature</th></tr></thead>
+              <tbody>{members.map((m) => <tr><td class="mono">{m.id}</td><td>{m.name}</td><td>{m.plan}</td><td>{m.feat}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <ul class="totals">
+            {docTotals.map((d, i) => <li class="rv" style={"--i:" + (i + 2)}><strong data-count={d.n}>{d.n}</strong><span>{d.l}</span></li>)}
+          </ul>
+        </div>
+      </section>
+
+      <!-- 08 Harder in SQL, after slide 11 -->
+      <section class="chap t-dark" id="harder" data-chapter="7" aria-labelledby="h-hard">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(7).tag}</span><span class="sh-n">{head(7).n} / {total}</span></header>
+          <h2 id="h-hard" class="title rv">Why this is harder in SQL</h2>
+          <p class="sub rv" style="--i:1">MongoDB stores the member's information together instead of across several tables.</p>
+          <ul class="big-stats">
+            <li class="rv" style="--i:2"><strong data-count="9">9</strong><span>relational tables</span></li>
+            <li class="rv" style="--i:3"><strong>~83</strong><span>relational rows</span></li>
+            <li class="rv" style="--i:4"><strong data-count="8">8</strong><span>joins, up to</span></li>
+          </ul>
+          <ul class="chips rv" style="--i:5" aria-label="The nine relational tables behind one member profile">
             {sqlTables.map((t) => <li>{t}</li>)}
           </ul>
-          <p class="side-note">To show one full member profile, the data is spread across nine tables.</p>
+          <ol class="cols3">
+            {harder.map((h, i) => <li class="rv" style={"--i:" + (i + 5)}><span class="col-n">{num(i + 1)}</span><h3>{h.t}</h3><p>{h.d}</p></li>)}
+          </ol>
         </div>
-        <div class="side side-doc rv" style="--i:3">
-          <p class="side-k">MongoDB · one document per member</p>
-          <pre class="code code-light" tabindex="0" aria-label="Excerpt of the member document M001"><code>{"{"}
-  "_id": "M001",
-  "name": "Alice Chen",
-  "tracking_consent": true,
-  "memberships": [ {"{"} "plan_name": "Premium", … {"}"} ],
-  "workout_history": [
-    {"{"} "activity_type": "cardio",
-      "details": {"{"} "cardio_distance_km": 4.8 {"}"} {"}"},
-    {"{"} "activity_type": "climbing",
-      "details": {"{"} "climbing_is_completed": true {"}"} {"}"},
-    …
-  ],
-  "class_bookings": [ … ]
-{"}"}</code></pre>
-          <p class="side-note">Member M001. Each workout carries only the fields its activity needs.</p>
-        </div>
-      </div>
-      <div class="grid-3">
-        <div class="card rv" style="--i:4"><span class="card-k">Unused fields</span><p>30 of Alice's 40 activity-specific cells would be NULL in one shared activity table.</p></div>
-        <div class="card rv" style="--i:5"><span class="card-k">Cross-table rules</span><p>Checking attendance against session status may need a trigger in SQL.</p></div>
-        <div class="card rv" style="--i:6"><span class="card-k">Nested readings</span><p>Jordan's 17 heart-rate readings would each need their own relational row.</p></div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 07 · Queries -->
-    <section class="chap" id="queries" data-chapter="6" aria-labelledby="h-q">
-      <p class="chap-num rv">07 / {total} · Analytical queries</p>
-      <h2 id="h-q" class="big rv" style="--i:1">Four questions, <span class="muted">two engines.</span></h2>
-      <ol class="queries">
-        {queries.map((q, i) => (
-          <li class="query rv" style={"--i:" + (i + 2)}>
-            <div class="query-top">
-              <span class:list={["db", q.db === "MySQL" ? "db-sql" : "db-mongo"]}>{q.db}</span>
+      <!-- 09 MongoDB queries, after slides 12 and 13 -->
+      <section class="chap t-cream" id="mongo" data-chapter="8" aria-labelledby="h-mongo">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(8).tag}</span><span class="sh-n">{head(8).n} / {total}</span></header>
+          <p class="q-k rv">MongoDB query 01</p>
+          <h2 id="h-mongo" class="title rv" style="--i:1">Class demand &amp; attendance</h2>
+          <p class="sub rv" style="--i:2">Help BeatBase plan classes and assign instructors.</p>
+          <div class="m1-grid">
+            <div>
+              <div class="formula rv" style="--i:3"><p class="f-strong">Attendance = attended / confirmed × 100<br />Waitlist = waitlisted / (confirmed + waitlisted) × 100</p></div>
+              <div class="tbl-wrap rv" style="--i:4">
+                <table class="tbl demand">
+                  <thead><tr><th>Class</th><th>Completed: attendance</th><th>Scheduled: waitlist</th></tr></thead>
+                  <tbody>
+                    {mongoDemand.map((d) => (
+                      <tr>
+                        <td>{d.c}</td>
+                        <td><span class="meter meter-ink" style={"--w:" + d.attP + "%"}></span>{d.att}</td>
+                        <td><span class="meter meter-amber" style={"--w:" + d.waitP + "%"}></span>{d.wait}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div class="insight rv" style="--i:5"><h3>Business insight</h3><p>Consider adding HIIT and Yoga capacity and looking into Yoga no-shows. Rates exclude cancellations. The sample is small.</p></div>
             </div>
-            <h3>{q.title}</h3>
-            <p class="query-q">{q.q}</p>
-            <p class="query-how">{q.how}</p>
-          </li>
-        ))}
-      </ol>
-      <div class="code-pair">
-        <figure class="code-fig rv" style="--i:6">
-          <figcaption>MySQL query 2 · engagement features (excerpt)</figcaption>
-          <pre class="code" tabindex="0"><code><span class="c">-- Frequency: classes attended in the last 90 days</span>
-SUM(CASE
-  WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 90 DAY
-  THEN 1 ELSE 0 END) AS Freq_90d,
-<span class="c">-- Trend: last 30 days vs. the 30 before</span>
-SUM(CASE
-  WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 30 DAY
-    THEN 1
-  WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 60 DAY
-    THEN -1
-  ELSE 0 END) AS Trend,
-<span class="c">-- Recency: days since the last attended class</span>
-DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
-          <p class="credit">Query written by Isaac</p>
-        </figure>
-        <figure class="code-fig rv" style="--i:7">
-          <figcaption>MongoDB query 1 · class demand pipeline (excerpt)</figcaption>
-          <pre class="code" tabindex="0"><code>db.members.aggregate([
-  {"{"} $unwind: "$class_bookings" {"}"},
-  {"{"} $group: {"{"}
-    _id: {"{"}
-      class_name: "$class_bookings.class_name",
-      session_status: "$class_bookings.session_status"
-    {"}"},
-    total_requests: {"{"} $sum: 1 {"}"},
-    waitlisted: {"{"} $sum: {"{"} $cond: [
-      {"{"} $eq: ["$class_bookings.booking_status",
-              "waitlisted"] {"}"}, 1, 0
-    ] {"}"} {"}"}
-  {"}"} {"}"},
-  …
-])</code></pre>
-        </figure>
-      </div>
-    </section>
+            <figure class="code-fig rv" style="--i:4">
+              <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Pipeline (partial)</figcaption>
+              <pre class="code" tabindex="0"><code set:html={mongoQ1}></code></pre>
+            </figure>
+          </div>
 
-    <!-- 08 · Results -->
-    <section class="chap" id="results" data-chapter="7" aria-labelledby="h-res">
-      <p class="chap-num rv">08 / {total} · What they return</p>
-      <h2 id="h-res" class="big rv" style="--i:1">Each query, <span class="muted">answered.</span></h2>
-      <p class="sub rv" style="--i:2">Outputs from the final slides and the MySQL Workbench run.</p>
-      <div class="results">
-        {results.map((r, i) => (
-          <figure class:list={["result rv", { "result-wide": i === 0 }]} style={"--i:" + (i + 3)}>
-            <img src={r.src} width={r.w} height={r.h} loading="lazy" decoding="async" alt={r.alt} />
-            <figcaption>{r.cap}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </section>
+          <div class="m2">
+            <p class="q-k rv">MongoDB query 02</p>
+            <h2 class="title rv" style="--i:1">Membership starts by plan</h2>
+            <p class="sub rv" style="--i:2">See which plans members choose and plan promotions.</p>
+            <div class="m2-grid">
+              <div class="m2-lead rv" style="--i:3">
+                <p class="of"><strong>4 of 6</strong> starts were Premium</p>
+                <p class="how">$unwind memberships, $group by month and plan, then pivot to Basic / Premium / Student.</p>
+                <p class="legend"><span><i class="sw sw-olive"></i>Basic</span><span><i class="sw sw-ink"></i>Premium</span><span><i class="sw sw-amber"></i>Student</span></p>
+              </div>
+              <figure class="months rv" style="--i:4">
+                <ol>
+                  {starts.map((s) => (
+                    <li>
+                      <span class="stack" aria-label={s.m + ": " + s.basic + " Basic, " + s.premium + " Premium, " + s.student + " Student"}>
+                        {plans.flatMap((p) => Array.from({ length: s[p] }, () => <i class={"blk blk-" + p}></i>))}
+                      </span>
+                      <span class="m-lbl">{s.m}</span>
+                    </li>
+                  ))}
+                </ol>
+                <figcaption>Starts include plan changes and renewals. Months with no starts are omitted.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    <!-- 09 · Takeaways -->
-    <section class="chap" id="takeaways" data-chapter="8" aria-labelledby="h-take">
-      <p class="chap-num rv">09 / {total} · Takeaways</p>
-      <h2 id="h-take" class="big rv" style="--i:1">What to keep from BeatBase.</h2>
-      <ol class="takeaways">
-        {takeaways.map((t, i) => (
-          <li class="rv" style={"--i:" + (i + 2)}>
-            <span class="t-num">{num(i + 1)}</span>
-            <h3>{t.t}</h3>
-            <p>{t.d}</p>
-          </li>
-        ))}
-      </ol>
-      <p class="stack-row rv" style="--i:6">
-        {[...project.stack, "draw.io"].map((s) => <span>{s}</span>)}
-      </p>
-      <div class="end-links rv" style="--i:7">
-        {project.links.filter((l) => l.visible).map((l) => (
-          <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
-        ))}
-      </div>
-      <p class="team-line rv" style="--i:7"><span>Team 10</span> {project.team.map((t) => t.name).join(" · ")}</p>
-      <nav class="end-nav rv" style="--i:9" aria-label="More projects">
-        <a href="/#projects">← All projects</a>
-        {next && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}
-      </nav>
-    </section>
+      <!-- 10 Scale, after slide 14 -->
+      <section class="chap t-dark" id="scale" data-chapter="9" aria-labelledby="h-scale">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(9).tag}</span><span class="sh-n">{head(9).n} / {total}</span></header>
+          <h2 id="h-scale" class="title rv">What if BeatBase grows 100×?</h2>
+          <p class="sub rv" style="--i:1">More locations and members mean more bookings, workouts and wearable data.</p>
+          <div class="grow rv" style="--i:2">
+            <div><strong>500</strong><span>annual clients</span></div>
+            <span class="grow-arrow" aria-hidden="true">→</span>
+            <div><strong>50,000</strong><span>projected annual clients</span></div>
+          </div>
+          <ol class="cols3">
+            {scaleCols.map((c, i) => <li class="rv" style={"--i:" + (i + 3)}><span class="col-n">{num(i + 1)}</span><h3>{c.t}</h3><p>{c.d}</p></li>)}
+          </ol>
+          <p class="lime-line rv" style="--i:6">Keep recent workouts, memberships and bookings together so members can easily access their profiles.</p>
+        </div>
+      </section>
+
+      <!-- 11 Takeaways -->
+      <section class="chap t-cream end" id="takeaways" data-chapter="10" aria-labelledby="h-take">
+        <div class="wrap">
+          <header class="slide-head"><span class="wm"><b>BEAT</b>BASE<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 8h6l2-5 3 9 2.5-6 1.5 2H23" /></svg></span><span class="sh-tag">{head(10).tag}</span><span class="sh-n">{head(10).n} / {total}</span></header>
+          <h2 id="h-take" class="title rv">What to keep from BeatBase.</h2>
+          <ol class="takeaways">
+            {takeaways.map((t, i) => <li class="rv" style={"--i:" + (i + 1)}><span class="col-n">{num(i + 1)}</span><h3>{t.t}</h3><p>{t.d}</p></li>)}
+          </ol>
+          <p class="stack-row rv" style="--i:5">{[...project.stack, "draw.io"].map((s) => <span>{s}</span>)}</p>
+          <div class="links links-light rv" style="--i:6">
+            {project.links.filter((l) => l.visible).map((l) => (
+              <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+            ))}
+          </div>
+          <p class="team-line rv" style="--i:7"><span>Team 10 · group project</span> {project.team.map((t) => t.name).join(" · ")}</p>
+          <nav class="end-nav rv" style="--i:8" aria-label="More projects">
+            <a href="/#projects">← All projects</a>
+            {next && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}
+          </nav>
+        </div>
+      </section>
+    </div>
   </article>
 </Base>
 
 <style>
-  .story {
+  @font-face { font-family: "BB Lato"; src: url("/fonts/beatbase/Lato-Regular.woff") format("woff"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "BB Lato"; src: url("/fonts/beatbase/Lato-Bold.woff") format("woff"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "BB Lato"; src: url("/fonts/beatbase/Lato-Black.woff") format("woff"); font-weight: 900; font-display: swap; }
+  @font-face { font-family: "BB Mono"; src: url("/fonts/beatbase/DejaVuSansMono.woff") format("woff"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "BB Mono"; src: url("/fonts/beatbase/DejaVuSansMono-Bold.woff") format("woff"); font-weight: 700; font-display: swap; }
+
+  .bb {
+    /* Team 10 deck palette */
+    --forest: #0f2a25;      /* dark slides */
+    --pine: #153d35;        /* cover panel */
+    --ink: #163b34;         /* headings, table headers */
+    --moss: #516961;        /* body copy on cream */
+    --sage-ink: #879583;
+    --cream: #f5f5ed;       /* light slides */
+    --sage: #e2e8da;        /* panels, zebra rows */
+    --sage-2: #ecede2;
+    --olive: #8ea94c;       /* pulse mark, chart bars */
+    --olive-deep: #6f8a2c;
+    --lime: #d4f549;        /* big numbers on dark */
+    --lime-pale: #d6e5aa;
+    --code: #04212a;        /* code panels */
+    --code-2: #0b3541;
+    --c-key: #ee7f63;       /* code keys */
+    --c-str: #5fd38a;       /* code strings */
+    --c-num: #62b6f5;       /* code numbers */
+    --amber: #db8f00;       /* declining segment */
+    --brick: #a93b42;       /* inactive segment */
+    --growing: #80ab28;
+    --engaged: #112b27;
+    --line: rgba(22, 59, 52, 0.16);
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
-    padding-left: clamp(8px, 2vw, 28px);
-    padding-right: clamp(8px, 2vw, 28px);
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  /* ---------- progress pill ---------- */
-  .progress {
-    position: sticky;
-    top: 12px;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 0 auto;
-    width: fit-content;
-    max-width: 100%;
-    padding: 8px 10px 8px 16px;
-    background: rgba(255, 252, 249, 0.9);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    border-radius: var(--radius-pill);
-    box-shadow: 0 1px 2px rgba(40, 30, 20, 0.05), 0 10px 26px rgba(40, 30, 20, 0.08);
-    font-size: 0.8rem;
-    overflow: hidden;
-  }
-  .progress-home {
-    font-weight: 650;
-    text-decoration: none;
-    letter-spacing: -0.01em;
-  }
-  .progress-label {
-    color: var(--ink-soft);
-    min-width: 8.5rem;
-    white-space: nowrap;
-  }
-  .progress-count {
-    color: var(--ink-faint);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .progress-bar {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 3px;
-    background: rgba(40, 32, 24, 0.06);
-  }
-  .progress-bar span {
-    display: block;
-    height: 100%;
-    background: #4f7d24;
-    transform: scaleX(0.1);
-    transform-origin: left;
-    transition: transform 0.5s var(--ease);
-  }
-  .progress-dots {
-    display: flex;
-    gap: 6px;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .progress-dots a {
-    display: block;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: rgba(40, 32, 24, 0.16);
-    transition: background 0.3s, transform 0.3s;
-  }
-  .progress-dots a[aria-current] {
-    background: var(--ink);
-    transform: scale(1.25);
-  }
-
-  /* ---------- chapters ---------- */
-  .chap {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: min(calc(100svh - 60px), 980px);
-    padding: 72px 0;
-    scroll-margin-top: 64px;
-  }
-  .chap + .chap {
-    border-top: 1px solid var(--line);
-  }
-  .chap-hero {
-    padding-top: 36px;
-  }
-  .chap-num {
-    margin: 0 0 14px;
-    color: var(--ink-soft);
-    font-size: 0.78rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .big {
-    margin: 0;
-    max-width: 18ch;
-    font-size: clamp(2.1rem, 5.4vw, 4.2rem);
-    font-weight: 580;
-    letter-spacing: -0.045em;
-    line-height: 1;
-  }
-  .muted {
-    color: var(--ink-faint);
-  }
-  .sub {
-    margin: 18px 0 0;
-    max-width: 40rem;
-    color: var(--ink-soft);
-    font-size: 1.08rem;
-  }
-  .card {
-    background: var(--card);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 18px 18px 20px;
-  }
-  .card p {
-    margin: 8px 0 0;
-    color: var(--ink-soft);
-    font-size: 0.95rem;
-  }
-  .card-k,
-  .side-k {
-    display: block;
-    font-size: 0.7rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-  }
-  .grid-4,
-  .grid-3 {
-    display: grid;
-    gap: 12px;
-    margin-top: 34px;
-  }
-  .grid-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-top: 14px;
-  }
-
-  /* ---------- folders ---------- */
-  .folder {
-    position: relative;
-    margin-top: 34px;
-    background: var(--panel);
-    color: var(--panel-ink);
-    border-radius: 24px;
-  }
-  .folder-tab {
-    position: absolute;
-    top: -30px;
-    left: 18px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 8.6rem;
-    height: 34px;
-    padding: 6px 14px 0;
-    background: var(--panel);
-    color: var(--panel-ink);
-    border-radius: 11px 18px 0 0;
-    font-size: 0.7rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .folder-body {
-    padding: clamp(30px, 5vw, 60px) clamp(22px, 4.6vw, 56px) clamp(30px, 4.6vw, 52px);
-  }
-
-  /* ---------- hero ---------- */
-  .eyebrow {
-    margin: 0;
-    color: var(--panel-muted);
-    font-size: 0.78rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .mega {
-    margin: 14px 0 0;
-    font-size: clamp(4rem, 14vw, 10.5rem);
-    font-weight: 620;
-    letter-spacing: -0.065em;
-    line-height: 0.86;
-  }
-  .pulse {
-    display: block;
-    width: min(100%, 560px);
-    height: auto;
-    margin-top: 14px;
-    overflow: visible;
-  }
-  .pulse path {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 760;
-    stroke-dashoffset: 0;
-  }
-  :global(html.story-js) .chap-hero .pulse path {
-    stroke-dashoffset: 760;
-  }
-  :global(html.story-js) .chap-hero.is-in .pulse path {
-    animation: draw 1.8s var(--ease) 0.35s forwards;
-  }
-  @keyframes draw {
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-  .hero-line {
-    margin: 20px 0 0;
-    max-width: 26ch;
-    font-size: clamp(1.3rem, 2.6vw, 1.9rem);
-    font-weight: 520;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-  }
-  .disclaimer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
-    margin: 26px 0 0;
-    max-width: 46rem;
-    color: var(--panel-muted);
-    font-size: 0.95rem;
-  }
-  .disclaimer-tag {
-    display: inline-flex;
-    align-items: center;
-    flex: none;
-    padding: 6px 12px;
-    border-radius: var(--radius-pill);
-    background: var(--ink);
-    color: var(--green-bg);
-    font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-  }
-  .hero-links,
-  .end-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 26px;
-  }
-  .hero-links a,
-  .end-links a,
-  .end-nav a {
-    display: inline-flex;
-    align-items: center;
-    padding: 9px 14px;
-    border-radius: var(--radius-pill);
-    background: #fff;
+    --sans: "BB Lato", "Lato", "Instrument Sans Variable", system-ui, sans-serif;
+    --mono: "BB Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+    font-family: var(--sans);
     color: var(--ink);
-    box-shadow: var(--shadow-card);
-    text-decoration: none;
-    font-size: 0.9rem;
-    font-weight: 560;
+    margin: 0 calc(-1 * clamp(8px, 1.4vw, 10px));
   }
-  .scroll-cue {
-    align-self: center;
-    margin-top: 26px;
-    color: var(--ink-soft);
-    font-size: 0.85rem;
-    text-decoration: none;
-  }
-  .scroll-cue span {
-    display: inline-block;
-  }
+  .bb .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .bb-back { display: inline-flex; margin: 0 0 14px 10px; color: var(--moss); font-size: 0.9rem; text-decoration: none; }
+  .bb-back:hover { color: var(--olive-deep); }
 
-  /* ---------- EER ---------- */
-  .eer-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 28px;
-    align-items: center;
-    margin-top: 34px;
-  }
-  .eer-frame {
-    position: relative;
-    margin: 0;
-    background: #fff;
-    padding: 10px 10px 12px;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.12);
-    transform: rotate(-1.2deg);
-  }
-  .eer-frame img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-  .eer-frame figcaption {
-    margin-top: 8px;
-    color: var(--ink-faint);
-    font-size: 0.78rem;
-  }
-  .tape {
-    position: absolute;
-    width: 82px;
-    height: 24px;
-    background: rgba(240, 197, 58, 0.55);
-    z-index: 1;
-  }
-  .tape-a {
-    top: -10px;
-    left: 18px;
-    transform: rotate(-8deg);
-  }
-  .tape-b {
-    top: -10px;
-    right: 18px;
-    transform: rotate(7deg);
-  }
-  .counts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .counts li {
-    background: var(--card);
-    border-radius: 16px;
-    box-shadow: var(--shadow-card);
-    padding: 14px 14px 12px;
-  }
-  .counts li:first-child {
-    background: var(--green-bg);
-  }
-  .counts li:first-child small {
-    color: var(--green-muted);
-  }
-  .counts strong {
-    display: block;
-    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
-    font-weight: 620;
-    letter-spacing: -0.05em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-  .counts span {
-    display: block;
-    margin-top: 6px;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-  .counts small {
-    display: block;
-    margin-top: 4px;
-    color: var(--ink-soft);
-    font-size: 0.74rem;
-    line-height: 1.35;
-  }
-
-  /* ---------- trees ---------- */
-  .trees {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr 1fr;
-    gap: 14px;
-    margin-top: 34px;
-  }
-  .tree {
-    background: var(--card);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 20px;
-  }
-  .tree ul {
-    list-style: none;
-    margin: 0;
-    padding: 0 0 0 18px;
-    border-left: 2px solid var(--line);
-    margin-left: 12px;
-  }
-  .tree > ul {
-    margin-top: 12px;
-  }
-  .tree li {
-    position: relative;
-    padding: 6px 0 6px 12px;
-  }
-  .tree li::before {
-    content: "";
-    position: absolute;
-    left: -18px;
-    top: 50%;
-    width: 24px;
-    border-top: 2px solid var(--line);
-  }
-  .tree li:has(> ul)::before {
-    top: 21px;
-  }
-  .tree li > ul {
-    margin-top: 6px;
-  }
-  .node {
-    display: inline-block;
-    padding: 5px 11px;
-    border-radius: 10px;
-    background: var(--sheet);
-    border: 1px solid rgba(40, 32, 24, 0.1);
-    font-size: 0.88rem;
-    font-weight: 560;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
-  .node-root {
-    background: var(--ink);
-    color: var(--ink-fg);
-    border-color: var(--ink);
-  }
-  .node-leaf {
-    background: #e8f0d6;
-    border-color: rgba(110, 150, 60, 0.4);
-  }
-
-  /* ---------- normalization ---------- */
-  .forms {
-    display: grid;
-    gap: 12px;
-    list-style: none;
-    margin: 34px 0 0;
-    padding: 0;
-  }
-  .form {
-    display: grid;
-    grid-template-columns: 72px minmax(0, 1fr) 28px minmax(0, 1fr);
-    gap: 16px;
-    align-items: center;
-    background: var(--card);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 18px 20px;
-  }
-  .nf {
-    font-size: 1.6rem;
-    font-weight: 640;
-    letter-spacing: -0.04em;
-  }
-  .form p {
-    margin: 0;
-    font-size: 0.95rem;
-  }
-  .before {
-    color: var(--ink-faint);
-  }
-  .lbl {
-    display: block;
-    margin-bottom: 3px;
-    font-size: 0.66rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .after .lbl {
-    color: #9a7408;
-  }
-  .arrow {
-    font-size: 1.3rem;
-    color: var(--ink-faint);
-    text-align: center;
-  }
-
-  /* ---------- versus ---------- */
-  .versus {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    gap: 14px;
-    margin-top: 34px;
-  }
-  .side {
-    border-radius: var(--radius-card);
-    padding: 22px;
-  }
-  .side-sql {
-    background: var(--card);
-    box-shadow: var(--shadow-card);
-  }
-  .side-doc {
-    background: var(--green-bg);
-    color: var(--green-fg);
-  }
-  .side-doc .side-k {
-    color: var(--green-muted);
-  }
-  .side-big {
-    margin: 10px 0 0;
-    font-size: 1.15rem;
-  }
-  .side-big strong {
-    font-size: 1.9rem;
-    font-weight: 640;
-    letter-spacing: -0.04em;
-  }
-  .table-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    list-style: none;
-    margin: 16px 0 0;
-    padding: 0;
-  }
-  .table-chips li {
-    padding: 5px 9px;
-    border-radius: 8px;
-    background: var(--sheet);
-    border: 1px dashed rgba(40, 32, 24, 0.22);
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.76rem;
-  }
-  .side-note {
-    margin: 14px 0 0;
-    color: var(--ink-soft);
-    font-size: 0.88rem;
-  }
-  .side-doc .side-note {
-    color: var(--green-muted);
-  }
-
-  /* ---------- code ---------- */
-  .code {
-    margin: 12px 0 0;
-    padding: 16px 18px;
-    border-radius: 14px;
-    background: var(--ink-bg);
-    color: #efe8d8;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.76rem;
-    line-height: 1.6;
-    overflow-x: auto;
-    white-space: pre;
-  }
-  .code-light {
-    background: rgba(255, 252, 249, 0.72);
-    color: var(--ink);
-  }
-  .code .c {
-    color: #c9b37a;
-  }
-
-  /* ---------- queries ---------- */
-  .queries {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    list-style: none;
-    margin: 34px 0 0;
-    padding: 0;
-  }
-  .query {
-    display: flex;
-    flex-direction: column;
-    background: var(--card);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 18px;
-  }
-  .query-top {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
-  .db {
-    padding: 3px 9px;
-    border-radius: var(--radius-pill);
-    font-size: 0.66rem;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .db-sql {
-    background: #dfe8fb;
-    color: #23407e;
-  }
-  .db-mongo {
-    background: #dcefe2;
-    color: #1c5a35;
-  }
-  .query h3 {
-    margin: 14px 0 0;
-    font-size: 1.12rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
-  .query-q {
-    margin: 8px 0 0;
-    font-size: 0.92rem;
-  }
-  .query-how {
-    margin: 10px 0 0;
-    color: var(--ink-soft);
-    font-size: 0.84rem;
-  }
-  .code-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 14px;
-  }
-  .code-fig {
-    margin: 0;
-    min-width: 0;
-  }
-  .code-fig figcaption {
-    font-size: 0.74rem;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-  }
-
-  /* ---------- results ---------- */
-  .results {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: 28px;
-  }
-  .result {
-    margin: 0;
-    background: var(--card);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 10px;
-  }
-  .result-wide {
-    grid-column: 1 / -1;
-  }
-  .result img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 12px;
-  }
-  .result figcaption {
-    margin: 10px 6px 4px;
-    color: var(--ink-soft);
-    font-size: 0.85rem;
-  }
-
-  /* ---------- takeaways ---------- */
-  .takeaways {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    list-style: none;
-    margin: 34px 0 0;
-    padding: 0;
-  }
-  .takeaways li {
-    background: var(--card);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 20px;
-  }
-  .t-num {
-    font-size: 0.74rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    color: #9a7408;
-  }
-  .takeaways h3 {
-    margin: 6px 0 0;
-    font-size: clamp(1.2rem, 2.2vw, 1.55rem);
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-  }
-  .takeaways p {
-    margin: 8px 0 0;
-    color: var(--ink-soft);
-    font-size: 0.93rem;
-  }
-  .stack-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 26px 0 0;
-  }
-  .stack-row span {
-    padding: 5px 11px;
-    border-radius: var(--radius-pill);
-    border: 1px solid rgba(40, 32, 24, 0.14);
+  /* Sticky chapter pill */
+  .bb-progress {
+    position: sticky; top: 12px; z-index: 30;
+    display: flex; align-items: center; gap: 14px;
+    width: fit-content; max-width: 100%; margin: 0 auto 14px;
+    padding: 8px 12px 8px 16px; overflow: hidden;
+    background: rgba(15, 42, 37, 0.94);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-radius: 999px; color: var(--cream);
+    box-shadow: 0 12px 28px rgba(15, 42, 37, 0.28);
     font-size: 0.8rem;
-    color: var(--ink-soft);
   }
-  .credit {
-    margin: 8px 2px 0;
-    color: var(--ink-faint);
-    font-size: 0.78rem;
-  }
-  .team-line {
-    margin: 22px 0 0;
-    max-width: 52rem;
-    color: var(--ink-soft);
-    font-size: 0.9rem;
-    line-height: 1.6;
-  }
-  .team-line span {
-    margin-right: 8px;
-    color: var(--ink-faint);
-    font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .fine {
-    margin: 22px 0 0;
-    max-width: 46rem;
-    color: var(--ink-faint);
-    font-size: 0.85rem;
-  }
-  .end-nav {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 30px;
-  }
+  .bb-progress-home { display: inline-flex; align-items: center; gap: 1px; color: var(--cream); text-decoration: none; letter-spacing: 0.02em; white-space: nowrap; }
+  .bb-progress-home b { font-weight: 900; }
+  .bb-progress-home svg, .wm svg { width: 20px; height: 12px; margin-left: 5px; fill: none; stroke: var(--olive); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .bb-progress-home svg { stroke: var(--lime); }
+  .bb-progress-label { min-width: 11rem; color: #c9d4c4; white-space: nowrap; }
+  .bb-progress-count { color: var(--lime); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bb-progress-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(245, 245, 237, 0.1); }
+  .bb-progress-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--olive), var(--lime)); transform: scaleX(0.09); transform-origin: left; transition: transform 0.5s var(--ease); }
+  .bb-progress-dots { display: flex; gap: 5px; list-style: none; margin: 0; padding: 0; }
+  .bb-progress-dots a { display: block; width: 7px; height: 7px; border-radius: 50%; background: #3b5a51; transition: background 0.3s, transform 0.3s; }
+  .bb-progress-dots a[aria-current] { background: var(--lime); transform: scale(1.35); }
 
-  /* ---------- reveal motion ---------- */
-  :global(html.story-js) .rv {
-    opacity: 0;
-    transform: translateY(26px);
-    transition:
-      opacity 0.75s var(--ease) calc(var(--i, 0) * 80ms),
-      transform 0.75s var(--ease) calc(var(--i, 0) * 80ms);
-  }
-  :global(html.story-js) .is-in .rv {
-    opacity: 1;
-    transform: none;
-  }
-  :global(html.story-js) .eer-frame.rv {
-    transform: translateY(26px) rotate(-1.2deg);
-  }
-  :global(html.story-js) .is-in .eer-frame.rv {
-    transform: rotate(-1.2deg);
-  }
+  /* One continuous strip of slide-toned sections */
+  .deck { border-radius: 22px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(15, 42, 37, 0.45); background: var(--cream); }
+  .chap { position: relative; padding: clamp(28px, 4vw, 40px) 0 clamp(64px, 8vw, 104px); scroll-margin-top: 70px; }
+  .wrap { width: min(100% - clamp(32px, 7vw, 96px), 1000px); margin: 0 auto; }
+  .t-cream { background: var(--cream); }
+  .t-sage { background: linear-gradient(180deg, var(--sage-2), var(--cream)); }
+  .t-dark { background: var(--forest); color: var(--cream); }
+  .t-cream + .t-cream::before { content: ""; position: absolute; top: 0; left: 50%; width: min(100% - clamp(32px, 7vw, 96px), 1000px); transform: translateX(-50%); border-top: 1px solid var(--line); }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .scroll-cue span {
-      animation: bob 1.8s ease-in-out infinite;
-    }
-    @keyframes bob {
-      50% {
-        transform: translateY(4px);
-      }
-    }
-  }
+  /* Slide header bar, the deck's signature */
+  .slide-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding-bottom: 12px; margin-bottom: clamp(36px, 6vw, 64px); border-bottom: 1px solid var(--line); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .t-dark .slide-head { border-color: rgba(245, 245, 237, 0.18); }
+  .wm { display: inline-flex; align-items: center; font-size: 1.02rem; font-weight: 400; letter-spacing: 0.01em; }
+  .wm b { font-weight: 900; }
+  .sh-tag { text-align: center; }
+  .sh-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--moss); }
+  .t-dark .sh-n { color: var(--lime); }
 
+  .eyebrow { margin: 0; color: var(--lime); font-size: 0.86rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .title { margin: 0; max-width: 24ch; font-size: clamp(2rem, 4.8vw, 3.35rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.06; color: var(--ink); }
+  .t-dark .title { color: var(--cream); }
+  .title .soft { color: var(--olive-deep); }
+  .sub { margin: 12px 0 0; max-width: 46rem; color: var(--moss); font-size: clamp(1.05rem, 1.7vw, 1.28rem); line-height: 1.45; }
+  .t-dark .sub { color: #b9c6bd; }
+  .q-k { margin: 0 0 10px; display: inline-block; padding: 4px 10px; background: var(--ink); color: var(--lime); font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  /* ---------- Cover ---------- */
+  .cover { padding-bottom: clamp(48px, 6vw, 72px); overflow: hidden; }
+  .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 60% at 85% 40%, rgba(142, 169, 76, 0.16), transparent 70%); }
+  .cover .wrap { position: relative; z-index: 1; }
+  .cover-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(24px, 4vw, 56px); align-items: center; }
+  .mega { margin: 14px 0 0; font-size: clamp(4rem, 12vw, 8.6rem); font-weight: 700; letter-spacing: -0.02em; line-height: 0.92; color: var(--cream); }
+  .cover-sub { margin: 18px 0 0; font-size: clamp(1.2rem, 2.2vw, 1.6rem); color: var(--cream); }
+  .disclaimer { display: grid; gap: 10px; margin: 26px 0 0; max-width: 34rem; color: #b9c6bd; font-size: 0.98rem; line-height: 1.5; }
+  .pill-tag { justify-self: start; padding: 4px 12px; border: 1px solid rgba(212, 245, 73, 0.5); border-radius: 999px; color: var(--lime-pale); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .links a { padding: 10px 16px; background: var(--lime); color: var(--forest); font-weight: 700; font-size: 0.9rem; text-decoration: none; transition: background 0.2s, transform 0.2s var(--ease); }
+  .links a + a { background: transparent; color: var(--cream); box-shadow: inset 0 0 0 1px rgba(245, 245, 237, 0.4); }
+  .links a:hover { transform: translateY(-2px); }
+  .links-light a + a { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .links-light a:first-child { background: var(--ink); color: var(--lime); }
+  .cover-art svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.35)); }
+  .art-label { fill: var(--lime); font-family: var(--sans); font-weight: 700; font-size: 13px; letter-spacing: 3.5px; }
+  .art-pulse { stroke-dasharray: 360; stroke-dashoffset: 0; }
+  .team-block { margin-top: clamp(30px, 5vw, 48px); padding-top: 18px; border-top: 1px solid rgba(245, 245, 237, 0.16); }
+  .team-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 18px; list-style: none; margin: 12px 0 0; padding: 0; color: #d9dfd6; font-size: 0.98rem; }
+  .scroll-cue { display: inline-flex; gap: 8px; margin-top: 30px; color: var(--lime-pale); font-size: 0.85rem; text-decoration: none; }
+  .scroll-cue span { animation: bob 1.8s var(--ease) infinite; }
+  @keyframes bob { 50% { transform: translateY(4px); } }
+
+  /* ---------- Brief ---------- */
+  .brief-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(26px, 4vw, 44px) clamp(24px, 5vw, 64px); margin-top: clamp(30px, 5vw, 52px); }
+  .brief h3 { margin: 0; display: flex; gap: 10px; padding: 9px 14px; background: var(--ink); color: var(--cream); font-size: 1rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .brief h3 span { color: var(--lime); }
+  .brief p { margin: 12px 0 0; padding: 0 4px; color: var(--moss); font-size: 1.1rem; line-height: 1.5; }
+  .brief strong { color: var(--ink); }
+
+  /* ---------- Design ---------- */
+  .design-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(20px, 3vw, 32px); margin-top: clamp(26px, 4vw, 40px); align-items: start; }
+  .eer { margin: 0; background: #fff; border: 1px solid var(--line); padding: 10px; }
+  .eer img { display: block; width: 100%; height: auto; }
+  .eer a { display: block; cursor: zoom-in; }
+  .eer figcaption, .shot figcaption { margin-top: 10px; color: var(--moss); font-size: 0.85rem; }
+  .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; list-style: none; margin: 0; padding: 0; }
+  .counts li { display: grid; align-content: start; gap: 2px; padding: 14px 14px 16px; background: var(--sage); border-top: 3px solid var(--olive); }
+  .counts li:nth-child(4n + 1) { border-top-color: var(--ink); }
+  .counts strong { font-size: clamp(2.2rem, 4vw, 2.9rem); font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .counts span { font-weight: 700; font-size: 0.98rem; }
+  .counts small { color: var(--moss); font-size: 0.8rem; line-height: 1.4; }
+
+  /* ---------- Inheritance ---------- */
+  .trees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 34px; }
+  .tree { padding: 22px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--olive); }
+  .tree:nth-child(2) { border-left-color: var(--ink); }
+  .tree:nth-child(3) { border-left-color: var(--amber); }
+  .tree ul { list-style: none; margin: 0; padding: 0 0 0 18px; }
+  .tree li { position: relative; padding: 8px 0 0 16px; }
+  .tree li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--sage-ink); }
+  .tree li:last-child::before { bottom: auto; height: 22px; }
+  .tree li::after { content: ""; position: absolute; left: 0; top: 22px; width: 12px; border-top: 1px solid var(--sage-ink); }
+  .node { display: inline-block; padding: 5px 10px; background: var(--sage); font-family: var(--mono); font-size: 0.82rem; }
+  .node-root { background: var(--ink); color: var(--lime); font-weight: 700; }
+  .node-leaf { background: var(--lime-pale); }
+
+  /* ---------- Normalization table (slide 4) ---------- */
+  .nf-table { margin-top: 34px; border: 1px solid var(--line); background: #fff; }
+  .nf-row { display: grid; grid-template-columns: 110px 1fr 1fr; }
+  .nf-row > span { padding: 18px 20px; font-size: 1.02rem; line-height: 1.45; color: var(--ink); border-top: 1px solid var(--line); }
+  .nf-head > span { padding: 11px 20px; background: var(--ink); color: var(--cream); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 0; }
+  .nf-row .nf { display: grid; place-items: center; background: var(--sage); font-size: 1.6rem; font-weight: 700; }
+  .nf-row > span:nth-child(3) { background: rgba(214, 229, 170, 0.28); }
+
+  /* ---------- Shared panels ---------- */
+  .formula { padding: 16px 20px; background: var(--sage); border-left: 5px solid var(--olive); }
+  .formula h3 { margin: 0 0 8px; font-size: 1.15rem; font-weight: 700; }
+  .formula p { margin: 0; color: var(--moss); line-height: 1.55; }
+  .formula .f-strong { color: var(--ink); font-weight: 700; font-size: 1.05rem; }
+  .tbl-wrap { overflow-x: auto; margin-top: 14px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 0.95rem; background: #fff; }
+  .tbl th { padding: 10px 12px; background: var(--ink); color: var(--cream); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+  .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .tbl tbody tr:nth-child(even) td { background: var(--sage-2); }
+  .tbl tr.strong td { font-weight: 700; }
+  .mono { font-family: var(--mono); font-size: 0.86rem; }
+
+  .code-fig { margin: 14px 0 0; background: var(--code); box-shadow: 0 18px 40px -24px rgba(4, 33, 42, 0.9); }
+  .code-fig figcaption { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--code-2); color: #a9c4c9; font-family: var(--mono); font-size: 0.74rem; }
+  .dots { display: inline-flex; gap: 5px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--brick); }
+  .dots i:nth-child(2) { background: var(--amber); }
+  .dots i:nth-child(3) { background: var(--growing); }
+  .code { margin: 0; padding: 16px 18px; overflow-x: auto; color: #e3ece6; font-family: var(--mono); font-size: 0.8rem; line-height: 1.65; }
+  .code :global(.k) { color: var(--lime); font-weight: 700; }
+  .code :global(.v) { color: var(--c-key); }
+  .code :global(.n) { color: var(--c-num); }
+  .code :global(.c) { color: #7d9a96; font-style: italic; }
+  .code :global(.key) { color: var(--c-key); }
+  .code :global(.s) { color: var(--c-str); }
+  .credit { margin: 0; padding: 8px 14px 12px; color: var(--lime-pale); font-size: 0.78rem; letter-spacing: 0.03em; }
+  .credit::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--lime); vertical-align: 1px; }
+
+  /* ---------- MySQL Q1 ---------- */
+  .q1-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 36px); margin-top: 28px; align-items: start; }
+  .bars { margin: 0; }
+  .bars figcaption { display: grid; gap: 8px; margin-bottom: 14px; }
+  .bars figcaption strong { font-size: 1.2rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--moss); font-size: 0.85rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { display: inline-block; width: 13px; height: 13px; }
+  .sw-olive { background: var(--olive); }
+  .sw-ink { background: var(--ink); }
+  .sw-amber { background: var(--amber); }
+  .bars ul { list-style: none; margin: 0; padding: 0 0 0 0; }
+  .bars li { display: grid; grid-template-columns: 9.5rem 1fr; align-items: center; gap: 10px; padding: 7px 0; }
+  .bar-name { font-size: 0.9rem; color: var(--ink); }
+  .bar-track { display: grid; gap: 3px; padding-right: 2.6rem; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%); }
+  .bar { position: relative; display: block; height: 13px; width: var(--w); transform-origin: left; transition: transform 1s var(--ease) 0.3s; }
+  .bar-util { background: var(--olive); }
+  .bar-att { background: var(--ink); }
+  .bar em { position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); font-style: normal; font-size: 0.72rem; color: var(--moss); font-variant-numeric: tabular-nums; }
+  .bar-axis { display: flex; justify-content: space-between; margin-left: calc(9.5rem + 10px); margin-right: 2.6rem; color: var(--sage-ink); font-size: 0.72rem; }
+  .bar-note { margin: 18px 0 0; font-size: 1rem; line-height: 1.5; }
+  .shot { margin: clamp(28px, 4vw, 40px) 0 0; }
+  .shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+
+  /* ---------- MySQL Q2 ---------- */
+  .q2 { margin-top: clamp(56px, 8vw, 96px); padding-top: clamp(40px, 6vw, 64px); border-top: 1px solid var(--line); }
+  .q2-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(20px, 3vw, 36px); margin-top: 28px; align-items: start; }
+  .seg { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 0; border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .seg i { width: 11px; height: 11px; border-radius: 50%; background: currentColor; transition: transform 0.2s; }
+  .seg[aria-pressed="true"] i { transform: scale(1.4); box-shadow: 0 0 0 3px rgba(212, 245, 73, 0.55); }
+  .seg:focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; }
+  .seg-engaged { color: var(--engaged); }
+  .seg-growing { color: #5f8a12; }
+  .seg-declining { color: #b87700; }
+  .seg-inactive { color: var(--brick); }
+  .hint { margin: 10px 0 0; color: var(--moss); font-size: 0.82rem; }
+  .scatter { margin: 0; padding: 14px; background: #fff; border: 1px solid var(--line); }
+  .scatter svg { display: block; width: 100%; height: auto; }
+  .scatter .grid { stroke: #e3e7dc; stroke-width: 1; }
+  .scatter .grid.zero { stroke: var(--sage-ink); stroke-dasharray: 4 4; }
+  .scatter .tick { fill: var(--moss); font-size: 12px; font-family: var(--sans); }
+  .scatter .axis { fill: var(--ink); font-size: 12.5px; font-weight: 700; font-family: var(--sans); }
+  .pt circle { stroke: #fff; stroke-width: 1.5; }
+  .pt text { fill: var(--ink); font-size: 12.5px; font-family: var(--sans); }
+  .pt-engaged circle { fill: var(--engaged); }
+  .pt-growing circle { fill: var(--growing); }
+  .pt-declining circle { fill: var(--amber); }
+  .pt-inactive circle { fill: var(--brick); }
+  .pt { transition: opacity 0.3s; }
+  [data-focus] .pt { opacity: 0.16; }
+  [data-focus="engaged"] .pt-engaged, [data-focus="growing"] .pt-growing, [data-focus="declining"] .pt-declining, [data-focus="inactive"] .pt-inactive { opacity: 1; }
+  [data-focus] tr[data-seg-row] td { opacity: 0.45; transition: opacity 0.3s; }
+  [data-focus="engaged"] tr[data-seg-row="engaged"] td, [data-focus="growing"] tr[data-seg-row="growing"] td, [data-focus="declining"] tr[data-seg-row="declining"] td, [data-focus="inactive"] tr[data-seg-row="inactive"] td { opacity: 1; }
+  .scatter figcaption { display: grid; gap: 2px; margin-top: 8px; text-align: center; color: var(--moss); font-size: 0.82rem; }
+  .scatter figcaption strong { color: var(--ink); font-size: 0.95rem; }
+  .code-wide { margin-top: 22px; }
+
+  /* ---------- Documents ---------- */
+  .doc-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(20px, 3vw, 36px); margin-top: 28px; align-items: start; }
+  .doc-tree { display: grid; gap: 12px; }
+  .doc-root { padding: 16px 20px; background: var(--ink); color: var(--cream); }
+  .doc-root h3 { margin: 0; color: var(--lime); font-size: 1.15rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+  .doc-root p { margin: 4px 0 0; color: #c9d4c4; }
+  .doc-branch { margin-left: 22px; padding: 14px 18px; background: var(--sage); border-left: 4px solid var(--olive); }
+  .doc-branch code { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; color: var(--ink); }
+  .doc-branch p { margin: 4px 0 0; color: var(--moss); }
+  .minor { margin: clamp(40px, 6vw, 60px) 0 0; font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 700; }
+  .totals { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; margin: 20px 0 0; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .totals li { display: grid; padding: 0 16px; border-left: 1px solid var(--line); }
+  .totals li:first-child { border-left: 0; padding-left: 0; }
+  .totals strong { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 700; line-height: 1.05; }
+  .totals span { color: var(--moss); font-size: 0.92rem; }
+
+  /* ---------- Dark stat slides ---------- */
+  .big-stats { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; margin: 30px 0 0; padding: 22px 0; border-top: 1px solid rgba(245, 245, 237, 0.18); border-bottom: 1px solid rgba(245, 245, 237, 0.18); }
+  .big-stats li { display: grid; padding: 0 20px; border-left: 1px solid rgba(245, 245, 237, 0.18); }
+  .big-stats li:first-child { border-left: 0; padding-left: 0; }
+  .big-stats strong, .grow strong { color: var(--lime); font-size: clamp(3.4rem, 8vw, 5.6rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .big-stats span, .grow span { color: #b9c6bd; font-size: 1rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 22px 0 0; padding: 0; }
+  .chips li { padding: 5px 10px; border: 1px solid rgba(214, 229, 170, 0.35); color: var(--lime-pale); font-family: var(--mono); font-size: 0.78rem; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(18px, 3vw, 32px); list-style: none; margin: 34px 0 0; padding: 0; }
+  .cols3 li { padding-top: 16px; border-top: 1px solid rgba(245, 245, 237, 0.24); }
+  .col-n { color: var(--lime); font-size: 0.8rem; font-weight: 700; }
+  .cols3 h3 { margin: 8px 0 0; font-size: 1.2rem; font-weight: 700; color: var(--cream); }
+  .cols3 p { margin: 8px 0 0; color: #b9c6bd; line-height: 1.5; }
+  .grow { display: flex; align-items: center; flex-wrap: wrap; gap: 12px clamp(18px, 4vw, 40px); margin-top: 30px; }
+  .grow > div { display: grid; }
+  .grow-arrow { color: var(--sage-ink); font-size: clamp(2rem, 4vw, 3rem); }
+  .lime-line { margin: 30px 0 0; padding-top: 16px; border-top: 1px solid rgba(245, 245, 237, 0.18); color: var(--lime); font-weight: 700; font-size: 1.08rem; }
+
+  /* ---------- MongoDB queries ---------- */
+  .m1-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 36px); margin-top: 28px; align-items: start; }
+  .demand td { white-space: nowrap; }
+  .meter { display: inline-block; width: 46px; height: 8px; margin-right: 10px; background: var(--sage); vertical-align: 1px; position: relative; overflow: hidden; }
+  .meter::after { content: ""; position: absolute; inset: 0; width: var(--w); }
+  .meter-ink::after { background: var(--ink); }
+  .meter-amber::after { background: var(--amber); }
+  .insight { margin-top: 14px; padding: 16px 20px; background: var(--sage); border-left: 5px solid var(--olive); }
+  .insight h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+  .insight p { margin: 6px 0 0; color: var(--moss); line-height: 1.5; }
+  .m2 { margin-top: clamp(56px, 8vw, 96px); padding-top: clamp(40px, 6vw, 64px); border-top: 1px solid var(--line); }
+  .m2-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(20px, 3vw, 36px); margin-top: 28px; align-items: end; }
+  .of { margin: 0; color: var(--moss); font-size: 1.15rem; }
+  .of strong { display: block; color: var(--ink); font-size: clamp(3.4rem, 7vw, 5rem); line-height: 1; font-weight: 700; }
+  .how { margin: 16px 0 0; color: var(--moss); line-height: 1.5; }
+  .m2-lead .legend { margin-top: 14px; }
+  .months { margin: 0; padding: 20px 20px 14px; background: #fff; border: 1px solid var(--line); }
+  .months ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: end; list-style: none; margin: 0; padding: 0 0 0; height: 180px; border-bottom: 2px solid var(--ink); }
+  .months li { display: grid; justify-items: center; align-content: end; height: 100%; }
+  .stack { display: flex; flex-direction: column-reverse; gap: 4px; width: min(60px, 80%); }
+  .blk { display: block; height: 52px; }
+  .blk-basic { background: var(--olive); }
+  .blk-premium { background: var(--ink); }
+  .blk-student { background: var(--amber); }
+  .m-lbl { margin-top: 8px; color: var(--moss); font-size: 0.78rem; white-space: nowrap; transform: translateY(26px); }
+  .months figcaption { margin-top: 36px; color: var(--moss); font-size: 0.82rem; }
+
+  /* ---------- End ---------- */
+  .takeaways { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; list-style: none; margin: 30px 0 0; padding: 0; }
+  .takeaways li { padding: 20px 22px; background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--olive); }
+  .takeaways li:nth-child(2) { border-top-color: var(--ink); }
+  .takeaways li:nth-child(3) { border-top-color: var(--amber); }
+  .takeaways li:nth-child(4) { border-top-color: var(--lime); }
+  .takeaways .col-n { color: var(--olive-deep); }
+  .takeaways h3 { margin: 6px 0 0; font-size: 1.2rem; font-weight: 700; }
+  .takeaways p { margin: 6px 0 0; color: var(--moss); line-height: 1.5; }
+  .stack-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 0; }
+  .stack-row span { padding: 5px 11px; background: var(--sage); font-family: var(--mono); font-size: 0.78rem; }
+  .team-line { margin: 22px 0 0; color: var(--moss); font-size: 0.9rem; line-height: 1.6; }
+  .team-line span { color: var(--ink); font-weight: 700; margin-right: 6px; }
+  .end-nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .end-nav a { color: var(--ink); font-weight: 700; text-decoration: none; }
+  .end-nav a:hover { color: var(--olive-deep); }
+
+  .nf-head > span:nth-child(3) { background: var(--ink); }
+  .grow .grow-arrow { color: var(--olive); font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1; }
+  .shot { max-width: 820px; margin-left: auto; margin-right: auto; }
+  .q1-grid > *, .q2-grid > *, .doc-grid > *, .m1-grid > *, .m2-grid > *, .design-grid > *, .cover-grid > * { min-width: 0; }
+  .formula h3, .formula p { overflow-wrap: anywhere; }
+
+  /* ---------- Reveal motion ---------- */
+  :global(html.bb-js) .bb .rv { opacity: 0; transform: translateY(22px); transition: opacity 0.8s var(--ease) calc(var(--i, 0) * 70ms), transform 0.8s var(--ease) calc(var(--i, 0) * 70ms); }
+  :global(html.bb-js) .bb .is-in .rv { opacity: 1; transform: none; }
+  :global(html.bb-js) .bb .cover-art.rv { transform: scale(0.94) rotate(3deg); }
+  :global(html.bb-js) .bb .is-in .cover-art.rv { transform: none; }
+  :global(html.bb-js) .bb .bar { transform: scaleX(0); }
+  :global(html.bb-js) .bb .is-in .bar { transform: scaleX(1); }
+  :global(html.bb-js) .bb .art-pulse { stroke-dashoffset: 360; transition: stroke-dashoffset 1.6s var(--ease) 0.5s; }
+  :global(html.bb-js) .bb .is-in .art-pulse { stroke-dashoffset: 0; }
   @media (prefers-reduced-motion: reduce) {
-    :global(html.story-js) .rv,
-    :global(html.story-js) .is-in .rv {
-      opacity: 1;
-      transform: none;
-      transition: none;
-    }
-    :global(html.story-js) .eer-frame.rv,
-    :global(html.story-js) .is-in .eer-frame.rv {
-      transform: none;
-    }
-    :global(html.story-js) .chap-hero .pulse path {
-      stroke-dashoffset: 0;
-      animation: none;
-    }
-    .progress-bar span,
-    .progress-dots a {
-      transition: none;
-    }
+    :global(html.bb-js) .bb .rv, :global(html.bb-js) .bb .cover-art.rv, :global(html.bb-js) .bb .bar, :global(html.bb-js) .bb .art-pulse { opacity: 1; transform: none; transition: none; stroke-dashoffset: 0; }
+    .scroll-cue span { animation: none; }
   }
 
-  /* ---------- responsive ---------- */
-  @media (max-width: 900px) {
-    .grid-4,
-    .queries {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .eer-layout,
-    .versus,
-    .code-pair {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .trees {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-    .trees .tree:first-child {
-      grid-column: 1 / -1;
-    }
-    .counts {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+  /* ---------- Responsive ---------- */
+  @media (max-width: 860px) {
+    .cover-grid, .design-grid, .q1-grid, .q2-grid, .doc-grid, .m1-grid, .m2-grid { grid-template-columns: 1fr; }
+    .cover-art { max-width: 360px; justify-self: center; width: 100%; }
+    .team-grid { grid-template-columns: repeat(3, 1fr); }
+    .trees, .cols3 { grid-template-columns: 1fr; }
   }
-
-  @media (max-width: 760px) {
-    .chap {
-      min-height: 0;
-      padding: 56px 0;
-    }
-    .chap-hero {
-      padding-top: 64px;
-    }
-    .progress-dots,
-    .progress-home {
-      display: none;
-    }
-    .progress {
-      padding-left: 14px;
-    }
-    .grid-4,
-    .grid-3,
-    .queries,
-    .trees,
-    .takeaways,
-    .results {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .counts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .form {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
-    }
-    .arrow {
-      display: none;
-    }
-    .eer-frame,
-    :global(html.story-js) .is-in .eer-frame.rv {
-      transform: none;
-    }
-    :global(html.story-js) .eer-frame.rv {
-      transform: translateY(26px);
-    }
+  @media (max-width: 620px) {
+    .bb-progress-label, .bb-progress-dots { display: none; }
+    .slide-head { grid-template-columns: 1fr auto; }
+    .sh-tag { display: none; }
+    .brief-grid, .takeaways { grid-template-columns: 1fr; }
+    .team-grid { grid-template-columns: repeat(2, 1fr); font-size: 0.92rem; }
+    .counts { grid-template-columns: 1fr 1fr; }
+    .nf-row { grid-template-columns: 1fr; }
+    .nf-head span:nth-child(n + 2) { display: none; }
+    .nf-head span:first-child::after { content: " · before and after"; }
+    .nf-row .nf { place-items: start; padding: 10px 20px; font-size: 1.2rem; }
+    .nf-row > span:nth-child(2)::before { content: "Before "; font-weight: 700; color: var(--brick); }
+    .nf-row > span:nth-child(3)::before { content: "After "; font-weight: 700; color: var(--olive-deep); }
+    .bars li { grid-template-columns: 1fr; gap: 4px; }
+    .bar-axis { margin-left: 0; }
+    .totals, .big-stats { grid-template-columns: 1fr 1fr; row-gap: 16px; }
+    .totals li:nth-child(3), .big-stats li:nth-child(3) { border-left: 0; padding-left: 0; }
+    .doc-branch { margin-left: 12px; }
+    .code { font-size: 0.72rem; }
+    .m-lbl { font-size: 0.68rem; }
   }
 </style>
 
 <script>
   const root = document.documentElement;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const chaps = Array.from(document.querySelectorAll(".chap"));
+  const chaps = Array.from(document.querySelectorAll(".bb .chap")) as HTMLElement[];
   const label = document.querySelector("[data-progress-label]");
   const numEl = document.querySelector("[data-progress-num]");
-  const bar = document.querySelector("[data-progress-bar]");
+  const bar = document.querySelector("[data-progress-bar]") as HTMLElement | null;
   const dots = Array.from(document.querySelectorAll("[data-dot]"));
   const labels = dots.map((d) => d.textContent?.split(": ").slice(1).join(": ") ?? "");
 
-  if ("IntersectionObserver" in window) {
-    root.classList.add("story-js");
+  // Segment spotlight on the k-means chart
+  const segRoot = document.querySelector("[data-seg-root]");
+  const segBtns = Array.from(document.querySelectorAll("[data-seg]"));
+  function toggleSeg(btn: Element) {
+    if (!(segRoot instanceof HTMLElement)) return;
+    const key = btn.getAttribute("data-seg") || "";
+    const on = segRoot.dataset.focus === key;
+    if (on) delete segRoot.dataset.focus;
+    else segRoot.dataset.focus = key;
+    for (const o of segBtns) o.setAttribute("aria-pressed", String(!on && o === btn));
+  }
+  for (const btn of segBtns) btn.addEventListener("click", () => toggleSeg(btn));
 
+  if ("IntersectionObserver" in window) {
+    root.classList.add("bb-js");
     const countUp = (el: HTMLElement) => {
       const target = Number(el.dataset.count);
       if (reduce || !target) return;
       const start = performance.now();
-      const dur = 900;
       const tick = (now: number) => {
-        const p = Math.min(1, (now - start) / dur);
+        const p = Math.min(1, (now - start) / 900);
         el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
         if (p < 1) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     };
-
     const reveal = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (!e.isIntersecting) continue;
-          const el = e.target as HTMLElement;
+          const el = e.target;
           el.classList.add("is-in");
-          el.querySelectorAll("[data-count]").forEach(countUp);
+          el.querySelectorAll("[data-count]").forEach((n) => { if (n instanceof HTMLElement) countUp(n); });
           reveal.unobserve(el);
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
+      { threshold: 0.06, rootMargin: "0px 0px -6% 0px" },
     );
     chaps.forEach((c) => reveal.observe(c));
-
     const setActive = (i: number) => {
       if (label) label.textContent = labels[i] || "";
       if (numEl) numEl.textContent = String(i + 1).padStart(2, "0");
@@ -1262,9 +1080,7 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     };
     const spy = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.chapter));
-        }
+        for (const e of entries) if (e.isIntersecting) setActive(Number(e.target.getAttribute("data-chapter")));
       },
       { rootMargin: "-45% 0px -50% 0px" },
     );
