@@ -1,0 +1,367 @@
+---
+import StoryShell from "../../components/story/StoryShell.astro";
+import StoryEnd from "../../components/story/StoryEnd.astro";
+import Slide from "../../components/story/GiftCirclesSlide.astro";
+import { getProject } from "../../data/projects";
+
+const project = getProject("gift-circles")!;
+
+const chapters = [
+  { id: "start", label: "Intro" },
+  { id: "brief", label: "The brief" },
+  { id: "idea", label: "The idea" },
+  { id: "picks", label: "The picks" },
+  { id: "data", label: "The trend data" },
+  { id: "calendar", label: "Dates and reminders" },
+  { id: "card", label: "The handwritten card" },
+  { id: "checks", label: "The checks" },
+  { id: "takeaways", label: "Takeaways" },
+];
+const total = chapters.length;
+const pad = (v: number) => String(v).padStart(2, "0");
+
+const challenges = [
+  { t: "Tell Walmart about the recipient", d: "Interests, budget, delivery place and date, through a simple interface." },
+  { t: "Ranked by trending signals", d: "What is popular on social media, top rated, and popular in the region." },
+  { t: "Refine the criteria", d: "Let the selection evolve as the shopper changes their mind." },
+  { t: "Remember, and let me clear it", d: "Know last year's gift, with preferences the shopper can adjust or erase." },
+  { t: "A personal message", d: "In the shopper's style, without writing one from scratch every time." },
+  { t: "End to end", d: "From the recipient's details to the cart and an on-time delivery." },
+];
+
+const steps = [
+  { c: "c1", t: "Snap the vibe", d: "Paste a wishlist or a photo, then edit the interest tags." },
+  { c: "c2", t: "Smart nudge", d: "A prompt with three picks about ten days before the occasion." },
+  { c: "c3", t: "Picks with a reason", d: "Each card says why: trending, highly rated, or popular nearby." },
+  { c: "c4", t: "Group gifting", d: "Share a link, chip in, and check out once the gift is funded." },
+  { c: "c5", t: "Arrives on time", d: "Only gifts that can arrive by the date, with pickup as a backup." },
+  { c: "c6", t: "Handwritten card", d: "Digitize a handwritten note for a card in the package." },
+];
+
+const challengeChips = [
+  "Simple interface",
+  "Trends and refinement",
+  "Preference memory",
+  "Personal messages",
+  "End-to-end delivery",
+  "Registry and cart fit",
+  "Privacy flexibility",
+  "External signals",
+  "Marketplace growth",
+  "Differentiation",
+];
+
+const pickSteps = [
+  { k: "1", t: "Build a profile", d: "Age, relationship, interests, occasion, budget, needed-by date, and an avoid list." },
+  { k: "2", t: "Filter hard", d: "Price within budget, a fitting age range, and nothing from the avoid list." },
+  { k: "3", t: "Match the trend", d: "Listings are matched to what people post and search for in each interest." },
+  { k: "4", t: "One pick per interest", d: "Each card carries one plain line on why it is trending." },
+  { k: "5", t: "Hand off to Sparky", d: "A prompt of at most 500 characters plus a one-tap Walmart cart link." },
+];
+
+const posts = [
+  { l: "Coffee", v: 12438 },
+  { l: "Espresso and latte", v: 10849 },
+  { l: "Crafts and DIY", v: 7986 },
+  { l: "Sourdough and bread", v: 4495 },
+  { l: "Gardening", v: 4369 },
+  { l: "Plant propagation", v: 2984 },
+];
+const maxPosts = posts[0].v;
+
+const blocked = ["TikTok", "Reddit", "Pinterest per-interest pages", "walmart.com search"];
+
+const dateRows = [
+  { k: "01", t: "Every date in one place", d: "Birthdays, holidays, custom events, and a pick-a-gift-by date, color-coded by recipient." },
+  { k: "02", t: "Month and agenda views", d: "Click a day to see that person's current picks, or add a profile or event on that date." },
+  { k: "03", t: "Export to a calendar", d: "Every event and pick-by date downloads as a .ics file." },
+  { k: "04", t: "Opt-in email reminders", d: "14, 7, and 2 days before each pick-by date, with a confirmation link and one-click unsubscribe." },
+];
+
+const cardRows = [
+  { k: "01", t: "Photograph the ink", d: "A photo of handwriting on white paper becomes a transparent PNG. Only the ink is kept." },
+  { k: "02", t: "Tune it", d: "Ink strength, speck removal, ink color, and trimming of empty space." },
+  { k: "03", t: "Add it to a card", d: "Pick a card style, then place handwriting or typed notes and download the card as a PNG." },
+  { k: "04", t: "Friends add to it", d: "People contribute through an invite link, and the card updates live every few seconds." },
+];
+
+const ptThree = [
+  { l: "Earlier model", v: 79.3, cls: "" },
+  { l: "Social variants", v: 88.3, cls: "hi" },
+  { l: "Flat control", v: 89.2, cls: "warn" },
+];
+
+const takeaways = [
+  { t: "Start from the date.", d: "A reminder before the shopper starts searching is the part the case found missing." },
+  { t: "Show the reason.", d: "Every pick carries a short line on why it is trending, so the ranking stays transparent." },
+  { t: "Coverage is not accuracy.", d: "Trend data on 96.2% of interests does not show that the picks are more accurate. A flat control scored as high." },
+  { t: "Evidence before trend.", d: "The refinement requires proof of the interest first, and returns fewer picks when the catalog has no good match." },
+];
+---
+
+<StoryShell
+  project={project}
+  theme="navy"
+  chapters={chapters}
+  bar="#243056"
+  accentText="#243056"
+  hero={{
+    line: "Never miss a gift, never miss the date.",
+    tag: "Walmart Case Competition",
+    blurb: "A UC Berkeley MAnalytics team project: a gift finder that ranks real Walmart listings by what is trending, with a calendar, reminders, and a handwritten card. Not affiliated with Walmart.",
+    art: "M60 30 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M110 30 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M160 30 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M210 30 H600",
+    large: true,
+  }}
+>
+  <!-- 02 · The brief -->
+  <Slide id="brief" n={2} total={total} eyebrow="The brief">
+    <Fragment slot="title">Gifting takes time. <span class="muted">Walmart asked for a concierge.</span></Fragment>
+    <p class="gc-lede rv" style="--i:1">The case: customers decide what to buy, search a huge assortment, stay in budget, check delivery dates, and add a personal message. Walmart Gift Concierge would bring discovery, personalization, and delivery into one guided experience.</p>
+    <div class="gc-two">
+      <div class="gc-card rv" style="--i:2">
+        <div class="gc-card-h">Six customer challenges from the case</div>
+        <div class="gc-card-b">
+          <ol class="gc-rows">
+            {challenges.map((c, i) => (
+              <li><span class="gc-ic">{pad(i + 1)}</span><div><strong>{c.t}</strong><span class="d">{c.d}</span></div></li>
+            ))}
+          </ol>
+        </div>
+      </div>
+      <div class="gc-col">
+        <figure class="gc-card gc-shot rv" style="--i:3">
+          <div class="gc-card-h">Customer problem</div>
+          <img src="/media/gift-circles/story/brief.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Slide titled A gift starts with a person and a deadline, with three cards: find a gift that fits, stay on budget, and make it personal and on time." />
+          <figcaption>From the Gift Circles case slides.</figcaption>
+        </figure>
+        <div class="gc-card rv" style="--i:4">
+          <div class="gc-card-h">And five business questions</div>
+          <div class="gc-card-b"><p>Integrate with Walmart's current interface and registry. Respect privacy and let customers choose what they share. Pick useful external signals. Offer an equivalent when a trending product is not at Walmart. Grow third-party marketplace partnerships.</p></div>
+        </div>
+      </div>
+    </div>
+  </Slide>
+
+  <!-- 03 · The idea -->
+  <Slide id="idea" n={3} total={total} eyebrow="The idea">
+    <Fragment slot="title">Never miss a gift, <span class="muted">never miss the date.</span></Fragment>
+    <p class="gc-lede rv" style="--i:1">The team's proposal puts the brief, the picks, the group, and the delivery promise into one flow inside the existing Walmart experience.</p>
+    <ol class="gc-flow">
+      {steps.map((s, i) => (
+        <li class={"gc-step rv " + s.c} style={"--i:" + (i + 2)}><b>{s.t}</b><span>{s.d}</span></li>
+      ))}
+    </ol>
+    <div class="gc-card rv" style="--i:8; margin-top:22px">
+      <div class="gc-card-h">Case challenges the proposal addresses</div>
+      <div class="gc-card-b">
+        <ul class="gc-chips">
+          {challengeChips.map((c) => <li class="gc-chip">{c}</li>)}
+        </ul>
+        <p style="margin-top:12px">The prototype builds the picks, the calendar and reminders, and the handwritten, shared card.</p>
+      </div>
+    </div>
+  </Slide>
+
+  <!-- 04 · The picks -->
+  <Slide id="picks" n={4} total={total} eyebrow="The prototype">
+    <Fragment slot="title">One pick <span class="muted">for each interest.</span></Fragment>
+    <div class="gc-two">
+      <div class="gc-col">
+      <figure class="gc-card gc-shot rv" style="--i:2">
+        <div class="gc-card-h">Gift picks</div>
+        <a href={project.hero.src} target="_blank" rel="noopener noreferrer"><img src={project.hero.src} width="1600" height="1100" loading="lazy" decoding="async" alt={project.hero.alt} /></a>
+        <figcaption>{project.hero.caption} Select to open full size.</figcaption>
+      </figure>
+      <div class="gc-card rv" style="--i:3">
+        <div class="gc-card-h">On every card</div>
+        <div class="gc-card-b"><p>A Trending tag only when the signal is real, and one plain line saying why, such as "Trending on Instagram and X: 31 recent mentions". Prices and listings are snapshots of public walmart.com pages, so shoppers confirm price and stock there.</p></div>
+      </div>
+      </div>
+      <div class="gc-col">
+        <ul class="gc-stats gc-stats-2">
+          <li class="gc-stat gc-stat-dark rv" style="--i:3"><strong data-count="197">197</strong><span>Listings</span><small>Real walmart.com products in the shipped catalog</small></li>
+          <li class="gc-stat rv" style="--i:4"><strong data-count="500">500</strong><span>Characters</span><small>Cap on the Sparky prompt</small></li>
+        </ul>
+        <div class="gc-card rv" style="--i:5">
+          <div class="gc-card-h">How a pick is made</div>
+          <div class="gc-card-b">
+            <ol class="gc-rows">
+              {pickSteps.map((s) => (
+                <li><span class="gc-ic">{s.k}</span><div><strong>{s.t}</strong><span class="d">{s.d}</span></div></li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Slide>
+
+  <!-- 05 · The data -->
+  <Slide id="data" n={5} total={total} eyebrow="The trend data">
+    <Fragment slot="title">Ranked by <span class="muted">what people are posting.</span></Fragment>
+    <p class="gc-lede rv" style="--i:1">A dated snapshot from December 4, 2026 of public pages and posts, matched to each interest.</p>
+    <div class="gc-two">
+      <div class="gc-col">
+        <ul class="gc-stats">
+          <li class="gc-stat gc-stat-dark rv" style="--i:2"><strong>598</strong><span>X posts read</span><small>59,101 counted over 7 days, in 24 interest groups</small></li>
+          <li class="gc-stat rv" style="--i:3"><strong data-count="23">23</strong><span>of 24 on Instagram</span><small>843 related searches and 276 reels</small></li>
+          <li class="gc-stat gc-stat-text rv" style="--i:4"><strong>Pinterest</strong><span>Category level</span><small>Trends preview, not per interest</small></li>
+        </ul>
+        <div class="gc-card rv" style="--i:5">
+          <div class="gc-card-h">X posts counted in 7 days, by interest group</div>
+          <div class="gc-card-b">
+            <ul class="gc-bars">
+              {posts.map((p, i) => (
+                <li class={"gc-bar-row" + (i === 0 ? " hi" : "")} style={"--i:" + i}>
+                  <span class="l">{p.l}</span>
+                  <span class="gc-track"><i style={"width:" + ((p.v / maxPosts) * 100).toFixed(1) + "%"}></i></span>
+                  <span class="v">{p.v.toLocaleString("en-US")}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div class="gc-card rv" style="--i:6">
+          <div class="gc-card-h">Blocked, reported, not worked around</div>
+          <div class="gc-card-b">
+            <ul class="gc-chips">
+              {blocked.map((b) => <li class="gc-chip gc-chip-warn">{b}</li>)}
+            </ul>
+          </div>
+        </div>
+      </div>
+      <figure class="gc-card gc-shot rv" style="--i:3">
+        <div class="gc-card-h">About the data, in the app</div>
+        <a href={project.gallery[2].src} target="_blank" rel="noopener noreferrer"><img src={project.gallery[2].src} width="1400" height="963" loading="lazy" decoding="async" alt={project.gallery[2].alt} /></a>
+        <figcaption>The app explains its sources and lists the trend signals for each interest. Select to open full size.</figcaption>
+      </figure>
+    </div>
+  </Slide>
+
+  <!-- 06 · Dates and reminders -->
+  <Slide id="calendar" n={6} total={total} eyebrow="Dates and reminders">
+    <Fragment slot="title">Remember the date <span class="muted">so the shopper does not have to.</span></Fragment>
+    <div class="gc-two gc-two-cal">
+      <div class="gc-col">
+        <figure class="gc-card gc-shot rv" style="--i:2">
+          <div class="gc-card-h">Gift calendar, December 2026</div>
+          <a href="/media/gift-circles/story/calendar.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/calendar.webp" width="1280" height="1059" loading="lazy" decoding="async" alt="Gift calendar for December 2026 in month view, with color-coded birthdays, holidays, and pick-by dates, and a panel of picks for the selected day." /></a>
+          <figcaption>Month view with a selected day and that person's picks. Select to open full size.</figcaption>
+        </figure>
+        <div class="gc-card rv" style="--i:3">
+          <div class="gc-card-b">
+            <ol class="gc-rows">
+              {dateRows.map((r) => (
+                <li><span class="gc-ic">{r.k}</span><div><strong>{r.t}</strong><span class="d">{r.d}</span></div></li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+      <figure class="gc-card gc-shot rv" style="--i:4">
+        <div class="gc-card-h">Reminder email</div>
+        <img src="/media/gift-circles/story/email.webp" width="700" height="1146" loading="lazy" decoding="async" alt="A Gift Circles reminder email titled Gift picks for Maya, listing one pick per interest with price, a trending line, and a View on Walmart link." />
+        <figcaption>Emails list the current picks. Without credentials the app writes them to disk and sends nothing.</figcaption>
+      </figure>
+    </div>
+  </Slide>
+
+  <!-- 07 · The handwritten card -->
+  <Slide id="card" n={7} total={total} eyebrow="The handwritten card">
+    <Fragment slot="title">A personal note, <span class="muted">written together.</span></Fragment>
+    <p class="gc-lede rv" style="--i:1">The case asked for a message in the shopper's own style. The prototype turns real handwriting into a card that friends can add to.</p>
+    <div class="gc-two gc-two-card">
+      <div class="gc-col">
+        <figure class="gc-card gc-shot rv" style="--i:2">
+          <div class="gc-card-h">Handwriting scanner</div>
+          <img src="/media/gift-circles/story/ink.webp" width="520" height="580" loading="lazy" decoding="async" alt="Handwriting scanner showing the words Happy Birthday and love, Maya as ink on a transparent background, with sliders for ink strength and specks." />
+          <figcaption>Photo of ink on paper, turned into a transparent PNG.</figcaption>
+        </figure>
+        <div class="gc-card rv" style="--i:4">
+          <div class="gc-card-b">
+            <ol class="gc-rows">
+              {cardRows.map((r) => (
+                <li><span class="gc-ic">{r.k}</span><div><strong>{r.t}</strong><span class="d">{r.d}</span></div></li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+      <div class="gc-col">
+        <figure class="gc-card gc-shot rv" style="--i:3">
+          <div class="gc-card-h">Collaborative gift card</div>
+          <a href="/media/gift-circles/story/card.webp" target="_blank" rel="noopener noreferrer"><img src="/media/gift-circles/story/card.webp" width="1280" height="1107" loading="lazy" decoding="async" alt="Gift card designer with a card titled For Maya, handwriting placed on the card, typed messages from contributors, and a list of contributors." /></a>
+          <figcaption>A shared card with handwriting, typed messages, and a contributor list. Select to open full size.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </Slide>
+
+  <!-- 08 · The checks -->
+  <Slide id="checks" n={8} total={total} eyebrow="The checks">
+    <Fragment slot="title">What the checks <span class="muted">actually say.</span></Fragment>
+    <div class="gc-two">
+      <div class="gc-col">
+        <ul class="gc-stats gc-stats-2">
+          <li class="gc-stat gc-stat-dark rv" style="--i:1"><strong>96.2%</strong><span>Trend coverage</span><small>84 of 88 interests had social data</small></li>
+          <li class="gc-stat rv" style="--i:2"><strong data-count="48">48</strong><span>Profiles tested</span><small>0 budget violations, 0 age gaps over 3 years, 0 avoid-list conflicts</small></li>
+        </ul>
+        <div class="gc-card rv" style="--i:3">
+          <div class="gc-card-h">Precision at 3, against team-written labels</div>
+          <div class="gc-card-b">
+            <ul class="gc-bars">
+              {ptThree.map((p, i) => (
+                <li class={"gc-bar-row " + p.cls} style={"--i:" + i}>
+                  <span class="l">{p.l}</span>
+                  <span class="gc-track"><i style={"width:" + p.v + "%"}></i></span>
+                  <span class="v">{p.v}%</span>
+                </li>
+              ))}
+            </ul>
+            <p style="margin-top:12px">The labels are synthetic. A flat control with a constant trend score did as well as the real signal, so the lift comes from matching the interest, not from freshness. The team does not claim that trends make picks more accurate.</p>
+          </div>
+        </div>
+      </div>
+      <div class="gc-col">
+        <div class="gc-card rv" style="--i:2">
+          <div class="gc-card-h">Recommendation refinement: stricter evidence</div>
+          <div class="gc-card-b">
+            <p>A later refinement requires evidence for the interest before any trend boost. It was checked on 28 fictional profiles, original code against refined code.</p>
+            <table class="gc-table" style="margin-top:10px">
+              <thead><tr><th>Check</th><th>Original</th><th>Refined</th></tr></thead>
+              <tbody>
+                <tr><td>Picks returned</td><td>68</td><td>53</td></tr>
+                <tr><td>Profiles with 3+ picks</td><td>21</td><td>15</td></tr>
+                <tr><td>Profiles with no picks</td><td>4</td><td>7</td></tr>
+                <tr><td>Filter violations</td><td>0</td><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="gc-card rv" style="--i:3">
+          <div class="gc-card-h">What it changed</div>
+          <div class="gc-card-b">
+            <p>For a pasta profile, the original included an unrelated pour-over coffee maker. The refined ranker returns two pasta products only.</p>
+            <p>The tradeoff is fewer picks. The shipped catalog is narrow, so more verified listings would be needed for better coverage.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Slide>
+
+  <!-- 09 · Takeaways -->
+  <Slide id="takeaways" n={9} total={total} eyebrow="Takeaways">
+    <Fragment slot="title">What to keep <span class="muted">from Gift Circles.</span></Fragment>
+    <ol class="gc-takes">
+      {takeaways.map((t, i) => (
+        <li class="gc-card rv" style={"--i:" + (i + 1)}>
+          <div class="gc-card-h">{pad(i + 1)}</div>
+          <div class="gc-card-b"><h3>{t.t}</h3><p>{t.d}</p></div>
+        </li>
+      ))}
+    </ol>
+    <div class="gc-end">
+      <StoryEnd project={project} i={6} note={false} teamLabel="Team 4 Calgorithms" />
+    </div>
+  </Slide>
+</StoryShell>
