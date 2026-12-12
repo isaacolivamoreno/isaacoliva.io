@@ -1,0 +1,53 @@
+/* Design tokens. Change the look of the page here. */
+
+:root {
+  --canvas: #e4e1db;
+  --sheet: #f3f2ee;
+  --card: #fffcf9;
+  --ink: #1c1b19;
+  --ink-soft: #5f5b56;
+  --ink-faint: #8a847c;
+  --line: rgba(40, 32, 24, 0.08);
+  --shadow-sheet: 0 24px 60px rgba(60, 48, 30, 0.08);
+  --shadow-card: 0 1px 2px rgba(40, 30, 20, 0.04), 0 10px 24px rgba(40, 30, 20, 0.05);
+  --radius-sheet: 28px;
+  --radius-card: 20px;
+  --radius-pill: 999px;
+  --green: #2fbe63;
+  --avatar: #e23b16;
+  --focus: #1c1b19;
+  --font: "Instrument Sans Variable", "Instrument Sans", "Avenir Next", "Segoe UI", sans-serif;
+
+  /* Project panel colors. Each theme class in global.css points here. */
+  --ink-bg: #17160f;
+  --ink-fg: #f7f2e8;
+  --ink-muted: rgba(247, 242, 232, 0.74);
+  --ink-tab: #2a5fe0;
+  --ink-tab-fg: #ffffff;
+
+  --yellow-bg: #f0c53a;
+  --yellow-fg: #1b1812;
+  --yellow-muted: rgba(27, 24, 18, 0.72);
+  --yellow-tab: #f0c53a;
+  --yellow-tab-fg: #1b1812;
+
+  --forest-bg: #1c3d34;
+  --forest-fg: #f3f7f2;
+  --forest-muted: rgba(243, 247, 242, 0.76);
+  --forest-tab: #1c3d34;
+  --forest-tab-fg: #f3f7f2;
+
+  --coral-bg: #ef6d4a;
+  --coral-fg: #1c120f;
+  --coral-muted: rgba(28, 18, 15, 0.74);
+  --coral-tab: #ef6d4a;
+  --coral-tab-fg: #1c120f;
+
+  --navy-bg: #243056;
+  --navy-fg: #f4f6fb;
+  --navy-muted: rgba(244, 246, 251, 0.76);
+  --navy-tab: #243056;
+  --navy-tab-fg: #f4f6fb;
+
+  --space-page: clamp(16px, 3vw, 36px);
+}

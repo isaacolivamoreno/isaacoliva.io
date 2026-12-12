@@ -1,0 +1,31 @@
+---
+import Base from "../layouts/Base.astro";
+import Bento from "../components/Bento.astro";
+import Hero from "../components/Hero.astro";
+import ProjectStack from "../components/ProjectStack.astro";
+import { absoluteUrl, site } from "../data/site";
+import { projects } from "../data/projects";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  url: site.url,
+  description: site.description,
+  affiliation: {
+    "@type": "CollegeOrUniversity",
+    name: "University of California, Berkeley",
+  },
+  homeLocation: {
+    "@type": "Place",
+    name: site.location,
+  },
+  sameAs: [site.github, site.linkedin],
+};
+---
+
+<Base path="/" jsonLd={jsonLd} image={absoluteUrl("/og.png")}>
+  <Hero />
+  <Bento />
+  <ProjectStack projects={projects} />
+</Base>

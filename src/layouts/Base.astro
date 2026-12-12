@@ -1,0 +1,71 @@
+---
+import "@fontsource-variable/instrument-sans/wght.css";
+import "../styles/tokens.css";
+import "../styles/global.css";
+import { absoluteUrl, site } from "../data/site";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  path?: string;
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title = site.title,
+  description = site.description,
+  image = "/og.png",
+  path = "/",
+  jsonLd,
+} = Astro.props;
+
+const fullTitle =
+  title === site.title ? `${site.name} · UC Berkeley MAnalytics` : `${title} · ${site.name}`;
+const canonical = absoluteUrl(path);
+const imageUrl = image.startsWith("http") ? image : absoluteUrl(image);
+const year = 2026;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={site.name} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#e4e1db" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replaceAll("<", "\\u003c")} />}
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <div class="canvas">
+      <main class="sheet" id="content">
+        <p class="domain"><span>{site.domain}</span></p>
+        <slot />
+        <footer class="site-footer">
+          <span>© {year} {site.name}</span>
+          <span class="footer-links">
+            <a href={site.github}>GitHub</a>
+            <a href={site.linkedin}>LinkedIn</a>
+          </span>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

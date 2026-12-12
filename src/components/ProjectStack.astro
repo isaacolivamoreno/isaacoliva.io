@@ -1,0 +1,50 @@
+---
+import type { Project } from "../data/projects";
+
+interface Props {
+  projects: Project[];
+}
+
+const { projects } = Astro.props;
+---
+
+<section class="projects" id="projects" aria-labelledby="projects-heading">
+  <div class="projects-intro">
+    <h2 id="projects-heading">Projects</h2>
+    <p>Coursework, a case competition, and a hackathon. Personal projects can be added the same way.</p>
+  </div>
+  <div class="stack">
+    {
+      projects.map((project, index) => (
+        <article
+          class={`panel theme-${project.theme}`}
+          style={`z-index: ${index + 1}; --tab-slot: ${(index % 5) / 4}`}
+        >
+          <a class="panel-link" href={`/projects/${project.slug}/`}>
+            <span class="tab">Project {project.number}</span>
+            <div class="panel-copy">
+              <p class="panel-meta">
+                <span class="meta-dot" aria-hidden="true"></span>
+                {project.meta}
+              </p>
+              <h3>{project.title}</h3>
+              <p class="tagline">{project.tagline}</p>
+              <span class="view">
+                View project <span aria-hidden="true">↗</span>
+              </span>
+            </div>
+            <div class={`taped ${index % 2 === 0 ? "taped-right" : "taped-left"}`}>
+              <span class="tape tape-a" aria-hidden="true"></span>
+              <span class="tape tape-b" aria-hidden="true"></span>
+              <img
+                src={(project.panel ?? project.hero).src}
+                alt=""
+                style={`object-fit: ${(project.panel ?? project.hero).fit}`}
+              />
+            </div>
+          </a>
+        </article>
+      ))
+    }
+  </div>
+</section>

@@ -1,0 +1,191 @@
+---
+import Base from "../../layouts/Base.astro";
+import { absoluteUrl, site } from "../../data/site";
+import { pendingLinks, projects, visibleLinks, type Project } from "../../data/projects";
+
+export function getStaticPaths() {
+  return projects.map((project) => ({
+    params: { slug: project.slug },
+    props: { project },
+  }));
+}
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const path = `/projects/${project.slug}/`;
+const description = project.lede;
+const shown = visibleLinks(project);
+const pending = pendingLinks(project);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CreativeWork",
+  name: project.title,
+  headline: project.tagline,
+  description: project.lede,
+  url: absoluteUrl(path),
+  author: {
+    "@type": "Person",
+    name: site.name,
+    url: site.url,
+  },
+  image: absoluteUrl(project.hero.src),
+};
+---
+
+<Base
+  title={project.title}
+  description={description}
+  path={path}
+  image={project.hero.src}
+  jsonLd={jsonLd}
+>
+  <article class="detail">
+    <a class="back" href="/#projects">← All projects</a>
+    <p class="kicker">Project {project.number} · {project.meta}</p>
+    <h1>{project.title}</h1>
+    <p class="lede">{project.lede}</p>
+
+    <div class="link-row">
+      {
+        shown.map((link) => (
+          <a href={link.href} {...(link.href.startsWith("http") || link.href.endsWith(".pdf") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+            {link.label}
+          </a>
+        ))
+      }
+      {pending.map((link) => <p class="pending">{link.pendingLabel}</p>)}
+    </div>
+
+    <ul class="stats">
+      {
+        project.stats.map((stat) => (
+          <li>
+            <strong>{stat.value}</strong>
+            <span>{stat.label}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <figure class:list={["hero-figure", `fit-${project.hero.fit}`]}>
+      <img src={project.hero.src} alt={project.hero.alt} />
+      <figcaption>{project.hero.caption}</figcaption>
+    </figure>
+
+    <div class="detail-grid">
+      {
+        project.role && (
+          <section class="card prose-card">
+            <h2>Role</h2>
+            <p>{project.role}</p>
+          </section>
+        )
+      }
+      <section class="card team-card">
+        <h2>Team</h2>
+        <ul class="team-list">
+          {
+            project.team.map((person) => (
+              <li>
+                {person.name}
+                {person.detail && <small>{person.detail}</small>}
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+
+    {
+      project.sections.map((section) => (
+        <section class="section-block">
+          <h2>{section.heading}</h2>
+          {section.paragraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </section>
+      ))
+    }
+
+    <p class="stack-line">Stack: {project.stack.join(" · ")}</p>
+
+    {
+      project.appShots && (
+        <section class="diagram-list" aria-labelledby="the-app">
+          <h2 id="the-app">The app</h2>
+          {
+            project.appShots.map((shot) => (
+              <figure>
+                <a href={shot.full} target="_blank" rel="noopener noreferrer">
+                  <img src={shot.src} alt={shot.alt} />
+                </a>
+                <figcaption>
+                  {shot.caption}
+                  <span class="diagram-open">Full size</span>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </section>
+      )
+    }
+
+    {
+      project.diagrams && (
+        <section class="diagram-list" aria-labelledby="database-design">
+          <h2 id="database-design">Database design</h2>
+          {
+            project.diagrams.map((diagram) => (
+              <figure>
+                <a href={diagram.full} target="_blank" rel="noopener noreferrer">
+                  <img src={diagram.src} alt={diagram.alt} />
+                </a>
+                <figcaption>
+                  {diagram.caption}
+                  <span class="diagram-open">Full size</span>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </section>
+      )
+    }
+
+    {
+      project.photos && (
+        <section class="photo-gallery" aria-label="Photos">
+          <h2>Photos</h2>
+          <div class="photo-grid">
+            {project.photos.images.map((image) => (
+              <img src={image.src} alt={image.alt} />
+            ))}
+          </div>
+          <p class="photo-caption">{project.photos.caption}</p>
+        </section>
+      )
+    }
+
+    {
+      project.gallery.length > 0 && (
+        <div class="gallery">
+          {project.gallery.map((image) => (
+            <figure class={`fit-${image.fit}`}>
+              <img src={image.src} alt={image.alt} />
+              <figcaption>{image.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )
+    }
+
+    {project.note && (
+      <aside class="note">
+        <p>{project.note}</p>
+      </aside>
+    )}
+  </article>
+</Base>
