@@ -19,7 +19,7 @@ const jsonLd = {
 };
 
 const chapters = [
-  { id: "start", label: "BeatBase" },
+  { id: "start", label: "Intro" },
   { id: "brief", label: "The brief" },
   { id: "eer", label: "The EER" },
   { id: "inheritance", label: "Inheritance" },
@@ -277,12 +277,16 @@ const takeaways = [
         <figure class="code-fig rv" style="--i:6">
           <figcaption>MySQL query 2 · engagement features (excerpt)</figcaption>
           <pre class="code" tabindex="0"><code><span class="c">-- Frequency: classes attended in the last 90 days</span>
-SUM(CASE WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 90 DAY
-    THEN 1 ELSE 0 END) AS Freq_90d,
-<span class="c">-- Trend: last 30 days vs. previous 30 days</span>
-SUM(CASE WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 30 DAY THEN 1
-         WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 60 DAY THEN -1
-         ELSE 0 END) AS Trend,
+SUM(CASE
+  WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 90 DAY
+  THEN 1 ELSE 0 END) AS Freq_90d,
+<span class="c">-- Trend: last 30 days vs. the 30 before</span>
+SUM(CASE
+  WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 30 DAY
+    THEN 1
+  WHEN cs.Session_Start_Date &gt;= @as_of - INTERVAL 60 DAY
+    THEN -1
+  ELSE 0 END) AS Trend,
 <span class="c">-- Recency: days since the last attended class</span>
 DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
         </figure>
@@ -291,12 +295,15 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
           <pre class="code" tabindex="0"><code>db.members.aggregate([
   {"{"} $unwind: "$class_bookings" {"}"},
   {"{"} $group: {"{"}
-      _id: {"{"} class_name: "$class_bookings.class_name",
-             session_status: "$class_bookings.session_status" {"}"},
-      total_requests: {"{"} $sum: 1 {"}"},
-      waitlisted: {"{"} $sum: {"{"} $cond: [
-        {"{"} $eq: ["$class_bookings.booking_status", "waitlisted"] {"}"},
-        1, 0 ] {"}"} {"}"}
+    _id: {"{"}
+      class_name: "$class_bookings.class_name",
+      session_status: "$class_bookings.session_status"
+    {"}"},
+    total_requests: {"{"} $sum: 1 {"}"},
+    waitlisted: {"{"} $sum: {"{"} $cond: [
+      {"{"} $eq: ["$class_bookings.booking_status",
+              "waitlisted"] {"}"}, 1, 0
+    ] {"}"} {"}"}
   {"}"} {"}"},
   …
 ])</code></pre>
@@ -731,6 +738,9 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
   .counts li:first-child {
     background: var(--yellow-bg);
   }
+  .counts li:first-child small {
+    color: var(--yellow-muted);
+  }
   .counts strong {
     display: block;
     font-size: clamp(1.8rem, 3.4vw, 2.6rem);
@@ -925,7 +935,7 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     background: var(--ink-bg);
     color: #efe8d8;
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     line-height: 1.6;
     overflow-x: auto;
     white-space: pre;
@@ -1247,7 +1257,7 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
       padding: 56px 0;
     }
     .chap-hero {
-      padding-top: 24px;
+      padding-top: 64px;
     }
     .progress-dots,
     .progress-home {
@@ -1288,11 +1298,11 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
 <script>
   const root = document.documentElement;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const chaps = Array.from(document.querySelectorAll<HTMLElement>(".chap"));
-  const label = document.querySelector<HTMLElement>("[data-progress-label]");
-  const numEl = document.querySelector<HTMLElement>("[data-progress-num]");
-  const bar = document.querySelector<HTMLElement>("[data-progress-bar]");
-  const dots = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-dot]"));
+  const chaps = Array.from(document.querySelectorAll(".chap"));
+  const label = document.querySelector("[data-progress-label]");
+  const numEl = document.querySelector("[data-progress-num]");
+  const bar = document.querySelector("[data-progress-bar]");
+  const dots = Array.from(document.querySelectorAll("[data-dot]"));
   const labels = dots.map((d) => d.textContent?.split(": ").slice(1).join(": ") ?? "");
 
   if ("IntersectionObserver" in window) {
@@ -1317,7 +1327,7 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
           if (!e.isIntersecting) continue;
           const el = e.target as HTMLElement;
           el.classList.add("is-in");
-          el.querySelectorAll<HTMLElement>("[data-count]").forEach(countUp);
+          el.querySelectorAll("[data-count]").forEach(countUp);
           reveal.unobserve(el);
         }
       },
@@ -1342,4 +1352,4 @@ DATEDIFF(@as_of, MAX(cs.Session_Start_Date)) AS Recency_Days</code></pre>
     chaps.forEach((c) => spy.observe(c));
     setActive(0);
   }
-<\/script>
+</script>
