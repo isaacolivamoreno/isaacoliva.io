@@ -138,25 +138,9 @@ async function buildMap() {
 }
 
 async function buildMarks() {
-  const og = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1200" height="630" fill="#e4e1db"/>
-  <rect x="36" y="36" width="1128" height="558" rx="28" fill="#f3f2ee"/>
-  <rect x="96" y="150" width="84" height="84" rx="16" fill="#e23b16"/>
-  <text x="138" y="202" text-anchor="middle" fill="#fff7f2" font-family="sans-serif" font-size="32" font-weight="650">IO</text>
-  <text x="96" y="310" fill="#1c1b19" font-family="sans-serif" font-size="58" font-weight="650">Isaac Oliva-Moreno</text>
-  <text x="96" y="372" fill="#5f5b56" font-family="sans-serif" font-size="30">Master of Analytics, UC Berkeley</text>
-  <text x="96" y="470" fill="#8a847c" font-family="sans-serif" font-size="24">isaacoliva.io</text>
-</svg>`;
-  await sharp(Buffer.from(og)).png().toFile(path.join(root, "public/og.png"));
-
-  const icon = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="180" height="180" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
-  <rect width="180" height="180" rx="40" fill="#e23b16"/>
-  <text x="90" y="108" text-anchor="middle" fill="#fff7f2" font-family="sans-serif" font-size="72" font-weight="650">IO</text>
-</svg>`;
-  await sharp(Buffer.from(icon)).png().toFile(path.join(root, "public/apple-touch-icon.png"));
-  console.log("public/og.png public/apple-touch-icon.png");
+  // The link preview card is built by scripts/og-preview.mjs from public/favicon.svg,
+  // and the favicon files are Isaac's hand-drawn io logo, so neither is redrawn here.
+  await import("./og-preview.mjs");
 }
 
 async function buildSvgMap() {
