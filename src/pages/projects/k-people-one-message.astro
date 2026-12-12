@@ -899,8 +899,8 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
     const NS = "http://www.w3.org/2000/svg";
     const L = curve.getTotalLength();
 
-    // Snap each original dot to the nearest point on the curve, and measure the exact tangent there.
-    const wanted = [[44, 40], [96, 96], [138, 160], [184, 200], [230, 214]];
+    // Snap the four downhill dots onto the curve, and place the green minimum at the curve's true lowest point (zero gradient).
+    const wanted = [[44, 40], [96, 96], [138, 160], [184, 200]];
     const stops = wanted.map(([x, y]) => {
       let best = { d: Infinity, s: 0 };
       for (let s = 0; s <= L; s += 0.1) { const q = curve.getPointAtLength(s); const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < best.d) best = { d, s }; }
@@ -910,6 +910,11 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
       let tx = b.x - a.x, ty = b.y - a.y; const n = Math.hypot(tx, ty) || 1; tx /= n; ty /= n;
       return { x: p.x, y: p.y, s: best.s, tx, ty };
     });
+    let minS = 0, maxY = -Infinity;
+    for (let s = 0; s <= L; s += 0.2) { const q = curve.getPointAtLength(s); if (q.y > maxY) { maxY = q.y; minS = s; } }
+    for (let s = Math.max(0, minS - 0.2), e = Math.min(L, minS + 0.2); s <= e; s += 0.002) { const q = curve.getPointAtLength(s); if (q.y > maxY) { maxY = q.y; minS = s; } }
+    const minP = curve.getPointAtLength(minS);
+    stops.push({ x: minP.x, y: minP.y, s: minS, tx: 1, ty: 0 });
     const N = stops.length;
 
     const samples: { s: number; x: number; y: number }[] = [];
@@ -937,6 +942,8 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
     });
     green.setAttribute("cx", stops[N - 1].x.toFixed(2)); green.setAttribute("cy", stops[N - 1].y.toFixed(2));
     ring.setAttribute("cx", stops[N - 1].x.toFixed(2)); ring.setAttribute("cy", stops[N - 1].y.toFixed(2));
+    const minLbl = svg.querySelector(".lbl.b") as SVGTextElement | null;
+    if (minLbl) minLbl.setAttribute("x", stops[N - 1].x.toFixed(2));
 
     const drawSlope = (i: number, f: number) => {
       slopeG.textContent = "";
