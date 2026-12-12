@@ -1,0 +1,26 @@
+---
+import { projects, type Project } from "../../data/projects";
+
+interface Props {
+  project: Project;
+  /** First --i value for the reveal stagger. */
+  i?: number;
+  note?: boolean;
+}
+const { project, i = 6, note = true } = Astro.props;
+const next = projects[projects.findIndex((p) => p.slug === project.slug) + 1];
+---
+
+<p class="stack-row rv" style={"--i:" + i}>
+  {project.stack.map((s) => <span>{s}</span>)}
+</p>
+<div class="end-links rv" style={"--i:" + (i + 1)}>
+  {project.links.filter((l) => l.visible).map((l) => (
+    <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+  ))}
+</div>
+{note && project.note && <p class="fine rv" style={"--i:" + (i + 2)}>{project.note}</p>}
+<nav class="end-nav rv" style={"--i:" + (i + 3)} aria-label="More projects">
+  <a href="/#projects">← All projects</a>
+  {next && <a href={"/projects/" + next.slug + "/"}>Next: {next.title} →</a>}
+</nav>
