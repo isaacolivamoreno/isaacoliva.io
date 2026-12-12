@@ -4,8 +4,12 @@ import { absoluteUrl, site } from "../../data/site";
 import { pendingLinks, projects, visibleLinks, type Project } from "../../data/projects";
 
 export function getStaticPaths() {
-  // BeatBase has its own scroll-story page in beatbase.astro.
-  return projects.filter((project) => project.slug !== "beatbase").map((project) => ({
+  // Projects with their own scroll-story page (src/pages/projects/<slug>.astro) are skipped here.
+  // The list comes from the files themselves, so it stays right when story branches are merged.
+  const storySlugs = Object.keys(import.meta.glob("./*.astro"))
+    .map((file) => file.replace("./", "").replace(".astro", ""))
+    .filter((slug) => slug !== "[slug]");
+  return projects.filter((project) => !storySlugs.includes(project.slug)).map((project) => ({
     params: { slug: project.slug },
     props: { project },
   }));
@@ -81,14 +85,6 @@ const jsonLd = {
     </figure>
 
     <div class="detail-grid">
-      {
-        project.role && (
-          <section class="card prose-card">
-            <h2>Role</h2>
-            <p>{project.role}</p>
-          </section>
-        )
-      }
       <section class="card team-card">
         <h2>Team</h2>
         <ul class="team-list">
@@ -96,7 +92,6 @@ const jsonLd = {
             project.team.map((person) => (
               <li>
                 {person.name}
-                {person.detail && <small>{person.detail}</small>}
               </li>
             ))
           }
