@@ -209,7 +209,7 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
           <div class="q-grid">
             <article class="k-card post rv" style="--i:2">
               <header class="post-head">
-                <span class="post-avatar" aria-hidden="true"></span>
+                <span class="post-avatar oski"><img src={media + "oski-avatar.webp"} width="256" height="256" decoding="async" alt="Oski the Bear, the UC Berkeley mascot" /></span>
                 <span><b class="post-who">Our team</b><span class="post-when">posted a question</span></span>
               </header>
               <p class="post-text">Imagine you can tell only ten people about a campus event, and you want the news to keep spreading through their friends. Which ten should you tell first?</p>
@@ -1389,6 +1389,8 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
   .q-side { display: grid; gap: 14px; }
   .post-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 8px; }
   :global(.post-avatar) { width: 44px; height: 44px; border-radius: 4px; background: var(--pale); border: 1px solid var(--line-blue); }
+  .post-avatar.oski { flex: none; overflow: hidden; background: #fff; }
+  .post-avatar.oski img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .post-who { display: block; color: var(--link); font-size: 1rem; }
   .post-when { display: block; color: var(--grey); font-size: 0.82rem; }
   .post-text { margin: 4px 18px 14px; font-size: 1.05rem; line-height: 1.5; }
