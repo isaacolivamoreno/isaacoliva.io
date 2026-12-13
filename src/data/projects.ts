@@ -650,7 +650,12 @@ export const projects: Project[] = [
       { value: "99.77%", label: "Greedy (CELF) reach vs. the integer program" },
       { value: "3.57", label: "Names in common when only the scenarios are redrawn" },
     ],
-    team: [],
+    team: [
+      { name: "Hanning Fang" },
+      { name: "Ruohan Chen" },
+      { name: "Sane Wu" },
+      { name: "Isaac Oliva-Moreno" },
+    ],
     stack: ["Python", "NumPy", "pandas", "SciPy", "NetworkX", "scikit-learn", "Gurobi", "Matplotlib", "Jupyter"],
     links: [
       { label: "Live dashboard", href: "https://kpeople.isaacoliva.io", kind: "live" },
