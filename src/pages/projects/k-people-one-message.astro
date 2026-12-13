@@ -32,10 +32,19 @@ const chapters = [
   { id: "greedy", label: "Greedy vs. exact" },
   { id: "names", label: "Key experiment" },
   { id: "scale", label: "At scale, and limits" },
-  { id: "next", label: "Now: k people" },
+  { id: "next", label: "k people and budgets" },
   { id: "end", label: "Thank you" },
 ];
 const total = String(chapters.length).padStart(2, "0");
+const reportHref = "/reports/k-people-one-message-report.pdf";
+
+// Notebook 11 (results/part2/11_budget_summary.csv): mean people reached on 1,000 fresh scenarios,
+// averaged over the ten ego networks, at most 9 people, fees $500 / $250 / $100.
+const budgetRows = [
+  { b: "$500", ip: "218.5", g: "221.3", d: "209.4" },
+  { b: "$1,000", ip: "226.2", g: "229.7", d: "211.4" },
+  { b: "$1,500", ip: "228.3", g: "230.6", d: "211.9" },
+];
 const num = (i: number) => String(i).padStart(2, "0");
 
 // Slide 4: the nine optimizers, grouped as in the deck.
@@ -161,7 +170,7 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
               <span class="k-chip">UC Berkeley</span>
               <span class="k-chip">Fall 2026</span>
               <span class="k-chip star">Group project</span>
-              <span class="k-chip note">In progress</span>
+              <span class="k-chip ok">Final report</span>
             </div>
           </div>
 
@@ -179,7 +188,10 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
               <div class="k-card-h">About</div>
               <div class="k-card-b">
                 <p class="lede">{project.lede}</p>
-                <a class="k-btn" href="#question">Scroll the story <span aria-hidden="true">↓</span></a>
+                <p class="k-actions">
+                  <a class="k-btn" href="#question">Scroll the story <span aria-hidden="true">↓</span></a>
+                  <a class="k-btn go" href={reportHref} target="_blank" rel="noopener">Read the final report (PDF) <ArrowUpRight /></a>
+                </p>
               </div>
             </div>
           </div>
@@ -570,35 +582,62 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
         </div>
       </section>
 
-      <!-- Project update: from ten people to k people -->
+      <!-- Project update: from ten people to k people (final results, notebooks 10 and 11) -->
       <section class="chap tone-page" id="next" data-chapter="10">
         <div class="k-wrap">
-          <p class="k-eyebrow rv" style="--i:0"><b>11 / {total}</b> <span class="part c-yellow">In progress</span> Project update</p>
+          <p class="k-eyebrow rv" style="--i:0"><b>11 / {total}</b> <span class="part c-green">Results</span> Project update</p>
           <h2 class="k-head rv" style="--i:1">From ten people to k people</h2>
-          <p class="k-lead wide rv" style="--i:2">The first round asked which ten people should hear a message first. The project now asks two follow-up questions, which is where the name K People, One Message comes from.</p>
+          <p class="k-lead wide rv" style="--i:2">The first round asked which ten people should hear a message first. The final report answers two follow-up questions, which is where the name K People, One Message comes from.</p>
           <div class="duo">
             <div class="k-card rv" style="--i:3">
               <div class="k-card-h">How much does one more invitation help?</div>
               <div class="k-card-b">
-                <p>Choose the best group for each seed count in each of the ten ego networks, using the same 200 scenarios to choose and the same 1,000 fresh scenarios to score.</p>
+                <p>We chose the best group for each seed count in all ten ego networks, using the same 200 scenarios to choose and the same 1,000 fresh scenarios to score.</p>
                 <p class="kchips">{[1, 2, 3, 5, 7, 10].map((k) => <span class="k-chip">k = {k}</span>)}</p>
-                <p class="k-small">The plan is to plot average unique reach at each k and see where the gain per extra invitation slows down.</p>
+                <div class="k-stats two">
+                  <div class="k-stat"><span class="n">211.5</span><span class="l">people reached on average with one seed (CELF)</span></div>
+                  <div class="k-stat good"><span class="n">235.2</span><span class="l">with ten seeds, only 11% more</span></div>
+                </div>
+                <ul class="rows">
+                  <li class="k-row"><span class="ic c-green">1</span><span><b class="t">Fast methods kept up at every k</b><span class="d">CELF, Nesterov and Frank-Wolfe each averaged at least 98.8% of the integer program's reach on the scenarios used to choose</span></span></li>
+                  <li class="k-row"><span class="ic c-orange">2</span><span><b class="t">The network decides</b><span class="d">One seed already reached 97.1% of the ten-seed reach in ego 1912 and 96.7% in ego 107, but only 18.7% in ego 3980</span></span></li>
+                </ul>
               </div>
             </div>
             <div class="k-card rv" style="--i:4">
               <div class="k-card-h">Whom should we choose when costs vary?</div>
               <div class="k-card-b">
-                <p>Maximize expected unique reach subject to a budget, Σ c<sub>i</sub>x<sub>i</sub> ≤ B, with illustrative fees set by friend count within each ego network.</p>
+                <p>A second integer program maximizes expected unique reach under a budget, Σ c<sub>i</sub>x<sub>i</sub> ≤ B, and a cap of fewer than 10 people, Σ x<sub>i</sub> ≤ 9. Fees come from friend count within each ego network.</p>
                 <ul class="fees">
                   <li><span class="fee f-hi">$500</span>top 10%</li>
                   <li><span class="fee f-mid">$250</span>next 30%</li>
                   <li><span class="fee f-lo">$100</span>the rest</li>
                 </ul>
-                <p class="k-small">Planned budgets: $500, $1,000, and $1,500. The fees are assumptions supplied by the team, not data from Facebook.</p>
+                <div class="btable-wrap">
+                  <table class="btable">
+                    <caption>Average people reached on 1,000 fresh scenarios, mean of ten ego networks</caption>
+                    <thead><tr><th scope="col">Budget</th><th scope="col">Knapsack IP</th><th scope="col">Budget-aware greedy</th><th scope="col">Most friends first</th></tr></thead>
+                    <tbody>
+                      {budgetRows.map((r) => (
+                        <tr><th scope="row">{r.b}</th><td>{r.ip}</td><td class="hi">{r.g}</td><td class="lo">{r.d}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p class="k-small">The fees are assumptions supplied by the team, not data from Facebook.</p>
               </div>
             </div>
           </div>
-          <p class="takeaway soft rv" style="--i:5"><b>In progress:</b> results from these experiments will be added here when the project is finished.</p>
+          <div class="k-card rv findings" style="--i:5">
+            <div class="k-card-h">What the budget runs showed</div>
+            <ul class="k-card-b rows">
+              <li class="k-row"><span class="ic c-red">$</span><span><b class="t">Paying for the most connected people first reached the fewest</b><span class="d">Most friends first trailed both optimized lineups at every budget</span></span></li>
+              <li class="k-row"><span class="ic c-orange">9</span><span><b class="t">The 9-person cap forces upgrades</b><span class="d">At $1,500 the integer program averaged 0.2 people at $500, 2.1 at $250 and 6.7 at $100</span></span></li>
+              <li class="k-row"><span class="ic c-green">=</span><span><b class="t">A cheaper top tier did not change the picks</b><span class="d">With the top fee cut to $450 on a $1,000 budget, neither the integer program nor greedy chose a top-tier person</span></span></li>
+              <li class="k-row"><span class="ic">IP</span><span><b class="t">Exact on the sample, close on fresh scenarios</b><span class="d">The integer program led on the 200 scenarios used to choose; greedy scored slightly higher on the 1,000 fresh ones</span></span></li>
+            </ul>
+          </div>
+          <p class="takeaway soft rv report-line" style="--i:6"><b>Full write-up:</b> methods, tables and every network are in the final report. <a class="k-btn go" href={reportHref} target="_blank" rel="noopener">Open the report (PDF) <ArrowUpRight /></a></p>
         </div>
       </section>
 
@@ -633,6 +672,7 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
               <p class="stack-k">Built with</p>
               <p class="tools">{project.stack.map((s) => <span>{s}</span>)}</p>
               {project.note && <p class="k-small">{project.note}</p>}
+              <a class="k-btn go" href={reportHref} target="_blank" rel="noopener">Read the final report (PDF) <ArrowUpRight /></a>
             </div>
           </div>
         </div>
@@ -1281,6 +1321,25 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
   .k-chip.note { background: var(--yellow-pale); border-color: var(--yellow); color: var(--text); }
   .k-btn { display: inline-flex; gap: 6px; margin-top: 6px; padding: 8px 14px; background: var(--bar); border: 1px solid var(--bar-dark); border-radius: 3px; color: #fff; font-weight: 700; font-size: 0.9rem; text-decoration: none; }
   .k-btn:hover { background: var(--bar-dark); }
+  .k-btn.go { align-items: center; background: var(--green); border-color: var(--green-ink); }
+  .k-btn.go:hover { background: var(--green-ink); }
+  .k-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .k-actions .k-btn { margin-top: 0; }
+  .k-stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 4px 0 12px; }
+  .k-stats.two .k-stat { padding: 12px 14px; }
+  .k-stats.two .k-stat .n { font-size: clamp(1.5rem, 2.8vw, 2rem); }
+  .btable-wrap { margin-top: 14px; overflow-x: auto; }
+  .btable { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+  .btable caption { caption-side: bottom; padding-top: 8px; color: var(--muted); font-size: 0.8rem; text-align: left; }
+  .btable th, .btable td { padding: 8px 10px; border: 1px solid var(--line); text-align: right; }
+  .btable thead th { background: var(--bar); border-color: var(--bar-dark); color: #fff; font-weight: 700; text-align: right; }
+  .btable thead th:first-child, .btable tbody th { text-align: left; }
+  .btable tbody th { background: var(--card-h); color: var(--link); }
+  .btable td.hi { background: #eaf6e6; color: var(--green-ink); font-weight: 700; }
+  .btable td.lo { color: var(--red-ink); }
+  .findings { margin-top: 16px; }
+  .report-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .report-line .k-btn { margin-top: 0; }
 
   /* Stat boxes: "friend count" style */
   .k-stats { display: grid; gap: 14px; }

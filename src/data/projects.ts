@@ -617,7 +617,7 @@ export const projects: Project[] = [
     cardTheme: "social",
     meta: "Fall 2026 · Optimization Analytics · Group project",
     tagline: "If we can tell only a few people, who should hear the message first?",
-    lede: "An optimization analytics group project on the public SNAP ego-Facebook data. We train one friendship model nine ways, turn its scores into a forwarding chance on every friendship, and compare exact and fast ways to pick the people who should hear a message first. The project is still in progress.",
+    lede: "An optimization analytics group project on the public SNAP ego-Facebook data. We train one friendship model nine ways, turn its scores into a forwarding chance on every friendship, and compare exact and fast ways to pick the people who should hear a message first. The final report adds varying seed counts and a budget with fees.",
     panel: {
       src: "/media/k-people-one-message/network-seeds.webp",
       alt: "The SNAP ego-Facebook friendship network, with ten chosen seed users marked as red dots.",
@@ -668,7 +668,6 @@ export const projects: Project[] = [
       },
     ],
     note: "Forwarding is simulated, not observed. The data has friendships and profiles only.",
-    badge: "In progress",
   },
 ];
 
