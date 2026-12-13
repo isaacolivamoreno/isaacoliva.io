@@ -38,7 +38,6 @@ const chapters = [
 const total = String(chapters.length).padStart(2, "0");
 const reportHref = "/reports/k-people-one-message-report.pdf";
 const dashboardHref = "https://kpeople.isaacoliva.io";
-const videoHref = "https://drive.google.com/file/d/14VeSlwxhA45msaTm6aOtKLyCMp9_1U_g/view?usp=sharing";
 
 // Notebook 11 (results/part2/11_budget_summary.csv): mean people reached on 1,000 fresh scenarios,
 // averaged over the ten ego networks, at most 9 people, fees $500 / $250 / $100.
@@ -194,7 +193,7 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
                 <p class="k-actions">
                   <a class="k-btn" href="#question">Scroll the story <span aria-hidden="true">↓</span></a>
                   <a class="k-btn go" href={dashboardHref} target="_blank" rel="noopener">Open budget dashboard <ArrowUpRight /></a>
-                  <a class="k-btn" href={reportHref} target="_blank" rel="noopener">Final report (PDF) <ArrowUpRight /></a><a class="k-btn" href={videoHref} target="_blank" rel="noopener">Watch presentation <ArrowUpRight /></a>
+                  <a class="k-btn" href={reportHref} target="_blank" rel="noopener">Final report (PDF) <ArrowUpRight /></a>
                 </p>
               </div>
             </div>
@@ -641,7 +640,7 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
               <li class="k-row"><span class="ic">IP</span><span><b class="t">Exact on the sample, close on fresh scenarios</b><span class="d">The integer program led on the 200 scenarios used to choose; greedy scored slightly higher on the 1,000 fresh ones</span></span></li>
             </ul>
           </div>
-          <p class="takeaway soft rv report-line" style="--i:6"><b>Try it or read more:</b> test budgets, headcount caps and tier fees live, or read the full write-up. <span class="k-actions"><a class="k-btn go" href={dashboardHref} target="_blank" rel="noopener">Open budget dashboard <ArrowUpRight /></a><a class="k-btn" href={reportHref} target="_blank" rel="noopener">Final report (PDF) <ArrowUpRight /></a><a class="k-btn" href={videoHref} target="_blank" rel="noopener">Watch presentation <ArrowUpRight /></a></span></p>
+          <p class="takeaway soft rv report-line" style="--i:6"><b>Try it or read more:</b> test budgets, headcount caps and tier fees live, or read the full write-up. <span class="k-actions"><a class="k-btn go" href={dashboardHref} target="_blank" rel="noopener">Open budget dashboard <ArrowUpRight /></a><a class="k-btn" href={reportHref} target="_blank" rel="noopener">Final report (PDF) <ArrowUpRight /></a></span></p>
         </div>
       </section>
 
@@ -676,7 +675,7 @@ const cEdgeT = cEdges.map(([a, b, open]) => (open ? Math.max(cRound[a], cRound[b
               <p class="stack-k">Built with</p>
               <p class="tools">{project.stack.map((s) => <span>{s}</span>)}</p>
               {project.note && <p class="k-small">{project.note}</p>}
-              <p class="k-actions"><a class="k-btn go" href={dashboardHref} target="_blank" rel="noopener">Open budget dashboard <ArrowUpRight /></a><a class="k-btn" href={reportHref} target="_blank" rel="noopener">Final report (PDF) <ArrowUpRight /></a><a class="k-btn" href={videoHref} target="_blank" rel="noopener">Watch presentation <ArrowUpRight /></a></p>
+              <p class="k-actions"><a class="k-btn go" href={dashboardHref} target="_blank" rel="noopener">Open budget dashboard <ArrowUpRight /></a><a class="k-btn" href={reportHref} target="_blank" rel="noopener">Final report (PDF) <ArrowUpRight /></a></p>
             </div>
           </div>
         </div>
