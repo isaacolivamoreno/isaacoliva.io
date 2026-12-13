@@ -92,209 +92,8 @@ const repo = repositories;
 
 export const projects: Project[] = [
   {
-    slug: "last-connection",
-    number: "01",
-    title: "Last Connection",
-    theme: "ink",
-    cardTheme: "slate",
-    meta: "Fall 2026 · Machine Learning · Team 15",
-    tagline: "Will this SFO arrival make the last BART or Caltrain?",
-    lede: "A late flight into SFO can be the cheap ticket and still miss the last train. This machine learning course project estimates that risk before departure and compares flights by fare and chance of making the connection.",
-    panel: {
-      src: "/media/last-connection/home-dashboard.webp",
-      alt: "Last Connection Slate Night dashboard recommending a flight into SFO, with catch estimates and the last rail connection to Downtown Berkeley.",
-      caption: "Live dashboard on the Berkeley example. Ticket prices in the demo are illustrative.",
-      fit: "cover",
-    },
-    hero: {
-      src: "/media/last-connection/home-dashboard.webp",
-      alt: "Last Connection Slate Night dashboard recommending a flight into SFO, with catch estimates and the last rail connection to Downtown Berkeley.",
-      caption: "Live dashboard on the Berkeley example. Ticket prices in the demo are illustrative.",
-      fit: "cover",
-    },
-    gallery: [
-      {
-        src: "/media/last-connection/deck/dashboard-demo.webp",
-        alt: "Last Connection connection planner recommending UA 1299 from LAX to Downtown Berkeley, with flight options and the last rail itinerary.",
-        caption: "Dashboard demo from the team's slides. Ticket prices in the demo are illustrative.",
-        fit: "contain",
-      },
-      {
-        src: "/media/last-connection/deck/arrival-delay-chart.webp",
-        alt: "Bar chart of 2025 SFO gate arrival delay: 59.1 percent early, 16.8 percent 0 to 14 minutes late, 15.7 percent 15 to 59 minutes late, 8.4 percent 60 or more minutes late.",
-        caption: "SFO arrival delays in 2025, from the team's slides.",
-        fit: "contain",
-      },
-    ],
-    stats: [
-      { value: "1.06%", label: "Miss rate, 90% catch rule" },
-      { value: "6.14%", label: "Miss rate, cheapest ticket" },
-      { value: "0.024", label: "Random Forest Brier score" },
-      { value: "98,682", label: "Held-out arrivals, Berkeley" },
-    ],
-    team: [
-      { name: "Isaac Oliva-Moreno" },
-      { name: "Ruoyu Yan" },
-      { name: "Hanle Zhu" },
-      { name: "Carine van Wiechen" },
-      { name: "Yuxin Wu" },
-    ],
-    stack: [
-      "Python",
-      "pandas",
-      "scikit-learn",
-      "Jupyter",
-      "GTFS",
-      "Docker",
-      "Render",
-    ],
-    links: [
-      {
-        label: "Live dashboard",
-        href: "https://lastconnection.isaacoliva.io",
-        visible: true,
-      },
-      {
-        label: "GitHub",
-        href: repo.sfoLastTransit.href,
-        visible: repo.sfoLastTransit.visible,
-      },
-    ],
-    sections: [
-      {
-        heading: "The decision",
-        paragraphs: [
-          "Someone flying into SFO late at night can save on airfare and still miss the last BART or Caltrain. The project joins BTS on-time flight records from January 2025 through August 2026 with archived 511 Bay Area GTFS schedules.",
-          "For each destination station and service night, it works backward to the last feasible SFO train departure. A route can be direct BART, one BART-to-BART transfer, or one BART-to-Caltrain transfer at Millbrae. That departure becomes an allowable flight delay. Models trained on booking-time features then estimate the chance a flight makes the connection.",
-        ],
-      },
-      {
-        heading: "What the test set showed",
-        paragraphs: [
-          "On the held-out January to August 2026 test, 98,682 arrivals in the Downtown Berkeley scenario, the selected Random Forest reached a Brier score of 0.024002. That is 6.25% lower than the empirical delay baseline at 0.025603.",
-          "A backtest of 13,947 origin-and-night comparisons to Downtown Berkeley tried three booking rules. Taking the cheapest flight missed the connection 6.14% of the time, at an average simulated fare of $187.74. Picking the cheapest flight with at least a 90% catch estimate, and falling back when none qualified, cut the miss rate to 1.06%. The average fare was $190.95, $3.21 more. The earliest-flight rule missed only 0.04% of connections and averaged $250.28.",
-        ],
-      },
-    ],
-    note: "Flights near the deadline were sometimes over-confident. In the 85 to 90% predicted band, the average prediction was 87.6% and the observed catch rate was 79.2%.",
-  },
-  {
-    slug: "beatbase",
-    number: "02",
-    title: "BeatBase",
-    theme: "green",
-    meta: "2026 · Database Design · Team 10",
-    tagline: "MySQL and MongoDB for a fictional Berkeley fitness and wellness center.",
-    badge: "Fictional company · synthetic data",
-    lede: "BeatBase is a fictional fitness studio in Berkeley that offers climbing, Pilates, yoga, and dance, designed as a database course project; all of its data is synthetic (made up). The relational model tracks memberships, classes, and attendance. The document model keeps one member’s wearables, workouts, and bookings together.",
-    hero: {
-      src: "/media/beatbase/cover.webp",
-      alt: "BeatBase cover: the member engagement question, excerpts of the MySQL and MongoDB queries, a k-means chart of member frequency against trend, and a bar chart of membership starts by month.",
-      caption: "Member engagement and membership starts: query excerpts and charts.",
-      fit: "cover",
-    },
-    gallery: [
-      {
-        src: "/media/beatbase/eer.webp",
-        alt: "BeatBase extended entity-relationship diagram covering members, employees, classes, workouts, and wearables.",
-        caption: "Team 10 extended entity-relationship diagram.",
-        fit: "contain",
-      },
-      {
-        src: "/media/beatbase/mysql.webp",
-        alt: "MySQL Workbench with the class demand query and an attendance result grid.",
-        caption: "Class demand query in MySQL, comparing bookings, attendance, and capacity on the synthetic data.",
-        fit: "contain",
-      },
-      {
-        src: "/media/beatbase/engagement.webp",
-        alt: "Member engagement slide with four k-means segments and a scatter plot of class frequency against recent trend.",
-        caption:
-          "Member engagement on the class dataset: k-means with k = 4, silhouette 0.76. Twelve active members and 92 attended classes in that extract.",
-        fit: "contain",
-      },
-    ],
-    stats: [
-      { value: "35", label: "Relations in the design" },
-      { value: "11", label: "Subclasses" },
-      { value: "6", label: "Weak entities" },
-      { value: "4", label: "Analytical queries (2 MySQL, 2 MongoDB)" },
-    ],
-    team: [
-      { name: "En-Chi Chen" },
-      { name: "Dexin Huang" },
-      { name: "Han-Sheng Huang" },
-      { name: "Fleurine Jaegler" },
-      { name: "Emily Jau" },
-      { name: "Charlie Ko" },
-      { name: "Fang-Yi Lin" },
-      { name: "Isaac Oliva-Moreno" },
-      { name: "Tanusha Palle" },
-      { name: "Shubhra Singhal" },
-      { name: "Carine van Wiechen" },
-      { name: "Catherine Zheng" },
-    ],
-    diagrams: [
-      {
-        src: "/media/beatbase/design/eer-final.webp",
-        full: "/media/beatbase/design/eer-final-full.webp",
-        alt: "Final BeatBase extended entity-relationship diagram for the MySQL design.",
-        caption: "Final EER diagram (MySQL)",
-      },
-    ],
-    stack: ["MySQL", "MariaDB", "MongoDB Atlas", "Python", "pandas", "scikit-learn"],
-    links: [
-      {
-        label: "Final presentation (PDF)",
-        href: "/docs/beatbase-final-presentation.pdf",
-        visible: true,
-      },
-      {
-        label: "EER diagram (PDF)",
-        href: "/docs/beatbase-eer-overview.pdf",
-        visible: true,
-      },
-      {
-        label: "GitHub",
-        href: repo.beatbase.href,
-        visible: repo.beatbase.visible,
-      },
-    ],
-    sections: [
-      {
-        heading: "The studio the schema is built for",
-        paragraphs: [
-          "The brief is a Berkeley wellness center with 25 employees and about 500 clients a year. It offers climbing, Pilates, yoga, and dance. Operations and wearable data span those activities, which makes class planning, member analysis, and progress tracking hard to do from one place.",
-          "Each member gets a wearable. Workout, attendance, and fitness records stay tied to that member. The database has to hold memberships, classes, instructors, and workouts, and it has to support attendance analysis and progress summaries.",
-        ],
-      },
-      {
-        heading: "Relational design",
-        paragraphs: [
-          "The relational schema has 35 relations, including Person, Membership, Activity, Class_Session, Books, and Activity_Record. There are 11 subclasses, among them Member, Employee, Instructor, Cardio, Climbing, and Fitness_Class. Six weak entities depend on a parent, including Membership, Fitness_Goal, Activity_Record, and Class_Session. The design has 8 many-to-many relationships, 5 one-to-many relationships, and 2 multivalued attributes, Certifications and Goal_Update_Time.",
-          "Normalization examples in the deck: an instructor’s certifications move to one row per certificate (1NF); Class_Name depends only on the activity, so it leaves Class_Session (2NF); Plan_Name lives on Membership_Plan, and Membership keeps Plan_ID (3NF).",
-        ],
-      },
-      {
-        heading: "Two MySQL questions",
-        paragraphs: [
-          "The class-demand query compares bookings with attendance. Attendance is attended divided by bookings. Capacity utilization is bookings divided by capacity. The results come from the project’s synthetic data, so they show how the query works rather than how a real studio performs.",
-          "The member-engagement query counts classes in the last 90 days, compares the last 30 days with the 30 days before that, and measures days since the last class. K-means on those three features, k = 4 by elbow and silhouette (0.76), splits members into highly engaged, growing, declining, and inactive. The deck pairs those segments with VIP rewards, upgrade offers, retention reminders, and a re-engagement note for members with no class in 30 days. The slide’s extract has 12 active members and 92 attended classes.",
-        ],
-      },
-      {
-        heading: "Why a document model is also there",
-        paragraphs: [
-          "MongoDB stores one document per member, with arrays for memberships, workout history, and class bookings, and it keeps optional fields only when they apply. The deck uses five synthetic member documents: 5 profiles, 6 membership periods, 10 bookings, and 21 workouts. The same information spans 9 relational tables, about 83 rows, and up to 8 joins. Activity-specific columns would be null for many workouts, and each heart-rate reading would be its own row.",
-          "A small attendance pipeline flags Yoga’s lower attendance and a waitlist on Yoga and HIIT. The deck says that sample is small and that rates exclude cancellations. A second pipeline counts membership starts by month and plan: Premium accounts for 4 of 6 starts. The scale slide asks what changes if the studio grew from 500 to 50,000 annual clients, and it discusses sharding, replica sets, and adding activity fields without rewriting every document. Any operational savings, the deck says, depend on the workload.",
-        ],
-      },
-    ],
-    note: "BeatBase is a fictional company created for this course project. All of its member, booking, attendance, and wearable data is synthetic (made up), including the five MongoDB member profiles and the class dataset behind the engagement chart.",
-  },
-  {
     slug: "sfparkpredict",
-    number: "03",
+    number: "01",
     title: "SF Park Predict",
     theme: "orange",
     cardTheme: "asphalt",
@@ -412,6 +211,161 @@ export const projects: Project[] = [
     note: "Figures above are occupancy error on a 0–1 scale. An MAE of 0.0734 is about 7.3 percentage points of occupancy.",
   },
   {
+    slug: "k-people-one-message",
+    number: "02",
+    title: "K People, One Message",
+    theme: "navy",
+    cardTheme: "social",
+    meta: "Fall 2026 · Optimization Analytics · Group project",
+    tagline: "If we can tell only a few people, who should hear the message first?",
+    lede: "An optimization analytics group project on the public SNAP ego-Facebook data. We train one friendship model nine ways, turn its scores into a forwarding chance on every friendship, and compare exact and fast ways to pick the people who should hear a message first. The final report adds varying seed counts and a budget with fees.",
+    panel: {
+      src: "/media/k-people-one-message/network-seeds.webp",
+      alt: "The SNAP ego-Facebook friendship network, with ten chosen seed users marked as red dots.",
+      caption: "The friendship network with ten chosen seeds in red, from the team's slides.",
+      fit: "cover",
+    },
+    hero: {
+      src: "/media/k-people-one-message/network-seeds.webp",
+      alt: "The SNAP ego-Facebook friendship network, with ten chosen seed users marked as red dots.",
+      caption: "The friendship network with ten chosen seeds in red, from the team's slides.",
+      fit: "cover",
+    },
+    gallery: [
+      {
+        src: "/media/k-people-one-message/loss-ego107.webp",
+        alt: "Line chart of the gap to the best training loss on ego network 107 for SPSA, Adam and L-BFGS over 300 iterations, log scale.",
+        caption: "Training loss on ego network 107, from the team's slides.",
+        fit: "contain",
+      },
+      {
+        src: "/media/k-people-one-message/names-in-common.webp",
+        alt: "Bar charts comparing each training optimizer's ten seed names and reach with L-BFGS.",
+        caption: "Names in common and reach difference compared with L-BFGS, from the team's slides.",
+        fit: "contain",
+      },
+    ],
+    stats: [
+      { value: "4,039", label: "People in the ego-Facebook data" },
+      { value: "0.714", label: "Best mean test AUC, L-BFGS" },
+      { value: "99.77%", label: "Greedy (CELF) reach vs. the integer program" },
+      { value: "3.57", label: "Names in common when only the scenarios are redrawn" },
+    ],
+    team: [
+      { name: "Hanning Fang" },
+      { name: "Ruohan Chen" },
+      { name: "Sane Wu" },
+      { name: "Isaac Oliva-Moreno" },
+    ],
+    stack: ["Python", "NumPy", "pandas", "SciPy", "NetworkX", "scikit-learn", "Gurobi", "Matplotlib", "Jupyter"],
+    links: [
+      { label: "Live dashboard", href: "https://kpeople.isaacoliva.io", kind: "live" },
+      { label: "Final report (PDF)", href: "/reports/k-people-one-message-report.pdf", kind: "live" },
+      { label: "GitHub", href: "https://github.com/isaacolivamoreno/influence-maximization", kind: "code" },
+      {
+        label: "GitHub",
+        href: repo.influenceMaximization.href,
+        visible: repo.influenceMaximization.visible,
+      },
+    ],
+    sections: [
+      {
+        heading: "What has been built",
+        paragraphs: [
+          "Logistic regression trained with nine optimizers on ten ego networks, a bridge that turns each model into forwarding chances, and seed selection by an integer program, greedy and CELF, gradient methods on a relaxation, and SPSA.",
+        ],
+      },
+    ],
+    note: "Forwarding is simulated, not observed. The data has friendships and profiles only.",
+  },
+  {
+    slug: "last-connection",
+    number: "03",
+    title: "Last Connection",
+    theme: "ink",
+    cardTheme: "slate",
+    meta: "Fall 2026 · Machine Learning · Team 15",
+    tagline: "Will this SFO arrival make the last BART or Caltrain?",
+    lede: "A late flight into SFO can be the cheap ticket and still miss the last train. This machine learning course project estimates that risk before departure and compares flights by fare and chance of making the connection.",
+    panel: {
+      src: "/media/last-connection/home-dashboard.webp",
+      alt: "Last Connection Slate Night dashboard recommending a flight into SFO, with catch estimates and the last rail connection to Downtown Berkeley.",
+      caption: "Live dashboard on the Berkeley example. Ticket prices in the demo are illustrative.",
+      fit: "cover",
+    },
+    hero: {
+      src: "/media/last-connection/home-dashboard.webp",
+      alt: "Last Connection Slate Night dashboard recommending a flight into SFO, with catch estimates and the last rail connection to Downtown Berkeley.",
+      caption: "Live dashboard on the Berkeley example. Ticket prices in the demo are illustrative.",
+      fit: "cover",
+    },
+    gallery: [
+      {
+        src: "/media/last-connection/deck/dashboard-demo.webp",
+        alt: "Last Connection connection planner recommending UA 1299 from LAX to Downtown Berkeley, with flight options and the last rail itinerary.",
+        caption: "Dashboard demo from the team's slides. Ticket prices in the demo are illustrative.",
+        fit: "contain",
+      },
+      {
+        src: "/media/last-connection/deck/arrival-delay-chart.webp",
+        alt: "Bar chart of 2025 SFO gate arrival delay: 59.1 percent early, 16.8 percent 0 to 14 minutes late, 15.7 percent 15 to 59 minutes late, 8.4 percent 60 or more minutes late.",
+        caption: "SFO arrival delays in 2025, from the team's slides.",
+        fit: "contain",
+      },
+    ],
+    stats: [
+      { value: "1.06%", label: "Miss rate, 90% catch rule" },
+      { value: "6.14%", label: "Miss rate, cheapest ticket" },
+      { value: "0.024", label: "Random Forest Brier score" },
+      { value: "98,682", label: "Held-out arrivals, Berkeley" },
+    ],
+    team: [
+      { name: "Isaac Oliva-Moreno" },
+      { name: "Ruoyu Yan" },
+      { name: "Hanle Zhu" },
+      { name: "Carine van Wiechen" },
+      { name: "Yuxin Wu" },
+    ],
+    stack: [
+      "Python",
+      "pandas",
+      "scikit-learn",
+      "Jupyter",
+      "GTFS",
+      "Docker",
+      "Render",
+    ],
+    links: [
+      {
+        label: "Live dashboard",
+        href: "https://lastconnection.isaacoliva.io",
+        visible: true,
+      },
+      {
+        label: "GitHub",
+        href: repo.sfoLastTransit.href,
+        visible: repo.sfoLastTransit.visible,
+      },
+    ],
+    sections: [
+      {
+        heading: "The decision",
+        paragraphs: [
+          "Someone flying into SFO late at night can save on airfare and still miss the last BART or Caltrain. The project joins BTS on-time flight records from January 2025 through August 2026 with archived 511 Bay Area GTFS schedules.",
+          "For each destination station and service night, it works backward to the last feasible SFO train departure. A route can be direct BART, one BART-to-BART transfer, or one BART-to-Caltrain transfer at Millbrae. That departure becomes an allowable flight delay. Models trained on booking-time features then estimate the chance a flight makes the connection.",
+        ],
+      },
+      {
+        heading: "What the test set showed",
+        paragraphs: [
+          "On the held-out January to August 2026 test, 98,682 arrivals in the Downtown Berkeley scenario, the selected Random Forest reached a Brier score of 0.024002. That is 6.25% lower than the empirical delay baseline at 0.025603.",
+          "A backtest of 13,947 origin-and-night comparisons to Downtown Berkeley tried three booking rules. Taking the cheapest flight missed the connection 6.14% of the time, at an average simulated fare of $187.74. Picking the cheapest flight with at least a 90% catch estimate, and falling back when none qualified, cut the miss rate to 1.06%. The average fare was $190.95, $3.21 more. The earliest-flight rule missed only 0.04% of connections and averaged $250.28.",
+        ],
+      },
+    ],
+    note: "Flights near the deadline were sometimes over-confident. In the 85 to 90% predicted band, the average prediction was 87.6% and the observed catch rate was 79.2%.",
+  },
+  {
     slug: "drozyai",
     number: "04",
     title: "DrozyAI",
@@ -518,8 +472,122 @@ export const projects: Project[] = [
     note: "The false-alarm rate matters next to the AUC. Fusing the models raised discrimination and still left 21.4 false alarms an hour in the reported evaluation.",
   },
   {
-    slug: "gift-circles",
+    slug: "beatbase",
     number: "05",
+    title: "BeatBase",
+    theme: "green",
+    meta: "2026 · Database Design · Team 10",
+    tagline: "MySQL and MongoDB for a fictional Berkeley fitness and wellness center.",
+    badge: "Fictional company · synthetic data",
+    lede: "BeatBase is a fictional fitness studio in Berkeley that offers climbing, Pilates, yoga, and dance, designed as a database course project; all of its data is synthetic (made up). The relational model tracks memberships, classes, and attendance. The document model keeps one member’s wearables, workouts, and bookings together.",
+    hero: {
+      src: "/media/beatbase/cover.webp",
+      alt: "BeatBase cover: the member engagement question, excerpts of the MySQL and MongoDB queries, a k-means chart of member frequency against trend, and a bar chart of membership starts by month.",
+      caption: "Member engagement and membership starts: query excerpts and charts.",
+      fit: "cover",
+    },
+    gallery: [
+      {
+        src: "/media/beatbase/eer.webp",
+        alt: "BeatBase extended entity-relationship diagram covering members, employees, classes, workouts, and wearables.",
+        caption: "Team 10 extended entity-relationship diagram.",
+        fit: "contain",
+      },
+      {
+        src: "/media/beatbase/mysql.webp",
+        alt: "MySQL Workbench with the class demand query and an attendance result grid.",
+        caption: "Class demand query in MySQL, comparing bookings, attendance, and capacity on the synthetic data.",
+        fit: "contain",
+      },
+      {
+        src: "/media/beatbase/engagement.webp",
+        alt: "Member engagement slide with four k-means segments and a scatter plot of class frequency against recent trend.",
+        caption:
+          "Member engagement on the class dataset: k-means with k = 4, silhouette 0.76. Twelve active members and 92 attended classes in that extract.",
+        fit: "contain",
+      },
+    ],
+    stats: [
+      { value: "35", label: "Relations in the design" },
+      { value: "11", label: "Subclasses" },
+      { value: "6", label: "Weak entities" },
+      { value: "4", label: "Analytical queries (2 MySQL, 2 MongoDB)" },
+    ],
+    team: [
+      { name: "En-Chi Chen" },
+      { name: "Dexin Huang" },
+      { name: "Han-Sheng Huang" },
+      { name: "Fleurine Jaegler" },
+      { name: "Emily Jau" },
+      { name: "Charlie Ko" },
+      { name: "Fang-Yi Lin" },
+      { name: "Isaac Oliva-Moreno" },
+      { name: "Tanusha Palle" },
+      { name: "Shubhra Singhal" },
+      { name: "Carine van Wiechen" },
+      { name: "Catherine Zheng" },
+    ],
+    diagrams: [
+      {
+        src: "/media/beatbase/design/eer-final.webp",
+        full: "/media/beatbase/design/eer-final-full.webp",
+        alt: "Final BeatBase extended entity-relationship diagram for the MySQL design.",
+        caption: "Final EER diagram (MySQL)",
+      },
+    ],
+    stack: ["MySQL", "MariaDB", "MongoDB Atlas", "Python", "pandas", "scikit-learn"],
+    links: [
+      {
+        label: "Final presentation (PDF)",
+        href: "/docs/beatbase-final-presentation.pdf",
+        visible: true,
+      },
+      {
+        label: "EER diagram (PDF)",
+        href: "/docs/beatbase-eer-overview.pdf",
+        visible: true,
+      },
+      {
+        label: "GitHub",
+        href: repo.beatbase.href,
+        visible: repo.beatbase.visible,
+      },
+    ],
+    sections: [
+      {
+        heading: "The studio the schema is built for",
+        paragraphs: [
+          "The brief is a Berkeley wellness center with 25 employees and about 500 clients a year. It offers climbing, Pilates, yoga, and dance. Operations and wearable data span those activities, which makes class planning, member analysis, and progress tracking hard to do from one place.",
+          "Each member gets a wearable. Workout, attendance, and fitness records stay tied to that member. The database has to hold memberships, classes, instructors, and workouts, and it has to support attendance analysis and progress summaries.",
+        ],
+      },
+      {
+        heading: "Relational design",
+        paragraphs: [
+          "The relational schema has 35 relations, including Person, Membership, Activity, Class_Session, Books, and Activity_Record. There are 11 subclasses, among them Member, Employee, Instructor, Cardio, Climbing, and Fitness_Class. Six weak entities depend on a parent, including Membership, Fitness_Goal, Activity_Record, and Class_Session. The design has 8 many-to-many relationships, 5 one-to-many relationships, and 2 multivalued attributes, Certifications and Goal_Update_Time.",
+          "Normalization examples in the deck: an instructor’s certifications move to one row per certificate (1NF); Class_Name depends only on the activity, so it leaves Class_Session (2NF); Plan_Name lives on Membership_Plan, and Membership keeps Plan_ID (3NF).",
+        ],
+      },
+      {
+        heading: "Two MySQL questions",
+        paragraphs: [
+          "The class-demand query compares bookings with attendance. Attendance is attended divided by bookings. Capacity utilization is bookings divided by capacity. The results come from the project’s synthetic data, so they show how the query works rather than how a real studio performs.",
+          "The member-engagement query counts classes in the last 90 days, compares the last 30 days with the 30 days before that, and measures days since the last class. K-means on those three features, k = 4 by elbow and silhouette (0.76), splits members into highly engaged, growing, declining, and inactive. The deck pairs those segments with VIP rewards, upgrade offers, retention reminders, and a re-engagement note for members with no class in 30 days. The slide’s extract has 12 active members and 92 attended classes.",
+        ],
+      },
+      {
+        heading: "Why a document model is also there",
+        paragraphs: [
+          "MongoDB stores one document per member, with arrays for memberships, workout history, and class bookings, and it keeps optional fields only when they apply. The deck uses five synthetic member documents: 5 profiles, 6 membership periods, 10 bookings, and 21 workouts. The same information spans 9 relational tables, about 83 rows, and up to 8 joins. Activity-specific columns would be null for many workouts, and each heart-rate reading would be its own row.",
+          "A small attendance pipeline flags Yoga’s lower attendance and a waitlist on Yoga and HIIT. The deck says that sample is small and that rates exclude cancellations. A second pipeline counts membership starts by month and plan: Premium accounts for 4 of 6 starts. The scale slide asks what changes if the studio grew from 500 to 50,000 annual clients, and it discusses sharding, replica sets, and adding activity fields without rewriting every document. Any operational savings, the deck says, depend on the workload.",
+        ],
+      },
+    ],
+    note: "BeatBase is a fictional company created for this course project. All of its member, booking, attendance, and wearable data is synthetic (made up), including the five MongoDB member profiles and the class dataset behind the engagement chart.",
+  },
+  {
+    slug: "gift-circles",
+    number: "06",
     title: "Gift Circles",
     theme: "navy",
     cardTheme: "walmart",
@@ -608,74 +676,6 @@ export const projects: Project[] = [
       },
     ],
     note: "Gift Circles is a case-competition prototype. It is not affiliated with Walmart.",
-  },
-  {
-    slug: "k-people-one-message",
-    number: "06",
-    title: "K People, One Message",
-    theme: "navy",
-    cardTheme: "social",
-    meta: "Fall 2026 · Optimization Analytics · Group project",
-    tagline: "If we can tell only a few people, who should hear the message first?",
-    lede: "An optimization analytics group project on the public SNAP ego-Facebook data. We train one friendship model nine ways, turn its scores into a forwarding chance on every friendship, and compare exact and fast ways to pick the people who should hear a message first. The final report adds varying seed counts and a budget with fees.",
-    panel: {
-      src: "/media/k-people-one-message/network-seeds.webp",
-      alt: "The SNAP ego-Facebook friendship network, with ten chosen seed users marked as red dots.",
-      caption: "The friendship network with ten chosen seeds in red, from the team's slides.",
-      fit: "cover",
-    },
-    hero: {
-      src: "/media/k-people-one-message/network-seeds.webp",
-      alt: "The SNAP ego-Facebook friendship network, with ten chosen seed users marked as red dots.",
-      caption: "The friendship network with ten chosen seeds in red, from the team's slides.",
-      fit: "cover",
-    },
-    gallery: [
-      {
-        src: "/media/k-people-one-message/loss-ego107.webp",
-        alt: "Line chart of the gap to the best training loss on ego network 107 for SPSA, Adam and L-BFGS over 300 iterations, log scale.",
-        caption: "Training loss on ego network 107, from the team's slides.",
-        fit: "contain",
-      },
-      {
-        src: "/media/k-people-one-message/names-in-common.webp",
-        alt: "Bar charts comparing each training optimizer's ten seed names and reach with L-BFGS.",
-        caption: "Names in common and reach difference compared with L-BFGS, from the team's slides.",
-        fit: "contain",
-      },
-    ],
-    stats: [
-      { value: "4,039", label: "People in the ego-Facebook data" },
-      { value: "0.714", label: "Best mean test AUC, L-BFGS" },
-      { value: "99.77%", label: "Greedy (CELF) reach vs. the integer program" },
-      { value: "3.57", label: "Names in common when only the scenarios are redrawn" },
-    ],
-    team: [
-      { name: "Hanning Fang" },
-      { name: "Ruohan Chen" },
-      { name: "Sane Wu" },
-      { name: "Isaac Oliva-Moreno" },
-    ],
-    stack: ["Python", "NumPy", "pandas", "SciPy", "NetworkX", "scikit-learn", "Gurobi", "Matplotlib", "Jupyter"],
-    links: [
-      { label: "Live dashboard", href: "https://kpeople.isaacoliva.io", kind: "live" },
-      { label: "Final report (PDF)", href: "/reports/k-people-one-message-report.pdf", kind: "live" },
-      { label: "GitHub", href: "https://github.com/isaacolivamoreno/influence-maximization", kind: "code" },
-      {
-        label: "GitHub",
-        href: repo.influenceMaximization.href,
-        visible: repo.influenceMaximization.visible,
-      },
-    ],
-    sections: [
-      {
-        heading: "What has been built",
-        paragraphs: [
-          "Logistic regression trained with nine optimizers on ten ego networks, a bridge that turns each model into forwarding chances, and seed selection by an integer program, greedy and CELF, gradient methods on a relaxation, and SPSA.",
-        ],
-      },
-    ],
-    note: "Forwarding is simulated, not observed. The data has friendships and profiles only.",
   },
 ];
 
