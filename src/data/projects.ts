@@ -653,6 +653,9 @@ export const projects: Project[] = [
     team: [],
     stack: ["Python", "NumPy", "pandas", "SciPy", "NetworkX", "scikit-learn", "Gurobi", "Matplotlib", "Jupyter"],
     links: [
+      { label: "Live dashboard", href: "https://kpeople.isaacoliva.io", kind: "live" },
+      { label: "Final report (PDF)", href: "/reports/k-people-one-message-report.pdf", kind: "live" },
+      { label: "GitHub", href: "https://github.com/isaacolivamoreno/influence-maximization", kind: "code" },
       {
         label: "GitHub",
         href: repo.influenceMaximization.href,
