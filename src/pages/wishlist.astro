@@ -173,6 +173,8 @@ const qa: { q: string; a: string }[] = [];
         </div>
       </section>
 
+      <p class="claim-tip"><b>Buying something?</b> Tap <span>Claim it</span> under the card so nobody else gets the same thing. It shows as claimed for everyone once I update the page, typically within a day.</p>
+
       <nav class="filters" aria-label="Filter and jump">
         <div class="tier-jump">
           {tiers.map((t) => <a href={"#" + t.id} style={"--c:" + t.color}>{t.label}</a>)}
@@ -220,12 +222,17 @@ const qa: { q: string; a: string }[] = [];
                 </>
               );
               return (
-                <li class={"card" + (it.idea ? " idea" : "")} data-cat={it.cat}>
+                <li class={"card" + (it.idea ? " idea" : "") + (it.claimed ? " is-claimed" : "")} data-cat={it.cat} data-id={it.id}>
                   {it.url && !it.idea ? (
                     <a href={it.url} target="_blank" rel="noopener noreferrer" aria-label={"View " + it.name + " at " + it.store + " (opens in a new tab)"}>{inner}</a>
                   ) : (
                     <div class="noa">{inner}</div>
                   )}
+                  <div class="claim">
+                    <span class="claimed-tag">Claimed, someone is getting this</span>
+                    <button type="button" class="claim-btn" data-claim={it.id} data-name={it.name}>Claim it</button>
+                    <p class="claim-msg" role="status" aria-live="polite"></p>
+                  </div>
                 </li>
               );
             })}
@@ -303,6 +310,61 @@ const qa: { q: string; a: string }[] = [];
           }).catch(function () {
             say("err", "Network problem, so it was not sent. Check your connection and try again.");
           }).finally(function () { send.disabled = false; });
+        });
+      })();
+    </script>
+    <script is:inline>
+      (function () {
+        var KEY = "wishlist-claims";
+        var mine = {};
+        try { mine = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (_) {}
+        function mark(li) { li.classList.add("is-claimed"); }
+        document.querySelectorAll(".card").forEach(function (li) { if (mine[li.getAttribute("data-id")]) mark(li); });
+        document.querySelectorAll("[data-claim]").forEach(function (btn) {
+          var armed = false;
+          btn.addEventListener("click", function () {
+            var li = btn.closest(".card");
+            var msg = li.querySelector(".claim-msg");
+            if (!armed) {
+              armed = true;
+              btn.textContent = "Tap again to confirm";
+              btn.classList.add("armed");
+              msg.textContent = "This sends Isaac an anonymous note so the card gets marked as claimed.";
+              return;
+            }
+            btn.disabled = true;
+            btn.textContent = "Claiming...";
+            var id = btn.getAttribute("data-claim");
+            var name = btn.getAttribute("data-name");
+            fetch("https://api.web3forms.com/submit", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({
+                access_key: "545433c7-43a7-4bbd-ba7a-74fba4f5be57",
+                subject: "Wishlist item claimed: " + name,
+                from_name: "Wishlist visitor",
+                name: "Anonymous",
+                message: "Someone claimed \"" + name + "\" (card id: " + id + ") on your wishlist so nobody else buys it. Mark it as claimed on the site.",
+                page: "https://isaacoliva.io/wishlist/",
+                botcheck: ""
+              })
+            }).then(function (res) {
+              return res.json().catch(function () { return {}; }).then(function (out) {
+                if (res.ok && out.success !== false) {
+                  mine[id] = 1;
+                  try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (_) {}
+                  mark(li);
+                  msg.textContent = "Claimed! Thanks. It shows as claimed for everyone once Isaac updates the page, typically within a day.";
+                } else { throw new Error("send"); }
+              });
+            }).catch(function () {
+              armed = false;
+              btn.disabled = false;
+              btn.classList.remove("armed");
+              btn.textContent = "Claim it";
+              msg.textContent = "Could not send that. Please try again in a moment.";
+            });
+          });
         });
       })();
     </script>
