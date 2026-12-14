@@ -11,5 +11,5 @@ export default defineConfig({
   redirects: {
     "/projects/sfpark": "/projects/sfparkpredict/",
   },
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: (page) => !page.includes("/wishlist") })],
 });
