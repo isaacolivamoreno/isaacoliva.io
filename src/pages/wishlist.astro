@@ -19,6 +19,7 @@ interface Item {
   note?: string;
   idea?: boolean;
   ph?: string;
+  pin?: { id: string; alt: string; pos?: string };
 }
 
 const cats: Record<Cat, string> = {
@@ -38,14 +39,12 @@ const tiers: { id: string; label: string; short: string; color: string; items: I
     short: "Under 25",
     color: "var(--mustard)",
     items: [
-      { id: "chili", name: "Sichuan Chili Crisp, Original", store: "Chili Crisp Central", price: "$9.39", url: "https://www.chilicrispcentral.com/fly-by-jing-sichuan-chili-crisp-original/", img: "chili", cat: "coffee", why: "Savory breakfast upgrade for eggs, toast and a breakfast sandwich." },
       { id: "nalgene", name: "Nalgene 32 oz Wide Mouth Bottle", store: "Nalgene", price: "$16.99", url: "https://nalgene.com/product/32oz-wide-mouth-bottle/", img: "nalgene", cat: "outdoors", why: "A trail and backpacking staple that also lives in a daypack.", note: "Color is your pick on the page." },
-      { id: "a18", name: "A18 Knit Cuffed Beanie", store: "Carhartt", price: "$19.99", url: "https://www.carhartt.com/product/A18/knit-cuffed-beanie", img: "a18", cat: "clothes", why: "Plain workwear beanie in dark knit tones, like the knit hats all over my pins.", note: "Color options are on the page; muted ones preferred." },
-      { id: "btr", name: "Born to Run, Christopher McDougall (paperback)", store: "Bookshop.org", price: "$19.57", url: "https://bookshop.org/p/books/born-to-run-a-hidden-tribe-superathletes-and-the-greatest-race-the-world-has-never-seen-christopher-mcdougall/e3801a5ab2547584", img: "btr", cat: "books", why: "A running book for someone who runs and likes the outdoors." },
-      { id: "earpods", name: "Apple EarPods (USB-C)", store: "Apple", price: "$19", url: "https://www.apple.com/shop/product/myqy3am/a/earpods-usb-c", img: "earpods", cat: "tech", why: "Wired and simple for the BART ride. I even saved a pin of a hand wrapped earphone cord." },
-      { id: "f91w", name: "Casio Classic Digital Watch F91W-1", store: "Walmart", price: "$21.92", url: "https://www.walmart.com/ip/Casio-Men-s-Classic-Resin-Strap-Sport-Watch-F91W-1/192953947", img: "f91w", cat: "tech", why: "Retro digital look that fits the early web design pins, and easy to run in." },
-      { id: "mojo", name: "Black Diamond Mojo Chalk Bag", store: "Backcountry", price: "$23.95", url: "https://www.backcountry.com/black-diamond-mojo-chalk-bag", img: "mojo", cat: "outdoors", why: "Chalk bag for bouldering.", note: "Color options on the page; earthy ones preferred." },
-      { id: "idea-cafe", name: "Iced mocha and a savory breakfast sandwich", store: "Idea", url: undefined, cat: "coffee", why: "A gift card to a favorite coffee spot near campus. Iced mochas and savory breakfasts are the move.", idea: true },
+      { id: "earpods", name: "Apple EarPods (USB-C)", store: "Apple", price: "$19", url: "https://www.apple.com/shop/product/myqy3am/a/earpods-usb-c", img: "earpods", cat: "tech", why: "Wired and simple for the BART ride." },
+      { id: "chalk", name: "A chalk bag", store: "Idea", cat: "outdoors", ph: "chalk", idea: true, why: "Any chalk bag for bouldering. Earthy colors or a simple black one." },
+      { id: "mocha", name: "Iced mocha and a savory breakfast sandwich", store: "Idea", cat: "coffee", idea: true, pin: { id: "1151795673471183268", alt: "Iced drink and headphones", pos: "8% 96%" }, why: "A gift card to a favorite coffee spot near campus. Iced mochas and savory breakfasts are the move." },
+      { id: "calendar", name: "A cool calendar", store: "Idea", cat: "home", ph: "cal", idea: true, why: "A wall or desk calendar with great art or photography for next year." },
+      { id: "mending", name: "A visible mending or sashiko kit", store: "Idea", cat: "books", idea: true, pin: { id: "1151795673470737322", alt: "Stitch diagram for mending" }, why: "Needles, thread and patches to try hand mending on denim and knits, like the stitching pins I save." },
     ],
   },
   {
@@ -55,13 +54,13 @@ const tiers: { id: string; label: string; short: string; color: string; items: I
     color: "var(--moss)",
     items: [
       { id: "hario", name: "Hario Mizudashi Cold Brew Coffee Maker, 1000 mL, Black", store: "Hario Global", price: "$25.50", url: "https://globalhario.com/products/mizudashi-cold-brew-coffee-maker-1000ml-black", img: "hario", cat: "coffee", why: "Cold brew at home for iced mochas." },
-      { id: "nightlife", name: "NightLife at the California Academy of Sciences", store: "California Academy of Sciences", price: "$26", url: "https://www.calacademy.org/nightlife", img: "nightlife", cat: "exp", why: "An evening out in a glass building, in the spirit of the greenhouse and night city pins." },
-      { id: "fellow", name: "Fellow Carter Wide Mug", store: "Fellow", price: "$27.96", was: "$34.95", url: "https://fellowproducts.com/products/carter-everywhere-mug", ph: "mug", cat: "coffee", why: "A good insulated mug for coffee on the walk from BART to class.", note: "Price shown was a sale price on the page." },
-      { id: "mujipouch", name: "ReMUJI ReMade Denim Pouch", store: "MUJI USA", price: "$29.90", url: "https://www.muji.us/products/remuji-remade-denim-pouch-25ss", img: "mujipouch", cat: "home", why: "Worn denim and a desk pouch, like the denim, linen and patched pieces I save." },
-      { id: "goodr", name: "goodr OG Running Sunglasses", store: "Fleet Feet", price: "$30", url: "https://www.fleetfeet.com/products/goodr-og-running-sunglasses", img: "goodr", cat: "outdoors", why: "Light and no slip for runs.", note: "Pick a muted color if one is offered." },
-      { id: "darntough", name: "Darn Tough Hiker Boot Full Cushion Hiking Socks", store: "Dick's Sporting Goods", price: "$30", url: "https://www.dickssportinggoods.com/p/darn-tough-mens-hiker-boot-full-cushion-midweight-hiking-socks-160dtmhkrbtsckfllapa/160dtmhkrbtsckfllapa", img: "darntough", cat: "outdoors", why: "Backpacking socks, and I always need socks.", note: "Check the size chart for shoe size 10.5." },
-      { id: "polosocks", name: "Polo Ralph Lauren Cotton-Blend Crew Sock 6-Pack", store: "Ralph Lauren", price: "$34.00", url: "https://www.ralphlauren.com/men-accessories-socks/cotton-blend-crew-sock-6-pack/100102409.html", img: "polosocks", cat: "clothes", why: "The sock I want most, in earthy tones: brown, oatmeal, olive, black, moss green and charcoal heather.", note: "Pick the earthy colorway if the page offers it. One size fits shoe 10.5." },
-      { id: "mending", name: "Mending Matters, Katrina Rodabaugh", store: "Abrams", price: "$35.00", url: "https://www.abramsbooks.com/product/mending-matters_9781419729478/", img: "mending", cat: "books", why: "Visible mending on denim and knits, which I keep saving pins of." },
+      { id: "vinyl", name: "Vinyl records", store: "Idea", cat: "books", ph: "vinyl", idea: true, why: "A record or two from a favorite artist, to start a collection." },
+      { id: "beanie", name: "A knit beanie or balaclava", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673471846862", alt: "Black knit beanie with buttons" }, why: "Dark, textured knits like the beanies on my pins: black, olive, brown or charcoal." },
+      { id: "neck", name: "A neck warmer", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673467430219", alt: "Denim neck warmer with buttons" }, why: "A buttoned cowl in wool or denim, in the grey, olive or brown range." },
+      { id: "slippers", name: "Cozy felt slippers", store: "Idea", cat: "home", idea: true, pin: { id: "1151795673467430132", alt: "Grey felt slippers" }, why: "Charcoal wool slippers for the room. Shoe size 10.5." },
+      { id: "plant", name: "A small plant or terrarium", store: "Idea", cat: "home", idea: true, pin: { id: "1151795673467190593", alt: "Glass greenhouse at night" }, why: "Something green for the desk, in the spirit of the greenhouse pins." },
+      { id: "walldecor", name: "Wall decor", store: "Idea", cat: "home", idea: true, pin: { id: "1151795673467627542", alt: "Linen piece with drawn faces" }, why: "A print, poster or textile piece for the wall. Hand drawn, earthy and a little odd, like this one." },
+      { id: "beetle", name: "A VW Beetle model or toy car", store: "Idea", cat: "books", idea: true, pin: { id: "1151795673473614916", alt: "Black lifted Beetle with roof rack" }, why: "A small model of the lifted, off-road Beetles I keep saving." },
     ],
   },
   {
@@ -70,12 +69,13 @@ const tiers: { id: string; label: string; short: string; color: string; items: I
     short: "50 to 100",
     color: "var(--steel)",
     items: [
-      { id: "anker", name: "Anker Nano Power Bank (10K, 45W, built-in USB-C cable)", store: "Anker", price: "$59.99", url: "https://www.anker.com/products/a1638-10k-45w-power-bank", img: "anker", cat: "tech", why: "Keeps my phone alive on long days of class and commuting." },
-      { id: "cargo", name: "Relaxed Straight Ripstop Double Knee Cargo Pants", store: "Carhartt", price: "$64.99", url: "https://www.carhartt.com/product/105461/relaxed-straight-ripstop-double-front-cargo-pant", img: "cargo", cat: "clothes", why: "Cargo pants are all over my pins, in olive, khaki and camo.", note: "Waist 32. Pick an earthy color." },
-      { id: "osprey", name: "Osprey Daylite Backpack", store: "Osprey", price: "$70.00", url: "https://www.osprey.com/us/en/product/daylite-DAYLITES21.html", img: "osprey", cat: "outdoors", why: "A light daypack for the gym, hikes and BART." },
-      { id: "diffuser", name: "Ultrasonic Aroma Diffuser (3 oz)", store: "MUJI USA", price: "$79.00", url: "https://www.muji.us/products/ultrasonic-aroma-diffuser", img: "diffuser", cat: "home", why: "Calm, plain room decor in the Japanese minimal style." },
-      { id: "grove", name: "Wool Felt Desk Pad", store: "Grovemade", price: "$80", url: "https://grovemade.com/product/wool-felt-desk-pad/?initial=475", img: "grove", cat: "home", why: "Charcoal wool felt for the desk, matching the heather greys I like.", note: "Page says it ships in 3 to 4 weeks. Pick a gray or dark tone." },
-      { id: "idea-thrift", name: "A vintage or thrifted olive or camo piece", store: "Idea", url: undefined, cat: "clothes", why: "An army-surplus jacket, camo shorts or worn knit. Shirt L, pants 32.", idea: true },
+      { id: "supreme", name: "Supreme", store: "Idea", url: "https://www.supreme.com/", cat: "clothes", ph: "Supreme", idea: true, why: "A brand I like. A tee, hat or hoodie, whichever piece you find.", note: "Shirt L." },
+      { id: "cargo", name: "Cargo pants or camo shorts", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673471846852", alt: "Brown knit and cargo pants on a street" }, why: "Baggy cargos in olive, khaki, brown or camo.", note: "Waist 32." },
+      { id: "vintage", name: "A vintage olive or camo piece", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673474948428", alt: "Olive utility layers and belts" }, why: "An army-surplus jacket, camo shorts or a worn knit in olive and tan.", note: "Shirt L, pants 32." },
+      { id: "runjacket", name: "A running jacket", store: "Idea", cat: "outdoors", idea: true, pin: { id: "1151795673471846896", alt: "Grey hooded layer on a runway" }, why: "I need one. A light, packable shell in a muted grey, olive or black.", note: "Size L." },
+      { id: "ikea", name: "IKEA home pieces", store: "IKEA", url: "https://www.ikea.com/us/en/", cat: "home", idea: true, pin: { id: "1151795673471050328", alt: "Brown leather and wood lounge chair" }, why: "Something for the room or desk in warm wood, leather and oatmeal tones." },
+      { id: "audio", name: "Audio stuff", store: "Idea", cat: "tech", idea: true, pin: { id: "1151795673467627547", alt: "Marshall speaker on a shelf" }, why: "A small speaker or turntable-friendly piece. I already have over-ear headphones, so not those." },
+      { id: "bag", name: "A worn-in crossbody or shoulder bag", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673469443417", alt: "Washed black Diesel shoulder bag" }, why: "A slouchy black or charcoal bag like the washed one in my pins." },
     ],
   },
   {
@@ -84,11 +84,10 @@ const tiers: { id: string; label: string; short: string; color: string; items: I
     short: "100 plus",
     color: "var(--rust)",
     items: [
-      { id: "gshock", name: "Casio G-Shock DW5600BB-1", store: "Curated Supply", price: "$110", url: "https://www.curated.supply/products/g-shock-digital-watch", ph: "watch", cat: "tech", why: "Tough black digital watch for runs, climbing and daily use." },
-      { id: "houdini", name: "Men's Houdini Jacket", store: "Patagonia", price: "$119", url: "https://www.patagonia.com/product/mens-houdini-jacket/24142.html", img: "houdini", cat: "outdoors", why: "A packable wind shell for trail runs and backpacking.", note: "Size L. Pick a muted color." },
-      { id: "faribault", name: "Frontier Wool Throw Blanket, Olive", store: "Faribault Mill", price: "$169.00", was: "$195.00", url: "https://www.faribaultmill.com/products/frontier-wool-throw-blanket-olive", img: "faribault", cat: "home", why: "A cozy wool throw in olive for the room, to go with the leather and wood room pins.", note: "Currently a preorder; the page says it ships by 2/28/27." },
-      { id: "dm", name: "Dr. Martens 1460 Smooth Leather Lace Up Boots, Black", store: "Dr. Martens", price: "$180.00", url: "https://www.drmartens.com/us/en/1460-smooth-leather-lace-up-boots-black/p/11822006", img: "dm", cat: "clothes", why: "Black boots to wear with cargo pants, like the street style pins.", note: "Shoe 10.5. Check which sizes the page offers." },
-      { id: "sony", name: "Sony WH-CH720N Wireless Noise Cancelling Headphones, Black", store: "Sony", price: "$179.99", url: "https://electronics.sony.com/audio/headphones/headband/p/whch720n-b", img: "sony", cat: "tech", why: "Quiet on BART and in the library." },
+      { id: "dm", name: "Dr. Martens boots or shoes", store: "Idea", url: "https://www.drmartens.com/us/en/", cat: "clothes", idea: true, pin: { id: "1151795673468474540", alt: "Camo shorts with black boots" }, why: "Black boots to wear with cargos and camo, as in the pins.", note: "Shoe 10.5." },
+      { id: "salomon", name: "Salomon shoes or outdoor gear", store: "Salomon", url: "https://www.salomon.com/en-us", cat: "outdoors", idea: true, pin: { id: "1151795673476737493", alt: "Cargo pants with chunky sneakers" }, why: "Trail shoes that also work with cargo pants.", note: "Shoe 10.5." },
+      { id: "asics", name: "ASICS running shoes", store: "ASICS", url: "https://www.asics.com/us/en-us/", cat: "outdoors", ph: "ASICS", idea: true, why: "For running.", note: "Shoe 10.5." },
+      { id: "moto", name: "Motorcycle gear, like Alpinestars", store: "Alpinestars", url: "https://www.alpinestars.com/", cat: "clothes", idea: true, pin: { id: "1151795673474948586", alt: "Goggles, fur helmet and tactical gear on a figure" }, why: "Riding gear from a brand I like. Gloves, a tee or a smaller piece. Some pieces on their homepage cost far more than the $200 cap.", note: "Shirt L." },
     ],
   },
 ];
@@ -119,7 +118,7 @@ const swatches = [
   ["Rust", "#a9482f"],
   ["Steel", "#84969e"],
 ];
-const total = tiers.reduce((n, t) => n + t.items.filter((i) => !i.idea).length, 0);
+const total = tiers.reduce((n, t) => n + t.items.length, 0);
 ---
 
 <!doctype html>
@@ -143,7 +142,7 @@ const total = tiers.reduce((n, t) => n + t.items.filter((i) => !i.idea).length, 
         <p class="eyebrow">wishlist.exe</p>
         <h1>Isaac's wishlist</h1>
         <p class="lede">
-          Gift ideas, nothing over about $200. I like earthy, worn-in, practical things: olive, brown, oatmeal and charcoal, cargo pants, linen and wool, coffee, and getting outside.
+          Gift ideas, nothing over about $200. A few specific picks and a lot of ideas. I like earthy, worn-in, practical things: olive, brown, oatmeal and charcoal, cargo pants, linen and wool, coffee, and getting outside.
         </p>
         <div class="strip" aria-hidden="true">
           {swatches.map(([n, c]) => <span style={"background:" + c} title={n}></span>)}
@@ -186,12 +185,13 @@ const total = tiers.reduce((n, t) => n + t.items.filter((i) => !i.idea).length, 
           <button type="button" class="chip on" data-cat="all">All</button>
           {Object.entries(cats).map(([k, v]) => <button type="button" class="chip" data-cat={k}>{v}</button>)}
         </div>
-        <p class="count" aria-live="polite"><span id="shown">{total}</span> picks shown</p>
+        <p class="count" aria-live="polite"><span id="shown">{total}</span> cards shown</p>
       </nav>
 
       {tiers.map((t) => (
         <section class="block tier" id={t.id} data-tier style={"--c:" + t.color}>
           <div class="bar"><i></i><i></i><i></i><h2>{t.label}</h2></div>
+          <p class="tier-note">Ideas show no price. They sit in a rough range, and the specific picks show the price on their page.</p>
           <ul class="grid">
             {t.items.map((it) => {
               const inner = (
@@ -199,27 +199,33 @@ const total = tiers.reduce((n, t) => n + t.items.filter((i) => !i.idea).length, 
                   <div class="ph">
                     {it.img ? (
                       <img src={"/wishlist/img/" + it.img + ".jpg"} alt="" loading="lazy" decoding="async" />
+                    ) : it.pin ? (
+                      <a class="inspo" href={"https://www.pinterest.com/pin/" + it.pin.id + "/"} target="_blank" rel="noopener noreferrer" aria-label={"Inspiration pin: " + it.pin.alt + " (opens Pinterest in a new tab)"}>
+                        <img src={"/wishlist/inspo/" + it.pin.id + ".jpg"} alt={it.pin.alt} loading="lazy" decoding="async" style={it.pin.pos ? "object-position:" + it.pin.pos : undefined} />
+                        <span class="inspo-tag">Inspo pin</span>
+                      </a>
                     ) : (
-                      <span class="mono-ph" aria-hidden="true">{it.idea ? "idea" : it.ph ?? it.name.slice(0, 2).toLowerCase()}</span>
+                      <span class="mono-ph" aria-hidden="true">{it.ph ?? it.name.slice(0, 2).toLowerCase()}</span>
                     )}
                   </div>
                   <div class="txt">
-                    <p class="meta"><span class="tag">{cats[it.cat]}</span><span class="store">{it.store}</span></p>
+                    <p class="meta"><span class="tag">{cats[it.cat]}</span>{it.idea ? <span class="ideatag">Idea</span> : <span class="store">{it.store}</span>}</p>
                     <h3>{it.name}</h3>
                     <p class="why">{it.why}</p>
                     {it.note && <p class="note">{it.note}</p>}
                     <div class="foot">
-                      <p class="price">
-                        {it.price ? <><b>{it.price}</b>{it.was && <s>{it.was}</s>}</> : <b class="np">Your call</b>}
-                      </p>
-                      {it.url && <span class="btn">View <ArrowUpRight /></span>}
+                      {it.price && (
+                        <p class="price"><b>{it.price}</b>{it.was && <s>{it.was}</s>}</p>
+                      )}
+                      {it.url && !it.idea && <span class="btn">View <ArrowUpRight /></span>}
+                      {it.url && it.idea && <a class="btn" href={it.url} target="_blank" rel="noopener noreferrer" aria-label={"Browse " + it.store + " (opens in a new tab)"}>Browse <ArrowUpRight /></a>}
                     </div>
                   </div>
                 </>
               );
               return (
                 <li class={"card" + (it.idea ? " idea" : "")} data-cat={it.cat}>
-                  {it.url ? (
+                  {it.url && !it.idea ? (
                     <a href={it.url} target="_blank" rel="noopener noreferrer" aria-label={"View " + it.name + " at " + it.store + " (opens in a new tab)"}>{inner}</a>
                   ) : (
                     <div class="noa">{inner}</div>
@@ -232,7 +238,7 @@ const total = tiers.reduce((n, t) => n + t.items.filter((i) => !i.idea).length, 
       ))}
 
       <p class="fine">
-        Prices are what each store's page showed when I checked in December 2026 and can change. Stock and sale prices change too.
+        Prices on the specific picks are what each store's page showed in December 2026 and can change. Ideas have no set item or price. The inspo pins link to my Pinterest.
       </p>
     </main>
 

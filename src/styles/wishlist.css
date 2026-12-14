@@ -124,3 +124,21 @@
 body { overflow-x: clip; }
 .tier-jump, .cat-row { max-width: 100%; }
 html { overflow-x: clip; }
+
+.tier-note { margin: 0; padding: 10px 14px 0; font-size: .8rem; color: var(--char2); }
+.ideatag { font: 700 10px/1 "Space Mono", monospace; text-transform: uppercase; letter-spacing: .05em; padding: 4px 6px; border: 1.5px dashed var(--olive); color: var(--olive); }
+.ph a.inspo { position: relative; display: block; width: 100%; height: 100%; }
+.ph a.inspo img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; }
+.inspo-tag { position: absolute; left: 6px; bottom: 6px; font: 700 10px/1 "Space Mono", monospace; text-transform: uppercase; letter-spacing: .05em; padding: 4px 6px; background: rgba(43,41,38,.86); color: var(--oat); }
+.ph a.inspo:hover .inspo-tag, .ph a.inspo:focus-visible .inspo-tag { background: var(--rust); color: #fff; }
+.ph a.inspo:focus-visible { outline: 3px solid var(--rust); outline-offset: -3px; }
+.card > .noa .btn { text-decoration: none; }
+.card > .noa .btn:hover, .card > .noa .btn:focus-visible { background: var(--c); border-color: var(--c); color: #1d1b17; }
+
+.foot:empty { display: none; }
+.foot { justify-content: flex-end; }
+.foot .price { margin-right: auto; }
+.ph:has(a.inspo) { height: 140px; }
+@media (min-width: 640px) {
+  .ph:has(a.inspo) { height: auto; aspect-ratio: 4 / 4.4; }
+}

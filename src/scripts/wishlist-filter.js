@@ -8,7 +8,7 @@
           cards.forEach(function (c) {
             var on = cat === "all" || c.getAttribute("data-cat") === cat;
             c.hidden = !on;
-            if (on && !c.classList.contains("idea")) n++;
+            if (on) n++;
           });
           tiers.forEach(function (t) {
             t.hidden = !t.querySelector(".card:not([hidden])");
