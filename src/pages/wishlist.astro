@@ -118,6 +118,9 @@ const swatches = [
   ["Steel", "#84969e"],
 ];
 const total = tiers.reduce((n, t) => n + t.items.length, 0);
+
+// Question board: answered anonymous questions, newest first. { q: "question", a: "answer" }
+const qa: { q: string; a: string }[] = [];
 ---
 
 <!doctype html>
@@ -232,12 +235,79 @@ const total = tiers.reduce((n, t) => n + t.items.length, 0);
         </section>
       ))}
 
+      <section class="block ask" id="ask" aria-labelledby="ask-h">
+        <div class="bar"><i></i><i></i><i></i><h2 id="ask-h">Ask me anything</h2><span>anonymous</span></div>
+        <div class="body ask-body">
+          <div class="ask-form">
+            <p class="small">Not sure about a size, a color or whether I already have something? Ask here. No name or email needed, so it stays anonymous. I typically answer within a day, and the answer goes up on the question board.</p>
+            <form class="q-form" data-q-form novalidate>
+              <label class="q-lbl" for="q-message">Your question</label>
+              <textarea id="q-message" class="q-in" name="message" rows="4" maxlength="2000" placeholder="Do you already have a chalk bag?" required></textarea>
+              <input type="checkbox" name="botcheck" class="q-bot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <div class="q-row">
+                <button type="submit" class="btn q-send" data-q-send>Send anonymously</button>
+                <p class="q-status" data-q-status role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </div>
+          <div class="board" aria-labelledby="board-h">
+            <h3 id="board-h" class="board-h">Question board</h3>
+            {qa.length > 0 ? (
+              <ul class="qa">
+                {qa.map((x) => (
+                  <li><p class="qa-q"><b>Q</b>{x.q}</p><p class="qa-a"><b>A</b>{x.a}</p></li>
+                ))}
+              </ul>
+            ) : (
+              <p class="board-empty">No questions yet. Ask the first one, and the answer will show up here, typically within a day.</p>
+            )}
+          </div>
+        </div>
+      </section>
+
       <p class="fine">
         Prices on the specific picks are what each store's page showed in December 2026 and can change. Ideas have no set item or price. The inspo pins link to my Pinterest.
       </p>
     </main>
 
     <script src="../scripts/wishlist-filter.js"></script>
+    <script is:inline>
+      (function () {
+        var form = document.querySelector("[data-q-form]");
+        if (!form) return;
+        var status = form.querySelector("[data-q-status]");
+        var send = form.querySelector("[data-q-send]");
+        function say(cls, text) { status.className = "q-status " + cls; status.textContent = text; }
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var message = (form.elements.namedItem("message").value || "").trim();
+          if (!message) { say("err", "Please write a question first."); form.elements.namedItem("message").focus(); return; }
+          if (form.elements.namedItem("botcheck").checked) return;
+          send.disabled = true;
+          say("", "Sending...");
+          fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              access_key: "545433c7-43a7-4bbd-ba7a-74fba4f5be57",
+              subject: "New anonymous question on your wishlist (isaacoliva.io)",
+              from_name: "Wishlist visitor",
+              name: "Anonymous",
+              message: message,
+              page: "https://isaacoliva.io/wishlist/",
+              botcheck: ""
+            })
+          }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (out) {
+              if (res.ok && out.success !== false) { say("ok", "Sent! I typically answer within a day, and the answer will show up on the question board."); form.reset(); }
+              else say("err", "Could not send that. Please try again in a moment.");
+            });
+          }).catch(function () {
+            say("err", "Network problem, so it was not sent. Check your connection and try again.");
+          }).finally(function () { send.disabled = false; });
+        });
+      })();
+    </script>
   </body>
 </html>
 
