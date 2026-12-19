@@ -186,3 +186,15 @@ html { overflow-x: clip; }
 .is-claimed .claim-btn { display: none; }
 .claim-tip { margin: 0 0 18px; padding: 10px 12px; border: 2px solid var(--char); background: #f6f2ea; box-shadow: 3px 3px 0 var(--mustard); font-size: .95rem; }
 .claim-tip span { font: 700 12px/1 "Space Mono", monospace; text-transform: uppercase; border: 1.5px dashed var(--brown); padding: 2px 5px; border-radius: 2px; }
+
+/* One-tap live claiming */
+.claim-btn { padding: 10px 14px; background: var(--olive); color: #fff; border: 2px solid var(--char); border-style: solid; box-shadow: 2px 2px 0 var(--char); font-size: 12px; }
+.claim-btn:hover, .claim-btn:focus-visible { background: var(--char); color: #fff; border-color: var(--char); }
+.claim-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--char); }
+.undo-btn { font: 700 11px/1 "Space Mono", monospace; text-transform: uppercase; letter-spacing: .05em; padding: 8px 10px; background: transparent; color: var(--rust); border: 1.5px solid var(--rust); border-radius: 3px; cursor: pointer; }
+.undo-btn:hover, .undo-btn:focus-visible { background: var(--rust); color: #fff; }
+.undo-btn:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.undo-btn:disabled { opacity: .6; cursor: progress; }
+.is-claimed.is-mine .claimed-tag { background: var(--olive); }
+.chip-hide { margin-left: auto; border-style: solid; border-color: var(--rust); color: var(--rust); }
+.chip-hide.on { background: var(--rust); border-color: var(--rust); color: #fff; }

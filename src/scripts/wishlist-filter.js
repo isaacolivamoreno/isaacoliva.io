@@ -1,12 +1,16 @@
 (function () {
-        var chips = document.querySelectorAll(".chip");
+        var chips = document.querySelectorAll(".chip[data-cat]");
+        var hideBtn = document.getElementById("hide-claimed");
         var cards = document.querySelectorAll(".card");
         var tiers = document.querySelectorAll("[data-tier]");
         var shown = document.getElementById("shown");
-        function apply(cat) {
+        var cat = "all";
+        var hideClaimed = false;
+        function apply() {
           var n = 0;
           cards.forEach(function (c) {
             var on = cat === "all" || c.getAttribute("data-cat") === cat;
+            if (hideClaimed && c.classList.contains("is-claimed")) on = false;
             c.hidden = !on;
             if (on) n++;
           });
@@ -20,8 +24,18 @@
             chips.forEach(function (x) { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
             b.classList.add("on");
             b.setAttribute("aria-pressed", "true");
-            apply(b.getAttribute("data-cat"));
+            cat = b.getAttribute("data-cat");
+            apply();
           });
           b.setAttribute("aria-pressed", b.classList.contains("on") ? "true" : "false");
         });
+        if (hideBtn) {
+          hideBtn.addEventListener("click", function () {
+            hideClaimed = !hideClaimed;
+            hideBtn.classList.toggle("on", hideClaimed);
+            hideBtn.setAttribute("aria-pressed", hideClaimed ? "true" : "false");
+            apply();
+          });
+        }
+        document.addEventListener("wishlist:claims", apply);
       })();

@@ -47,7 +47,9 @@ const tiers: { id: string; label: string; short: string; color: string; items: I
       { id: "mocha", name: "Iced mocha and a savory breakfast sandwich", store: "Idea", cat: "coffee", idea: true, pin: { id: "1151795673436696269", alt: "Concrete coffee shop with a wood counter" }, why: "A gift card to a favorite coffee spot near campus. Iced mochas and savory breakfasts are the move." },
       { id: "calendar", name: "A cool calendar", store: "Idea", cat: "home", ph: "cal", idea: true, why: "A wall or desk calendar with great art or photography for next year." },
       { id: "mending", name: "A visible mending or sashiko kit", store: "Idea", cat: "books", idea: true, pin: { id: "1151795673470737322", alt: "Stitch diagram for mending" }, why: "Needles, thread and patches to try hand mending on denim and knits, like the stitching pins I save.", claimed: true },
-      { id: "frother", name: "A milk frother", store: "Idea", cat: "coffee", ph: "froth", idea: true, why: "A handheld milk frother for lattes and iced mochas at home." },
+      { id: "frother", name: "A milk frother", store: "Idea", cat: "coffee", ph: "froth", idea: true, why: "A handheld milk frother for lattes and iced mochas at home.", claimed: true },
+      { id: "coffeebeans", name: "Whole bean coffee", store: "Idea", cat: "coffee", ph: "bean", idea: true, why: "A bag of good whole coffee beans from a local roaster for cold brew, espresso, and iced mochas." },
+      { id: "runningsocks", name: "Running socks", store: "Idea", cat: "outdoors", ph: "socks", idea: true, why: "Cushioned crew or quarter running socks for training runs. White, black, or earthy tones.", note: "Shoe 10.5." },
     ],
   },
   {
@@ -63,6 +65,8 @@ const tiers: { id: string; label: string; short: string; color: string; items: I
       { id: "slippers", name: "Cozy felt slippers", store: "Idea", cat: "home", idea: true, pin: { id: "1151795673467430132", alt: "Grey felt slippers" }, why: "Charcoal wool slippers for the room. Shoe size 10.5." },
       { id: "plant", name: "A small plant or terrarium", store: "Idea", cat: "home", idea: true, pin: { id: "1151795673467190593", alt: "Glass greenhouse at night" }, why: "Something green for the desk, in the spirit of the greenhouse pins." },
       { id: "walldecor", name: "Wall decor", store: "Idea", cat: "home", idea: true, pin: { id: "1151795673467627542", alt: "Linen piece with drawn faces" }, why: "A print, poster or textile piece for the wall. Hand drawn, earthy and a little odd, like this one." },
+      { id: "coffeegear", name: "Coffee products and gear", store: "Idea", cat: "coffee", ph: "brew", idea: true, why: "Coffee accessories, syrups, pour-over or espresso gear, or a good mug or tumbler for iced mochas at home." },
+      { id: "fellow-espresso-wdt", name: "Fellow Espresso WDT Tool", store: "Fellow", price: "$39.95", url: "https://fellowproducts.com/products/espresso-wdt-tool", img: "fellow-espresso-wdt", cat: "coffee", why: "Fine needles that break up clumps in espresso grounds so shots pull evenly. It slides closed to store the needles safely." },
     ],
   },
   {
@@ -77,6 +81,7 @@ const tiers: { id: string; label: string; short: string; color: string; items: I
       { id: "ikea", name: "IKEA home pieces", store: "IKEA", url: "https://www.ikea.com/us/en/", cat: "home", idea: true, pin: { id: "1151795673471050328", alt: "Brown leather and wood lounge chair" }, why: "Something for the room or desk in warm wood, leather and oatmeal tones." },
       { id: "audio", name: "Audio stuff", store: "Idea", cat: "tech", idea: true, pin: { id: "1151795673429738938", alt: "Turntable, tube amps, big speakers and a stack of records", pos: "50% 45%" }, why: "A small speaker or turntable-friendly piece. I already have over-ear headphones, so not those." },
       { id: "bag", name: "A worn-in crossbody or shoulder bag", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673469443417", alt: "Washed black Diesel shoulder bag" }, why: "A slouchy black or charcoal bag like the washed one in my pins." },
+      { id: "campgear", name: "Hiking and camping gear", store: "Idea", cat: "outdoors", ph: "camp", idea: true, why: "Backpacking and camp essentials like a headlamp, camp stove, dry bag, compact lantern, or lightweight pack gear. Earthy colors or simple black." },
     ],
   },
   {
@@ -93,6 +98,7 @@ const tiers: { id: string; label: string; short: string; color: string; items: I
       { id: "nike-stride", name: "Nike Stride Therma-FIT Winterized Running Mid Layer", store: "Nike", price: "$135", url: "https://www.nike.com/t/stride-mens-therma-fit-winterized-running-mid-layer-bMbyGSKY/IO1244-010", img: "nike-stride", cat: "outdoors", why: "The running jacket I need, warm enough for cold morning runs.", note: "Size L, black." },
       { id: "moto", name: "Motorcycle gear, like Alpinestars", store: "Alpinestars", url: "https://www.alpinestars.com/", cat: "clothes", idea: true, pin: { id: "1151795673474948586", alt: "Goggles, fur helmet and tactical gear on a figure" }, why: "Riding gear from a brand I like. Gloves, a tee or a smaller piece. Some pieces on their homepage cost far more than the $200 cap.", note: "Shirt L." },
       { id: "motobag", name: "Motorcycle storage", store: "Idea", cat: "outdoors", idea: true, pin: { id: "1006202741727229038", alt: "Motorcycle with a black tank bag and side bag" }, why: "A tank bag, tail bag or side bag for my motorcycle, rugged and black like the ones in this pin." },
+      { id: "espressogrinder", name: "Espresso burr coffee grinder", store: "Idea", cat: "coffee", ph: "grind", idea: true, why: "A burr grinder that can grind fine enough for espresso (manual or electric). Matte black or minimal look." },
     ],
   },
 ];
@@ -177,7 +183,7 @@ const qa: { q: string; a: string }[] = [];
         </div>
       </section>
 
-      <p class="claim-tip"><b>Buying something?</b> Tap <span>Claim it</span> under the card so nobody else gets the same thing. It shows as claimed for everyone once I update the page, typically within a day.</p>
+      <p class="claim-tip"><b>Buying something?</b> Tap <span>Claim it</span> under any card to mark it claimed for everyone right away. Tapped by mistake? Hit Undo right on the card.</p>
 
       <nav class="filters" aria-label="Filter and jump">
         <div class="tier-jump">
@@ -186,6 +192,7 @@ const qa: { q: string; a: string }[] = [];
         <div class="cat-row" role="group" aria-label="Filter by category">
           <button type="button" class="chip on" data-cat="all">All</button>
           {Object.entries(cats).map(([k, v]) => <button type="button" class="chip" data-cat={k}>{v}</button>)}
+          <button type="button" class="chip chip-hide" id="hide-claimed" aria-pressed="false">Hide claimed</button>
         </div>
         <p class="count" aria-live="polite"><span id="shown">{total}</span> cards shown</p>
       </nav>
@@ -235,6 +242,7 @@ const qa: { q: string; a: string }[] = [];
                   <div class="claim">
                     <span class="claimed-tag">Claimed, someone is getting this</span>
                     <button type="button" class="claim-btn" data-claim={it.id} data-name={it.name}>Claim it</button>
+                    <button type="button" class="undo-btn" data-undo={it.id} hidden>Undo</button>
                     <p class="claim-msg" role="status" aria-live="polite"></p>
                   </div>
                 </li>
@@ -319,27 +327,52 @@ const qa: { q: string; a: string }[] = [];
     </script>
     <script is:inline>
       (function () {
-        var KEY = "wishlist-claims";
-        var mine = {};
-        try { mine = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (_) {}
-        function mark(li) { li.classList.add("is-claimed"); }
-        document.querySelectorAll(".card").forEach(function (li) { if (mine[li.getAttribute("data-id")]) mark(li); });
-        document.querySelectorAll("[data-claim]").forEach(function (btn) {
-          var armed = false;
-          btn.addEventListener("click", function () {
-            var li = btn.closest(".card");
-            var msg = li.querySelector(".claim-msg");
-            if (!armed) {
-              armed = true;
-              btn.textContent = "Tap again to confirm";
-              btn.classList.add("armed");
-              msg.textContent = "This sends Isaac an anonymous note so the card gets marked as claimed.";
-              return;
-            }
-            btn.disabled = true;
-            btn.textContent = "Claiming...";
-            var id = btn.getAttribute("data-claim");
-            var name = btn.getAttribute("data-name");
+        var API = "https://shelf.isaacoliva.io/api/wishlist/claims";
+        var TOKENS = "wishlist-undo-tokens";
+        var LOCAL = "wishlist-claims";
+        var LOCAL_PENDING = "wishlist-claims-pending";
+        var tokens = {};
+        var local = {};
+        var pending = {};
+        var live = {};
+        var busy = {};
+        var online = false;
+        try { tokens = JSON.parse(localStorage.getItem(TOKENS) || "{}") || {}; } catch (_) { tokens = {}; }
+        try { local = JSON.parse(localStorage.getItem(LOCAL) || "{}") || {}; } catch (_) { local = {}; }
+        try { pending = JSON.parse(localStorage.getItem(LOCAL_PENDING) || "{}") || {}; } catch (_) { pending = {}; }
+        function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
+        function changed() { document.dispatchEvent(new CustomEvent("wishlist:claims")); }
+
+        function cardOf(id) { return document.querySelector('.card[data-id="' + id + '"]'); }
+        function fixedClaimed(li) { return li.hasAttribute("data-static-claimed"); }
+        document.querySelectorAll(".card.is-claimed").forEach(function (li) { li.setAttribute("data-static-claimed", "1"); });
+
+        function render(li) {
+          var id = li.getAttribute("data-id");
+          var claimed = fixedClaimed(li) || Boolean(live[id]) || (!online && Boolean(local[id]));
+          li.classList.toggle("is-claimed", claimed);
+          li.classList.toggle("is-mine", claimed && !fixedClaimed(li) && Boolean(tokens[id]));
+          var undo = li.querySelector("[data-undo]");
+          if (undo) undo.hidden = !(claimed && !fixedClaimed(li) && tokens[id]);
+          var tag = li.querySelector(".claimed-tag");
+          if (tag) tag.textContent = li.classList.contains("is-mine") ? "Claimed by you" : "Claimed, someone is getting this";
+        }
+        function renderAll() { document.querySelectorAll(".card").forEach(render); changed(); }
+        function say(li, text) { var m = li.querySelector(".claim-msg"); if (m) m.textContent = text || ""; }
+
+        function fetchJson(url, opts, ms) {
+          var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : null;
+          opts = opts || {};
+          if (ctrl) opts.signal = ctrl.signal;
+          opts.cache = "no-store";
+          return fetch(url, opts).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (body) { return { res: res, body: body }; });
+          }).finally(function () { if (timer) clearTimeout(timer); });
+        }
+
+        function notify(id, name) {
+          try {
             fetch("https://api.web3forms.com/submit", {
               method: "POST",
               headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -348,28 +381,132 @@ const qa: { q: string; a: string }[] = [];
                 subject: "Wishlist item claimed: " + name,
                 from_name: "Wishlist visitor",
                 name: "Anonymous",
-                message: "Someone claimed \"" + name + "\" (card id: " + id + ") on your wishlist so nobody else buys it. Mark it as claimed on the site.",
+                message: "Someone claimed \"" + name + "\" (card id: " + id + ") on your wishlist. It is already marked as claimed on the site.",
                 page: "https://isaacoliva.io/wishlist/",
                 botcheck: ""
               })
-            }).then(function (res) {
-              return res.json().catch(function () { return {}; }).then(function (out) {
-                if (res.ok && out.success !== false) {
-                  mine[id] = 1;
-                  try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (_) {}
-                  mark(li);
-                  msg.textContent = "Claimed! Thanks. It shows as claimed for everyone once Isaac updates the page, typically within a day.";
-                } else { throw new Error("send"); }
-              });
-            }).catch(function () {
-              armed = false;
-              btn.disabled = false;
-              btn.classList.remove("armed");
-              btn.textContent = "Claim it";
-              msg.textContent = "Could not send that. Please try again in a moment.";
+            }).catch(function () {});
+          } catch (_) {}
+        }
+
+        function pushPending() {
+          Object.keys(pending).forEach(function (id) {
+            fetchJson(API + "/" + encodeURIComponent(id), { method: "POST" }, 6000).then(function (out) {
+              if (!out.res.ok) return;
+              delete pending[id];
+              save(LOCAL_PENDING, pending);
+              live[id] = 1;
+              if (out.body && out.body.alreadyClaimed === false && out.body.undoToken) {
+                tokens[id] = out.body.undoToken;
+                save(TOKENS, tokens);
+                var li = cardOf(id);
+                if (li) notify(id, li.querySelector("h3") ? li.querySelector("h3").textContent : id);
+              }
+              renderAll();
+            }).catch(function () {});
+          });
+        }
+
+        var loading = false;
+        function load() {
+          if (loading) return;
+          loading = true;
+          fetchJson(API, {}, 5000).then(function (out) {
+            if (!out.res.ok || !out.body || typeof out.body.claims !== "object") throw new Error("bad");
+            online = true;
+            var next = {};
+            Object.keys(out.body.claims || {}).forEach(function (id) { next[id] = 1; });
+            Object.keys(busy).forEach(function (id) { if (busy[id] === "claim") next[id] = 1; else delete next[id]; });
+            live = next;
+            // Forget undo tokens for claims that were released or taken over elsewhere.
+            var dirty = false;
+            Object.keys(tokens).forEach(function (id) {
+              if (!live[id] && !pending[id] && !busy[id]) { delete tokens[id]; dirty = true; }
             });
+            if (dirty) save(TOKENS, tokens);
+            renderAll();
+            pushPending();
+          }).catch(function () {
+            online = false;
+            renderAll();
+          }).finally(function () { loading = false; });
+        }
+
+        document.querySelectorAll("[data-claim]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var li = btn.closest(".card");
+            var id = btn.getAttribute("data-claim");
+            var name = btn.getAttribute("data-name");
+            if (!li || li.classList.contains("is-claimed")) return;
+            // Optimistic: show claimed right away.
+            busy[id] = "claim";
+            live[id] = 1;
+            render(li);
+            changed();
+            say(li, "");
+            btn.disabled = true;
+            fetchJson(API + "/" + encodeURIComponent(id), { method: "POST" }, 8000).then(function (out) {
+              if (!out.res.ok) throw new Error("status");
+              online = true;
+              if (out.body.alreadyClaimed) {
+                say(li, "Someone just claimed this one before you.");
+              } else {
+                if (out.body.undoToken) { tokens[id] = out.body.undoToken; save(TOKENS, tokens); }
+                notify(id, name);
+                say(li, "Claimed! Thanks for getting this.");
+              }
+              render(li);
+              changed();
+            }).catch(function () {
+              // Shelf is unreachable: keep it claimed on this device and sync later.
+              local[id] = 1;
+              pending[id] = 1;
+              save(LOCAL, local);
+              save(LOCAL_PENDING, pending);
+              say(li, "Claimed on this device. It will sync for everyone when the connection is back.");
+              render(li);
+              changed();
+            }).finally(function () { delete busy[id]; btn.disabled = false; });
           });
         });
+
+        document.querySelectorAll("[data-undo]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var li = btn.closest(".card");
+            var id = btn.getAttribute("data-undo");
+            var token = tokens[id];
+            if (!li || !token) return;
+            btn.disabled = true;
+            fetchJson(API + "/" + encodeURIComponent(id), { method: "DELETE", headers: { "X-Undo-Token": token } }, 8000).then(function (out) {
+              if (out.res.status === 403) {
+                delete tokens[id];
+                save(TOKENS, tokens);
+                say(li, "Only the person who claimed this item can unclaim it.");
+              } else if (out.res.ok) {
+                delete live[id];
+                delete local[id];
+                delete pending[id];
+                delete tokens[id];
+                save(TOKENS, tokens);
+                save(LOCAL, local);
+                save(LOCAL_PENDING, pending);
+                say(li, "Unclaimed. It is open for everyone again.");
+              } else {
+                throw new Error("status");
+              }
+              render(li);
+              changed();
+            }).catch(function () {
+              say(li, "Could not undo that right now. Please try again in a moment.");
+            }).finally(function () { delete busy[id]; btn.disabled = false; });
+          });
+        });
+
+        renderAll();
+        load();
+        setInterval(function () { if (!document.hidden) load(); }, 20000);
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+        window.addEventListener("focus", function () { load(); });
       })();
     </script>
   </body>
