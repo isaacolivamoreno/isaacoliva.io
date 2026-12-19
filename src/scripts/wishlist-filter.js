@@ -1,14 +1,13 @@
 (function () {
         var chips = document.querySelectorAll(".chip[data-cat]");
         var hideBtn = document.getElementById("hide-claimed");
-        var cards = document.querySelectorAll(".card");
         var tiers = document.querySelectorAll("[data-tier]");
         var shown = document.getElementById("shown");
         var cat = "all";
         var hideClaimed = false;
         function apply() {
           var n = 0;
-          cards.forEach(function (c) {
+          document.querySelectorAll(".card").forEach(function (c) {
             var on = cat === "all" || c.getAttribute("data-cat") === cat;
             if (hideClaimed && c.classList.contains("is-claimed")) on = false;
             c.hidden = !on;
@@ -38,4 +37,5 @@
           });
         }
         document.addEventListener("wishlist:claims", apply);
+        document.addEventListener("wishlist:items", apply);
       })();

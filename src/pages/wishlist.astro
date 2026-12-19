@@ -183,6 +183,115 @@ const qa: { q: string; a: string }[] = [];
         </div>
       </section>
 
+      <section class="block admin-panel" id="admin-panel" aria-labelledby="admin-h" hidden>
+        <div class="bar"><i></i><i></i><i></i><h2 id="admin-h">Admin mode</h2><span id="admin-state">locked</span></div>
+        <div class="body">
+          <form class="admin-unlock" id="admin-unlock" novalidate>
+            <p class="small">Enter your admin passcode to add or manage wishlist items from your phone.</p>
+            <label class="q-lbl" for="admin-pass">Admin passcode</label>
+            <div class="admin-unlock-row">
+              <input id="admin-pass" class="admin-in" type="password" autocomplete="current-password" enterkeyhint="go" />
+              <button type="submit" class="admin-btn admin-btn-main" id="admin-unlock-btn">Unlock</button>
+            </div>
+            <p class="admin-msg" id="admin-unlock-msg" role="status" aria-live="polite"></p>
+            <button type="button" class="admin-link" id="admin-close-locked">Close</button>
+          </form>
+
+          <div class="admin-tools" id="admin-tools" hidden>
+            <div class="admin-tools-head">
+              <p class="admin-on"><b>Admin mode is on.</b> Add items below. Claimed cards get an Unclaim button, and items you added get a Delete button.</p>
+              <div class="admin-tools-actions">
+                <button type="button" class="admin-btn" id="admin-lock">Lock</button>
+                <button type="button" class="admin-btn" id="admin-close">Close</button>
+              </div>
+            </div>
+
+            <form class="admin-form" id="admin-form" novalidate>
+              <h3 class="admin-form-h">Add to wishlist</h3>
+              <div class="admin-toggle" role="group" aria-label="Kind of item">
+                <button type="button" class="admin-seg on" data-kind="product" aria-pressed="true">Product link</button>
+                <button type="button" class="admin-seg" data-kind="idea" aria-pressed="false">Gift idea</button>
+              </div>
+
+              <div class="admin-field" id="admin-url-field">
+                <label class="q-lbl" for="admin-url">Product link</label>
+                <div class="admin-url-row">
+                  <input id="admin-url" class="admin-in" name="url" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Paste a product link" />
+                  <button type="button" class="admin-btn admin-btn-accent" id="admin-autofill">Auto-fill</button>
+                </div>
+                <p class="admin-hint" id="admin-autofill-msg" role="status" aria-live="polite">Auto-fill reads the name, store, price and photo from the link.</p>
+              </div>
+
+              <div class="admin-field">
+                <label class="q-lbl" for="admin-name">Name</label>
+                <input id="admin-name" class="admin-in" name="name" type="text" maxlength="200" required />
+              </div>
+
+              <div class="admin-two">
+                <div class="admin-field">
+                  <label class="q-lbl" for="admin-tier">Price tier</label>
+                  <select id="admin-tier" class="admin-in" name="tier">
+                    <option value="u25">Under $25</option>
+                    <option value="u50">$25 to $50</option>
+                    <option value="u100">$50 to $100</option>
+                    <option value="o100">$100 and up</option>
+                  </select>
+                </div>
+                <div class="admin-field">
+                  <label class="q-lbl" for="admin-cat">Category</label>
+                  <select id="admin-cat" class="admin-in" name="cat">
+                    <option value="clothes">Clothes and shoes</option>
+                    <option value="tech">Tech and gadgets</option>
+                    <option value="coffee">Coffee and food</option>
+                    <option value="home">Home and desk</option>
+                    <option value="exp">Experiences</option>
+                    <option value="books">Books and hobbies</option>
+                    <option value="outdoors">Outdoors and running</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="admin-two">
+                <div class="admin-field">
+                  <label class="q-lbl" for="admin-price">Price <span class="opt">(optional)</span></label>
+                  <input id="admin-price" class="admin-in" name="price" type="text" maxlength="40" placeholder="$25" />
+                </div>
+                <div class="admin-field">
+                  <label class="q-lbl" for="admin-store">Store <span class="opt">(optional)</span></label>
+                  <input id="admin-store" class="admin-in" name="store" type="text" maxlength="80" />
+                </div>
+              </div>
+
+              <div class="admin-field">
+                <label class="q-lbl" for="admin-image">Photo URL <span class="opt">(optional)</span></label>
+                <div class="admin-photo-row">
+                  <input id="admin-image" class="admin-in" name="imageUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://" />
+                  <span class="admin-photo" id="admin-photo" hidden><img id="admin-photo-img" alt="" /></span>
+                </div>
+              </div>
+
+              <div class="admin-field" id="admin-idea-url-field" hidden>
+                <label class="q-lbl" for="admin-idea-url">Browse link <span class="opt">(optional)</span></label>
+                <input id="admin-idea-url" class="admin-in" name="ideaUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://" />
+              </div>
+
+              <div class="admin-field">
+                <label class="q-lbl" for="admin-why">Why I want it</label>
+                <textarea id="admin-why" class="admin-in admin-area" name="why" rows="3" maxlength="600" required></textarea>
+              </div>
+
+              <div class="admin-field">
+                <label class="q-lbl" for="admin-note">Size or note <span class="opt">(optional)</span></label>
+                <input id="admin-note" class="admin-in" name="note" type="text" maxlength="200" placeholder="Shirt L." />
+              </div>
+
+              <button type="submit" class="admin-btn admin-btn-main admin-submit" id="admin-add">Add to wishlist</button>
+              <p class="admin-msg" id="admin-form-msg" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
+      </section>
+
       <p class="claim-tip"><b>Buying something?</b> Tap <span>Claim it</span> under any card to mark it claimed for everyone right away. Tapped by mistake? Hit Undo right on the card.</p>
 
       <nav class="filters" aria-label="Filter and jump">
@@ -283,7 +392,7 @@ const qa: { q: string; a: string }[] = [];
       </section>
 
       <p class="fine">
-        Prices on the specific picks are what each store's page showed in December 2026 and can change. Ideas have no set item or price. The inspo pins link to my Pinterest.
+        Prices on the specific picks are what each store's page showed in December 2026 and can change. Ideas have no set item or price. The inspo pins link to my Pinterest. <button type="button" class="admin-link" id="admin-open">Admin</button>
       </p>
     </main>
 
@@ -328,6 +437,13 @@ const qa: { q: string; a: string }[] = [];
     <script is:inline>
       (function () {
         var API = "https://shelf.isaacoliva.io/api/wishlist/claims";
+        // Local testing only: a page served from localhost may point at a local shelf.
+        try {
+          var shelfOverride = new URLSearchParams(location.search).get("shelf");
+          if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && shelfOverride && /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(shelfOverride)) {
+            API = shelfOverride + "/api/wishlist/claims";
+          }
+        } catch (_) {}
         var TOKENS = "wishlist-undo-tokens";
         var LOCAL = "wishlist-claims";
         var LOCAL_PENDING = "wishlist-claims-pending";
@@ -432,8 +548,10 @@ const qa: { q: string; a: string }[] = [];
           }).finally(function () { loading = false; });
         }
 
-        document.querySelectorAll("[data-claim]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
+        document.addEventListener("click", function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest("[data-claim]") : null;
+          if (!btn) return;
+          (function () {
             var li = btn.closest(".card");
             var id = btn.getAttribute("data-claim");
             var name = btn.getAttribute("data-name");
@@ -467,11 +585,13 @@ const qa: { q: string; a: string }[] = [];
               render(li);
               changed();
             }).finally(function () { delete busy[id]; btn.disabled = false; });
-          });
+          })();
         });
 
-        document.querySelectorAll("[data-undo]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
+        document.addEventListener("click", function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest("[data-undo]") : null;
+          if (!btn) return;
+          (function () {
             var li = btn.closest(".card");
             var id = btn.getAttribute("data-undo");
             var token = tokens[id];
@@ -499,17 +619,495 @@ const qa: { q: string; a: string }[] = [];
             }).catch(function () {
               say(li, "Could not undo that right now. Please try again in a moment.");
             }).finally(function () { delete busy[id]; btn.disabled = false; });
-          });
+          })();
         });
 
         renderAll();
         load();
+        document.addEventListener("wishlist:items", renderAll);
+        document.addEventListener("wishlist:refresh", load);
         setInterval(function () { if (!document.hidden) load(); }, 20000);
         document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
         window.addEventListener("focus", function () { load(); });
       })();
     </script>
+    <script is:inline>
+      (function () {
+        var BASE = "https://shelf.isaacoliva.io/api/wishlist";
+        // Local testing only: a page served from localhost may point at a local shelf.
+        try {
+          var override = new URLSearchParams(location.search).get("shelf");
+          if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && override && /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(override)) {
+            BASE = override + "/api/wishlist";
+          }
+        } catch (_) {}
+        var PASS_KEY = "wishlist-admin-passcode";
+        var CATS = {
+          clothes: "Clothes and shoes",
+          tech: "Tech and gadgets",
+          coffee: "Coffee and food",
+          home: "Home and desk",
+          exp: "Experiences",
+          books: "Books and hobbies",
+          outdoors: "Outdoors and running"
+        };
+        var TIERS = { u25: 1, u50: 1, u100: 1, o100: 1 };
+        var ARROW = '<svg class="arrow-up-right" aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 9 3"></path><path d="M4.2 3H9v4.8"></path></svg>';
+
+        var panel = document.getElementById("admin-panel");
+        var openBtn = document.getElementById("admin-open");
+        if (!panel || !openBtn) return;
+        var stateLabel = document.getElementById("admin-state");
+        var unlockForm = document.getElementById("admin-unlock");
+        var passInput = document.getElementById("admin-pass");
+        var unlockBtn = document.getElementById("admin-unlock-btn");
+        var unlockMsg = document.getElementById("admin-unlock-msg");
+        var tools = document.getElementById("admin-tools");
+        var form = document.getElementById("admin-form");
+        var formMsg = document.getElementById("admin-form-msg");
+        var autofillBtn = document.getElementById("admin-autofill");
+        var autofillMsg = document.getElementById("admin-autofill-msg");
+        var photo = document.getElementById("admin-photo");
+        var photoImg = document.getElementById("admin-photo-img");
+        var addBtn = document.getElementById("admin-add");
+
+        var passcode = "";
+        try { passcode = localStorage.getItem(PASS_KEY) || ""; } catch (_) {}
+        var admin = false;
+        var kind = "product";
+        var custom = {};
+        var deleteArmed = {};
+
+        function $(id) { return document.getElementById(id); }
+        function savePass(value) { try { if (value) localStorage.setItem(PASS_KEY, value); else localStorage.removeItem(PASS_KEY); } catch (_) {} }
+        function say(el, text, cls) { if (!el) return; el.textContent = text || ""; el.className = el.className.replace(/\s*(ok|err)\b/g, "") + (cls ? " " + cls : ""); }
+        function httpUrl(value) {
+          value = String(value || "").trim();
+          if (!value) return "";
+          if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = "https://" + value;
+          try { var u = new URL(value); return u.protocol === "http:" || u.protocol === "https:" ? u.href : ""; } catch (_) { return ""; }
+        }
+        function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+        function fetchJson(url, opts, ms) {
+          var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 10000) : null;
+          opts = opts || {};
+          if (ctrl) opts.signal = ctrl.signal;
+          opts.cache = "no-store";
+          return fetch(url, opts).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (body) { return { res: res, body: body || {} }; });
+          }).finally(function () { if (timer) clearTimeout(timer); });
+        }
+        function adminHeaders(json) {
+          var h = { "X-Passcode": passcode };
+          if (json) h["Content-Type"] = "application/json";
+          return h;
+        }
+
+        // ----- Custom cards -----
+        function monoFor(item) { return String(item.name || "?").slice(0, 2).toLowerCase(); }
+
+        function buildCard(item) {
+          var idea = Boolean(item.idea);
+          var url = httpUrl(item.url);
+          var li = el("li", "card" + (idea ? " idea" : "") + " is-custom");
+          li.setAttribute("data-cat", CATS[item.cat] ? item.cat : "home");
+          li.setAttribute("data-id", item.id);
+          li.setAttribute("data-custom", "1");
+
+          var wrap;
+          if (url && !idea) {
+            wrap = el("a");
+            wrap.href = url;
+            wrap.target = "_blank";
+            wrap.rel = "noopener noreferrer";
+            wrap.setAttribute("aria-label", "View " + item.name + " at " + (item.store || "the store") + " (opens in a new tab)");
+          } else {
+            wrap = el("div", "noa");
+          }
+
+          var ph = el("div", "ph");
+          var img = httpUrl(item.imageUrl);
+          function monogram() { ph.textContent = ""; ph.appendChild(el("span", "mono-ph", monoFor(item))).setAttribute("aria-hidden", "true"); }
+          if (img) {
+            var image = el("img");
+            image.src = img;
+            image.alt = "";
+            image.loading = "lazy";
+            image.decoding = "async";
+            image.referrerPolicy = "no-referrer";
+            image.addEventListener("error", monogram);
+            ph.appendChild(image);
+          } else {
+            monogram();
+          }
+          wrap.appendChild(ph);
+
+          var txt = el("div", "txt");
+          var meta = el("p", "meta");
+          meta.appendChild(el("span", "tag", CATS[item.cat] || "Gift"));
+          if (idea) meta.appendChild(el("span", "ideatag", "Idea"));
+          else if (item.store) meta.appendChild(el("span", "store", item.store));
+          txt.appendChild(meta);
+          txt.appendChild(el("h3", "", item.name));
+          txt.appendChild(el("p", "why", item.why));
+          if (item.note) txt.appendChild(el("p", "note", item.note));
+          var foot = el("div", "foot");
+          if (item.price) { var price = el("p", "price"); price.appendChild(el("b", "", item.price)); foot.appendChild(price); }
+          if (url && !idea) { var view = el("span", "btn"); view.appendChild(document.createTextNode("View ")); view.insertAdjacentHTML("beforeend", ARROW); foot.appendChild(view); }
+          if (url && idea) {
+            var browse = el("a", "btn");
+            browse.href = url;
+            browse.target = "_blank";
+            browse.rel = "noopener noreferrer";
+            browse.setAttribute("aria-label", "Browse " + (item.store || item.name) + " (opens in a new tab)");
+            browse.appendChild(document.createTextNode("Browse "));
+            browse.insertAdjacentHTML("beforeend", ARROW);
+            foot.appendChild(browse);
+          }
+          txt.appendChild(foot);
+          wrap.appendChild(txt);
+          li.appendChild(wrap);
+
+          var claim = el("div", "claim");
+          claim.appendChild(el("span", "claimed-tag", "Claimed, someone is getting this"));
+          var claimBtn = el("button", "claim-btn", "Claim it");
+          claimBtn.type = "button";
+          claimBtn.setAttribute("data-claim", item.id);
+          claimBtn.setAttribute("data-name", item.name);
+          claim.appendChild(claimBtn);
+          var undo = el("button", "undo-btn", "Undo");
+          undo.type = "button";
+          undo.setAttribute("data-undo", item.id);
+          undo.hidden = true;
+          claim.appendChild(undo);
+          var msg = el("p", "claim-msg");
+          msg.setAttribute("role", "status");
+          msg.setAttribute("aria-live", "polite");
+          claim.appendChild(msg);
+          li.appendChild(claim);
+          return li;
+        }
+
+        function syncItems(items) {
+          var seen = {};
+          var added = false;
+          // Oldest first, each placed at the top of its tier, so the newest ends up first.
+          items.slice().reverse().forEach(function (item) {
+            if (!item || typeof item.id !== "string" || !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(item.id)) return;
+            seen[item.id] = 1;
+            if (custom[item.id] && custom[item.id].isConnected) return;
+            if (document.querySelector('.card[data-id="' + item.id + '"]')) return;
+            var tier = TIERS[item.tier] ? item.tier : "u25";
+            var grid = document.querySelector("#" + tier + " .grid");
+            if (!grid) return;
+            var li = buildCard(item);
+            grid.insertBefore(li, grid.firstChild);
+            custom[item.id] = li;
+            added = true;
+          });
+          Object.keys(custom).forEach(function (id) {
+            if (!seen[id]) { if (custom[id].isConnected) custom[id].remove(); delete custom[id]; added = true; }
+          });
+          return added;
+        }
+
+        var loadingItems = false;
+        function loadItems() {
+          if (loadingItems) return Promise.resolve();
+          loadingItems = true;
+          return fetchJson(BASE + "/items", {}, 8000).then(function (out) {
+            if (!out.res.ok || !Array.isArray(out.body.items)) return;
+            syncItems(out.body.items);
+            decorateAdmin();
+            document.dispatchEvent(new CustomEvent("wishlist:items"));
+          }).catch(function () {}).finally(function () { loadingItems = false; });
+        }
+
+        // ----- Admin controls on cards -----
+        function decorateAdmin() {
+          document.querySelectorAll(".card .admin-card").forEach(function (box) { if (!admin) box.remove(); });
+          if (!admin) return;
+          document.querySelectorAll(".card").forEach(function (li) {
+            var id = li.getAttribute("data-id");
+            var claim = li.querySelector(".claim");
+            if (!claim || !id) return;
+            var box = claim.querySelector(".admin-card");
+            if (!box) {
+              box = el("div", "admin-card");
+              var un = el("button", "admin-mini admin-unclaim", "Unclaim");
+              un.type = "button";
+              un.setAttribute("data-admin-unclaim", id);
+              box.appendChild(un);
+              if (li.hasAttribute("data-custom")) {
+                var del = el("button", "admin-mini admin-delete", "Delete");
+                del.type = "button";
+                del.setAttribute("data-admin-delete", id);
+                box.appendChild(del);
+              }
+              claim.appendChild(box);
+            }
+            var un2 = box.querySelector(".admin-unclaim");
+            if (un2) un2.hidden = !li.classList.contains("is-claimed");
+          });
+        }
+
+        function adminError(out) {
+          if (out.res.status === 401) { lock("Your admin passcode was not accepted. Enter it again."); return true; }
+          return false;
+        }
+
+        document.addEventListener("click", function (e) {
+          var target = e.target && e.target.closest ? e.target : null;
+          if (!target || !admin) return;
+          var un = target.closest("[data-admin-unclaim]");
+          if (un) {
+            var uid = un.getAttribute("data-admin-unclaim");
+            var uli = un.closest(".card");
+            un.disabled = true;
+            fetchJson(BASE + "/claims/" + encodeURIComponent(uid), { method: "DELETE", headers: adminHeaders(false) }, 8000).then(function (out) {
+              if (adminError(out)) return;
+              if (!out.res.ok) throw new Error("status");
+              if (uli && uli.hasAttribute("data-static-claimed")) {
+                var m = uli.querySelector(".claim-msg");
+                if (m) m.textContent = "This card is marked claimed on the page itself, so it stays claimed.";
+                return;
+              }
+              document.dispatchEvent(new CustomEvent("wishlist:refresh"));
+            }).catch(function () {
+              var m2 = uli && uli.querySelector(".claim-msg");
+              if (m2) m2.textContent = "Could not unclaim that right now. Try again in a moment.";
+            }).finally(function () { un.disabled = false; });
+            return;
+          }
+          var del = target.closest("[data-admin-delete]");
+          if (del) {
+            var did = del.getAttribute("data-admin-delete");
+            if (!deleteArmed[did]) {
+              deleteArmed[did] = setTimeout(function () { delete deleteArmed[did]; del.textContent = "Delete"; del.classList.remove("armed"); }, 4000);
+              del.textContent = "Tap again to delete";
+              del.classList.add("armed");
+              return;
+            }
+            clearTimeout(deleteArmed[did]);
+            delete deleteArmed[did];
+            del.disabled = true;
+            fetchJson(BASE + "/items/" + encodeURIComponent(did), { method: "DELETE", headers: adminHeaders(false) }, 8000).then(function (out) {
+              if (adminError(out)) return;
+              if (!out.res.ok) throw new Error("status");
+              if (custom[did]) { custom[did].remove(); delete custom[did]; }
+              document.dispatchEvent(new CustomEvent("wishlist:items"));
+              document.dispatchEvent(new CustomEvent("wishlist:refresh"));
+            }).catch(function () {
+              del.disabled = false;
+              del.textContent = "Delete";
+              del.classList.remove("armed");
+            });
+          }
+        });
+
+        document.addEventListener("wishlist:claims", decorateAdmin);
+
+        // ----- Admin mode state -----
+        function showPanel(show) {
+          panel.hidden = !show;
+          openBtn.setAttribute("aria-expanded", show ? "true" : "false");
+        }
+        function setAdmin(on) {
+          admin = on;
+          unlockForm.hidden = on;
+          tools.hidden = !on;
+          stateLabel.textContent = on ? "unlocked" : "locked";
+          document.body.classList.toggle("admin-mode", on);
+          decorateAdmin();
+        }
+        function lock(message) {
+          passcode = "";
+          savePass("");
+          setAdmin(false);
+          showPanel(true);
+          say(unlockMsg, message || "", message ? "err" : "");
+        }
+        function verify(candidate) {
+          return fetchJson(BASE + "/admin/verify", { method: "POST", headers: { "X-Passcode": candidate } }, 8000);
+        }
+        function openAdmin() {
+          showPanel(true);
+          if (admin) { panel.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+          if (passcode) {
+            say(unlockMsg, "Checking your saved passcode...");
+            verify(passcode).then(function (out) {
+              if (out.res.ok) { setAdmin(true); say(unlockMsg, ""); }
+              else if (out.res.status === 401) { lock("Your saved passcode no longer works. Enter it again."); }
+              else { say(unlockMsg, out.body.error || "Admin mode is not available right now.", "err"); }
+            }).catch(function () { say(unlockMsg, "Could not reach the shelf right now. Try again in a moment.", "err"); });
+          } else {
+            setTimeout(function () { try { passInput.focus({ preventScroll: true }); } catch (_) {} }, 50);
+          }
+          panel.scrollIntoView({ block: "start", behavior: "smooth" });
+        }
+
+        openBtn.setAttribute("aria-controls", "admin-panel");
+        openBtn.setAttribute("aria-expanded", "false");
+        openBtn.addEventListener("click", openAdmin);
+        $("admin-close-locked").addEventListener("click", function () { showPanel(false); });
+        $("admin-close").addEventListener("click", function () { showPanel(false); });
+        $("admin-lock").addEventListener("click", function () { lock(""); passInput.value = ""; });
+
+        unlockForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var candidate = passInput.value;
+          if (!candidate) { say(unlockMsg, "Enter your admin passcode.", "err"); return; }
+          unlockBtn.disabled = true;
+          say(unlockMsg, "Checking...");
+          verify(candidate).then(function (out) {
+            if (out.res.ok) {
+              passcode = candidate;
+              savePass(candidate);
+              passInput.value = "";
+              setAdmin(true);
+              say(unlockMsg, "");
+              try { $("admin-name").focus({ preventScroll: true }); } catch (_) {}
+            } else if (out.res.status === 401) {
+              say(unlockMsg, "That passcode is not right.", "err");
+            } else {
+              say(unlockMsg, out.body.error || "Admin mode is not available right now.", "err");
+            }
+          }).catch(function () {
+            say(unlockMsg, "Could not reach the shelf right now. Try again in a moment.", "err");
+          }).finally(function () { unlockBtn.disabled = false; });
+        });
+
+        // ----- Add form -----
+        function setKind(next) {
+          kind = next === "idea" ? "idea" : "product";
+          form.querySelectorAll("[data-kind]").forEach(function (b) {
+            var on = b.getAttribute("data-kind") === kind;
+            b.classList.toggle("on", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          $("admin-url-field").hidden = kind !== "product";
+          $("admin-idea-url-field").hidden = kind !== "idea";
+        }
+        form.querySelectorAll("[data-kind]").forEach(function (b) {
+          b.addEventListener("click", function () { setKind(b.getAttribute("data-kind")); });
+        });
+
+        function updatePhoto() {
+          var src = httpUrl($("admin-image").value);
+          if (src) { photoImg.src = src; photo.hidden = false; } else { photo.hidden = true; photoImg.removeAttribute("src"); }
+        }
+        photoImg.referrerPolicy = "no-referrer";
+        photoImg.addEventListener("error", function () { photo.hidden = true; });
+        $("admin-image").addEventListener("input", updatePhoto);
+
+        function tierForPrice(price) {
+          var n = Number(String(price || "").replace(/[^0-9.]/g, ""));
+          if (!n) return "";
+          if (n < 25) return "u25";
+          if (n < 50) return "u50";
+          if (n < 100) return "u100";
+          return "o100";
+        }
+
+        autofillBtn.addEventListener("click", function () {
+          var url = httpUrl($("admin-url").value);
+          if (!url) { say(autofillMsg, "Paste a product link first.", "err"); $("admin-url").focus(); return; }
+          $("admin-url").value = url;
+          autofillBtn.disabled = true;
+          say(autofillMsg, "Reading the product page...");
+          fetchJson(BASE + "/preview", { method: "POST", headers: adminHeaders(true), body: JSON.stringify({ url: url }) }, 15000).then(function (out) {
+            if (adminError(out)) return;
+            if (!out.res.ok) { say(autofillMsg, (out.body.error || "Could not read that page.") + " You can fill in the details yourself.", "err"); return; }
+            var b = out.body;
+            if (b.name) $("admin-name").value = b.name;
+            if (b.store) $("admin-store").value = b.store;
+            if (b.price) {
+              $("admin-price").value = b.price;
+              var t = tierForPrice(b.price);
+              if (t) $("admin-tier").value = t;
+            }
+            if (b.imageUrl) { $("admin-image").value = b.imageUrl; updatePhoto(); }
+            say(autofillMsg, "Filled in what the page shared. Check the details, add why you want it, then tap Add to wishlist.", "ok");
+          }).catch(function () {
+            say(autofillMsg, "Could not read that page. You can fill in the details yourself.", "err");
+          }).finally(function () { autofillBtn.disabled = false; });
+        });
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var name = $("admin-name").value.trim();
+          var why = $("admin-why").value.trim();
+          if (!name) { say(formMsg, "Give the item a name.", "err"); $("admin-name").focus(); return; }
+          if (!why) { say(formMsg, "Add a short note about why you want it.", "err"); $("admin-why").focus(); return; }
+          var urlField = kind === "idea" ? $("admin-idea-url") : $("admin-url");
+          var url = "";
+          if (urlField.value.trim()) {
+            url = httpUrl(urlField.value);
+            if (!url) { say(formMsg, "That link does not look right. It should start with https://.", "err"); urlField.focus(); return; }
+          }
+          var image = "";
+          if ($("admin-image").value.trim()) {
+            image = httpUrl($("admin-image").value);
+            if (!image) { say(formMsg, "That photo URL does not look right. It should start with https://.", "err"); $("admin-image").focus(); return; }
+          }
+          var payload = {
+            tier: $("admin-tier").value,
+            cat: $("admin-cat").value,
+            name: name,
+            why: why,
+            store: $("admin-store").value.trim(),
+            price: $("admin-price").value.trim(),
+            url: url,
+            imageUrl: image,
+            note: $("admin-note").value.trim(),
+            idea: kind === "idea"
+          };
+          addBtn.disabled = true;
+          say(formMsg, "Adding...");
+          fetchJson(BASE + "/items", { method: "POST", headers: adminHeaders(true), body: JSON.stringify(payload) }, 10000).then(function (out) {
+            if (adminError(out)) return;
+            if (!out.res.ok || !out.body.item) { say(formMsg, out.body.error || "Could not add that item.", "err"); return; }
+            var item = out.body.item;
+            var grid = document.querySelector("#" + (TIERS[item.tier] ? item.tier : "u25") + " .grid");
+            if (grid && !document.querySelector('.card[data-id="' + item.id + '"]')) {
+              var li = buildCard(item);
+              grid.insertBefore(li, grid.firstChild);
+              custom[item.id] = li;
+            }
+            decorateAdmin();
+            document.dispatchEvent(new CustomEvent("wishlist:items"));
+            form.reset();
+            updatePhoto();
+            setKind(kind);
+            say(autofillMsg, "Auto-fill reads the name, store, price and photo from the link.");
+            say(formMsg, "Added \"" + item.name + "\" to your wishlist.", "ok");
+            var card = custom[item.id];
+            if (card) { card.classList.add("just-added"); setTimeout(function () { card.classList.remove("just-added"); }, 2400); }
+          }).catch(function () {
+            say(formMsg, "Could not reach the shelf, so it was not added. Try again in a moment.", "err");
+          }).finally(function () { addBtn.disabled = false; });
+        });
+
+        // ----- Start -----
+        setAdmin(false);
+        loadItems();
+        setInterval(function () { if (!document.hidden) loadItems(); }, 20000);
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) loadItems(); });
+
+        var wantsAdmin = false;
+        try { wantsAdmin = new URLSearchParams(location.search).get("admin") === "1"; } catch (_) {}
+        if (wantsAdmin) {
+          openAdmin();
+        } else if (passcode) {
+          // Stay unlocked on this phone: restore admin mode quietly when a saved passcode still works.
+          verify(passcode).then(function (out) {
+            if (out.res.ok) setAdmin(true);
+            else if (out.res.status === 401) { passcode = ""; savePass(""); }
+          }).catch(function () {});
+        }
+      })();
+    </script>
   </body>
 </html>
-
-
