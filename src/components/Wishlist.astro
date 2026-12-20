@@ -1,0 +1,1124 @@
+---
+import "@fontsource-variable/instrument-sans/wght.css";
+import "@fontsource/space-mono/400.css";
+import "@fontsource/space-mono/700.css";
+import "../styles/wishlist.css";
+import ArrowUpRight from "./ArrowUpRight.astro";
+
+interface Props {
+  ownerView?: boolean;
+}
+
+const { ownerView = false } = Astro.props;
+
+type Cat = "clothes" | "tech" | "coffee" | "home" | "exp" | "books" | "outdoors";
+interface Item {
+  id: string;
+  name: string;
+  store: string;
+  price?: string;
+  was?: string;
+  url?: string;
+  img?: string;
+  cat: Cat;
+  why: string;
+  note?: string;
+  idea?: boolean;
+  ph?: string;
+  pin?: { id: string; alt: string; pos?: string };
+  claimed?: boolean;
+}
+
+const cats: Record<Cat, string> = {
+  clothes: "Clothes and shoes",
+  tech: "Tech and gadgets",
+  coffee: "Coffee and food",
+  home: "Home and desk",
+  exp: "Experiences",
+  books: "Books and hobbies",
+  outdoors: "Outdoors and running",
+};
+
+const tiers: { id: string; label: string; short: string; color: string; items: Item[] }[] = [
+  {
+    id: "u25",
+    label: "Under $25",
+    short: "Under 25",
+    color: "var(--mustard)",
+    items: [
+      { id: "bottle", name: "A good water bottle", store: "Idea", cat: "outdoors", ph: "H2O", idea: true, why: "A sturdy wide-mouth bottle for runs, the gym and backpacking. Any brand, earthy colors are a plus." },
+      { id: "earpods", name: "Apple EarPods (USB-C)", store: "Apple", price: "$19", url: "https://www.apple.com/shop/product/myqy3am/a/earpods-usb-c", img: "earpods", cat: "tech", why: "Wired and simple for the BART ride." },
+      { id: "fellow-carter-infuser", name: "Fellow Carter Infuser", store: "Fellow", price: "$19.95", url: "https://fellowproducts.com/collections/gifts-for-morning-rituals/products/carter-infuser", img: "fellow-carter-infuser", cat: "coffee", why: "A snap-in infuser for cold brew or tea in a Fellow Carter mug." },
+      { id: "chalk", name: "A chalk bag", store: "Idea", cat: "outdoors", ph: "chalk", idea: true, why: "Any chalk bag for bouldering. Earthy colors or a simple black one." },
+      { id: "mocha", name: "Iced mocha and a savory breakfast sandwich", store: "Idea", cat: "coffee", idea: true, pin: { id: "1151795673436696269", alt: "Concrete coffee shop with a wood counter" }, why: "A gift card to a favorite coffee spot near campus. Iced mochas and savory breakfasts are the move." },
+      { id: "calendar", name: "A cool calendar", store: "Idea", cat: "home", ph: "cal", idea: true, why: "A wall or desk calendar with great art or photography for next year." },
+      { id: "mending", name: "A visible mending or sashiko kit", store: "Idea", cat: "books", idea: true, pin: { id: "1151795673470737322", alt: "Stitch diagram for mending" }, why: "Needles, thread and patches to try hand mending on denim and knits, like the stitching pins I save.", claimed: true },
+      { id: "frother", name: "A milk frother", store: "Idea", cat: "coffee", ph: "froth", idea: true, why: "A handheld milk frother for lattes and iced mochas at home.", claimed: true },
+      { id: "coffeebeans", name: "Whole bean coffee", store: "Idea", cat: "coffee", ph: "bean", idea: true, why: "A bag of good whole coffee beans from a local roaster for cold brew, espresso, and iced mochas." },
+      { id: "runningsocks", name: "Running socks", store: "Idea", cat: "outdoors", ph: "socks", idea: true, why: "Cushioned crew or quarter running socks for training runs. White, black, or earthy tones.", note: "Shoe 10.5." },
+    ],
+  },
+  {
+    id: "u50",
+    label: "$25 to $50",
+    short: "25 to 50",
+    color: "var(--moss)",
+    items: [
+      { id: "hario", name: "Hario Mizudashi Cold Brew Coffee Maker, 1000 mL, Black", store: "Hario Global", price: "$25.50", url: "https://globalhario.com/products/mizudashi-cold-brew-coffee-maker-1000ml-black", img: "hario", cat: "coffee", why: "Cold brew at home for iced mochas." },
+      { id: "vinyl", name: "Electronic vinyl records", store: "Idea", cat: "books", img: "vinyl-electronic-2", idea: true, why: "Records from electronic artists like Underworld or Portishead." },
+      { id: "beanie", name: "A knit beanie or balaclava", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673471846862", alt: "Black knit beanie with buttons" }, why: "Dark, textured knits like the beanies on my pins: black, olive, brown or charcoal." },
+      { id: "neck", name: "A scarf or neck warmer", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673470050169", alt: "Two people in dark layered outfits with long scarves", pos: "50% 25%" }, why: "A long knit scarf or a simple neck warmer, worn-in and in charcoal, black, olive or brown." },
+      { id: "slippers", name: "Cozy felt slippers", store: "Idea", cat: "home", idea: true, pin: { id: "1151795673467430132", alt: "Grey felt slippers" }, why: "Charcoal wool slippers for the room. Shoe size 10.5." },
+      { id: "plant", name: "A small plant or terrarium", store: "Idea", cat: "home", idea: true, pin: { id: "1151795673467190593", alt: "Glass greenhouse at night" }, why: "Something green for the desk, in the spirit of the greenhouse pins." },
+      { id: "walldecor", name: "Wall decor", store: "Idea", cat: "home", idea: true, pin: { id: "1151795673467627542", alt: "Linen piece with drawn faces" }, why: "A print, poster or textile piece for the wall. Hand drawn, earthy and a little odd, like this one." },
+      { id: "coffeegear", name: "Coffee products and gear", store: "Idea", cat: "coffee", ph: "brew", idea: true, why: "Coffee accessories, syrups, pour-over or espresso gear, or a good mug or tumbler for iced mochas at home." },
+      { id: "fellow-espresso-wdt", name: "Fellow Espresso WDT Tool", store: "Fellow", price: "$39.95", url: "https://fellowproducts.com/products/espresso-wdt-tool", img: "fellow-espresso-wdt", cat: "coffee", why: "Fine needles that break up clumps in espresso grounds so shots pull evenly. It slides closed to store the needles safely." },
+    ],
+  },
+  {
+    id: "u100",
+    label: "$50 to $100",
+    short: "50 to 100",
+    color: "var(--steel)",
+    items: [
+      { id: "fellow-carter-trio", name: "The Carter Mug Trio", store: "Fellow", price: "$80", url: "https://fellowproducts.com/products/the-carter-mug-trio", img: "fellow-carter-trio", cat: "coffee", why: "Three Carter mugs, mix and match sizes and colors, good with the Carter infuser." },
+      { id: "supreme", name: "Supreme", store: "Idea", url: "https://www.supreme.com/", cat: "clothes", img: "supreme-logo", idea: true, why: "A brand I like. A tee, hat or hoodie, whichever piece you find.", note: "Shirt L." },
+      { id: "cargo", name: "Cargo pants or camo shorts", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673471846852", alt: "Brown knit and cargo pants on a street" }, why: "Baggy cargos in olive, khaki, brown or camo.", note: "Waist 32." },
+      { id: "ikea", name: "IKEA home pieces", store: "IKEA", url: "https://www.ikea.com/us/en/", cat: "home", idea: true, pin: { id: "1151795673471050328", alt: "Brown leather and wood lounge chair" }, why: "Something for the room or desk in warm wood, leather and oatmeal tones." },
+      { id: "audio", name: "Audio stuff", store: "Idea", cat: "tech", idea: true, pin: { id: "1151795673429738938", alt: "Turntable, tube amps, big speakers and a stack of records", pos: "50% 45%" }, why: "A small speaker or turntable-friendly piece. I already have over-ear headphones, so not those." },
+      { id: "bag", name: "A worn-in crossbody or shoulder bag", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673469443417", alt: "Washed black Diesel shoulder bag" }, why: "A slouchy black or charcoal bag like the washed one in my pins." },
+      { id: "campgear", name: "Hiking and camping gear", store: "Idea", cat: "outdoors", ph: "camp", idea: true, why: "Backpacking and camp essentials like a headlamp, camp stove, dry bag, compact lantern, or lightweight pack gear. Earthy colors or simple black." },
+    ],
+  },
+  {
+    id: "o100",
+    label: "$100 and up",
+    short: "100 plus",
+    color: "var(--rust)",
+    items: [
+      { id: "dm", name: "Dr. Martens 8053 Quad Smooth Leather Platform Shoes, Black", store: "Dr. Martens", price: "$190", url: "https://www.drmartens.com/us/en/8053-leather-platform-casual-shoes-black/p/24690001", img: "dm-8053-quad", cat: "clothes", why: "Black platform Docs I want, easy to wear with cargos.", note: "Shoe 10.5." },
+      { id: "salomon", name: "Salomon running shoes", store: "Salomon", url: "https://www.salomon.com/en-us", cat: "outdoors", idea: true, pin: { id: "897201557024215100", alt: "Black Salomon XT-6 sneakers" }, why: "Trail shoes that also work with cargo pants.", note: "Shoe 10.5." },
+      { id: "asics", name: "ASICS running shoes", store: "ASICS", url: "https://www.asics.com/us/en-us/", cat: "outdoors", img: "asics-logo", idea: true, why: "For running.", note: "Shoe 10.5." },
+      { id: "hikersneaker", name: "Black hiker-style sneakers", store: "Idea", cat: "clothes", idea: true, pin: { id: "1151795673427467680", alt: "Black suede hiker sneakers with white crew socks" }, why: "Chunky black suede hikers with a lug sole and metal lace hooks, like this pin. Great with white socks.", note: "Shoe 10.5." },
+      { id: "hikeclothes", name: "Hiking clothes", store: "Idea", cat: "outdoors", idea: true, pin: { id: "6755468185863047", alt: "Hiker in an olive shell and black pants on a rock ledge", pos: "50% 30%" }, why: "Trail layers like this pin: an olive shell, sturdy black hiking pants, a beanie and a daypack.", note: "Shirt L, pants 32." },
+      { id: "nike-stride", name: "Nike Stride Therma-FIT Winterized Running Mid Layer", store: "Nike", price: "$135", url: "https://www.nike.com/t/stride-mens-therma-fit-winterized-running-mid-layer-bMbyGSKY/IO1244-010", img: "nike-stride", cat: "outdoors", why: "The running jacket I need, warm enough for cold morning runs.", note: "Size L, black." },
+      { id: "moto", name: "Motorcycle gear, like Alpinestars", store: "Alpinestars", url: "https://www.alpinestars.com/", cat: "clothes", idea: true, pin: { id: "1151795673474948586", alt: "Goggles, fur helmet and tactical gear on a figure" }, why: "Riding gear from a brand I like. Gloves, a tee or a smaller piece. Some pieces on their homepage cost far more than the $200 cap.", note: "Shirt L." },
+      { id: "motobag", name: "Motorcycle storage", store: "Idea", cat: "outdoors", idea: true, pin: { id: "1006202741727229038", alt: "Motorcycle with a black tank bag and side bag" }, why: "A tank bag, tail bag or side bag for my motorcycle, rugged and black like the ones in this pin." },
+      { id: "espressogrinder", name: "Espresso burr coffee grinder", store: "Idea", cat: "coffee", ph: "grind", idea: true, why: "A burr grinder that can grind fine enough for espresso (manual or electric). Matte black or minimal look." },
+    ],
+  },
+];
+
+const mood = [
+  { id: "1151795673476737651", w: 736, h: 981, alt: "Olive striped tee with dark denim" },
+  { id: "1151795673476737493", w: 736, h: 981, alt: "Cargo shorts and white socks with sneakers" },
+  { id: "1151795673471846852", w: 736, h: 977, alt: "Brown knit and cargo pants on a London street" },
+  { id: "1151795673471050328", w: 736, h: 718, alt: "Brown leather and wood lounge chair" },
+  { id: "1151795673468488385", w: 736, h: 927, alt: "Wrapped earphone cord in green and brown thread" },
+  { id: "1151795673468474552", w: 736, h: 903, alt: "Distressed grey linen shirt cuff" },
+  { id: "1151795673467627542", w: 736, h: 552, alt: "Linen pouch with drawn faces" },
+  { id: "1151795673467144679", w: 736, h: 1909, alt: "Visible mending on black knit" },
+];
+
+const swatches = [
+  ["Olive", "#63623c"],
+  ["Moss", "#73947d"],
+  ["Tan", "#978b78"],
+  ["Brown", "#645851"],
+  ["Oatmeal", "#d2ccc4"],
+  ["Charcoal", "#595755"],
+  ["Mustard", "#c79a2b"],
+  ["Rust", "#a9482f"],
+  ["Steel", "#84969e"],
+];
+const total = tiers.reduce((n, t) => n + t.items.length, 0);
+
+// Question board: answered anonymous questions, newest first. { q: "question", a: "answer" }
+const qa: { q: string; a: string }[] = [];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{ownerView ? "My wishlist | Surprise mode" : "Isaac's wishlist"}</title>
+    <meta name="description" content="Gift ideas for Isaac Oliva-Moreno, up to about $200." />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#2b2926" />
+    <script define:vars={{ ownerView }}>
+      (function () {
+        var url = new URL(location.href);
+        try {
+          if (ownerView) {
+            localStorage.setItem("wishlist-owner-view", "1");
+            return;
+          }
+          if (url.searchParams.get("view") === "guest") {
+            localStorage.removeItem("wishlist-owner-view");
+            return;
+          }
+          if (localStorage.getItem("wishlist-owner-view") === "1" || localStorage.getItem("wishlist-admin-passcode")) {
+            url.pathname = "/wishlist/owner/";
+            document.documentElement.hidden = true;
+            location.replace(url.href);
+            return;
+          }
+        } catch (_) {}
+        if (!ownerView && url.searchParams.get("admin") === "1") {
+          url.pathname = "/wishlist/owner/";
+          document.documentElement.hidden = true;
+          location.replace(url.href);
+        }
+      })();
+    </script>
+  </head>
+  <body data-view={ownerView ? "owner" : "guest"}>
+    <header class="top">
+      <div class="top-in">
+        <span class="back">isaacoliva.io</span>
+        <p class="eyebrow">wishlist.exe</p>
+        <h1>Isaac's wishlist</h1>
+        <p class="lede">
+          Gift ideas, nothing over about $200. A few specific picks and a lot of ideas. I like earthy, worn-in, practical things: olive, brown, oatmeal and charcoal, cargo pants, linen and wool, coffee, and getting outside.
+        </p>
+        <div class="view-controls">
+          {ownerView ? (
+            <>
+              <span class="view-label">Surprise mode on</span>
+              <button type="button" class="view-button" id="admin-open">Manage items</button>
+              <button type="button" class="view-button" id="copy-guest-link">Copy gift-giver link</button>
+              <a class="view-link" href="/wishlist/?view=guest">Show gift claims</a>
+              <span id="copy-status" class="view-status" role="status" aria-live="polite"></span>
+            </>
+          ) : (
+            <a class="view-button" href="/wishlist/owner/">My view (hide claims)</a>
+          )}
+        </div>
+        <div class="strip" aria-hidden="true">
+          {swatches.map(([n, c]) => <span style={"background:" + c} title={n}></span>)}
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="block" aria-labelledby="mood-h">
+        <div class="bar"><i></i><i></i><i></i><h2 id="mood-h">Mood board</h2><span>from my Pinterest</span></div>
+        <div class="body">
+          <p class="small">A few of the pins I saved, so you can get the feel of it. Tap one to see it on Pinterest.</p>
+          <ul class="mood">
+            {mood.map((m) => (
+              <li>
+                <a href={"https://www.pinterest.com/pin/" + m.id + "/"} target="_blank" rel="noopener noreferrer" aria-label={m.alt + ", view pin on Pinterest"}>
+                  <img src={"/wishlist/mood/" + m.id + ".jpg"} alt={m.alt} width={m.w} height={m.h} loading="lazy" decoding="async" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section class="block sizes" aria-labelledby="sz-h">
+        <div class="bar"><i></i><i></i><i></i><h2 id="sz-h">Sizes</h2></div>
+        <div class="body sizes-body">
+          <p><b>Shirt</b><span>L</span></p>
+          <p><b>Pants</b><span>32</span></p>
+          <p><b>Shoe</b><span>10.5</span></p>
+        </div>
+      </section>
+
+      {ownerView && <section class="block admin-panel" id="admin-panel" aria-labelledby="admin-h" hidden>
+        <div class="bar"><i></i><i></i><i></i><h2 id="admin-h">Admin mode</h2><span id="admin-state">locked</span></div>
+        <div class="body">
+          <form class="admin-unlock" id="admin-unlock" novalidate>
+            <p class="small">Enter your admin passcode to add or manage wishlist items from your phone.</p>
+            <label class="q-lbl" for="admin-pass">Admin passcode</label>
+            <div class="admin-unlock-row">
+              <input id="admin-pass" class="admin-in" type="password" autocomplete="current-password" enterkeyhint="go" />
+              <button type="submit" class="admin-btn admin-btn-main" id="admin-unlock-btn">Unlock</button>
+            </div>
+            <p class="admin-msg" id="admin-unlock-msg" role="status" aria-live="polite"></p>
+            <button type="button" class="admin-link" id="admin-close-locked">Close</button>
+          </form>
+
+          <div class="admin-tools" id="admin-tools" hidden>
+            <div class="admin-tools-head">
+              <p class="admin-on"><b>Admin mode is on.</b> Add items below or delete items you added. Gift claims stay hidden.</p>
+              <div class="admin-tools-actions">
+                <button type="button" class="admin-btn" id="admin-lock">Lock</button>
+                <button type="button" class="admin-btn" id="admin-close">Close</button>
+              </div>
+            </div>
+
+            <form class="admin-form" id="admin-form" novalidate>
+              <h3 class="admin-form-h">Add to wishlist</h3>
+              <div class="admin-toggle" role="group" aria-label="Kind of item">
+                <button type="button" class="admin-seg on" data-kind="product" aria-pressed="true">Product link</button>
+                <button type="button" class="admin-seg" data-kind="idea" aria-pressed="false">Gift idea</button>
+              </div>
+
+              <div class="admin-field" id="admin-url-field">
+                <label class="q-lbl" for="admin-url">Product link</label>
+                <div class="admin-url-row">
+                  <input id="admin-url" class="admin-in" name="url" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Paste a product link" />
+                  <button type="button" class="admin-btn admin-btn-accent" id="admin-autofill">Auto-fill</button>
+                </div>
+                <p class="admin-hint" id="admin-autofill-msg" role="status" aria-live="polite">Auto-fill reads the name, store, price and photo from the link.</p>
+              </div>
+
+              <div class="admin-field">
+                <label class="q-lbl" for="admin-name">Name</label>
+                <input id="admin-name" class="admin-in" name="name" type="text" maxlength="200" required />
+              </div>
+
+              <div class="admin-two">
+                <div class="admin-field">
+                  <label class="q-lbl" for="admin-tier">Price tier</label>
+                  <select id="admin-tier" class="admin-in" name="tier">
+                    <option value="u25">Under $25</option>
+                    <option value="u50">$25 to $50</option>
+                    <option value="u100">$50 to $100</option>
+                    <option value="o100">$100 and up</option>
+                  </select>
+                </div>
+                <div class="admin-field">
+                  <label class="q-lbl" for="admin-cat">Category</label>
+                  <select id="admin-cat" class="admin-in" name="cat">
+                    <option value="clothes">Clothes and shoes</option>
+                    <option value="tech">Tech and gadgets</option>
+                    <option value="coffee">Coffee and food</option>
+                    <option value="home">Home and desk</option>
+                    <option value="exp">Experiences</option>
+                    <option value="books">Books and hobbies</option>
+                    <option value="outdoors">Outdoors and running</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="admin-two">
+                <div class="admin-field">
+                  <label class="q-lbl" for="admin-price">Price <span class="opt">(optional)</span></label>
+                  <input id="admin-price" class="admin-in" name="price" type="text" maxlength="40" placeholder="$25" />
+                </div>
+                <div class="admin-field">
+                  <label class="q-lbl" for="admin-store">Store <span class="opt">(optional)</span></label>
+                  <input id="admin-store" class="admin-in" name="store" type="text" maxlength="80" />
+                </div>
+              </div>
+
+              <div class="admin-field">
+                <label class="q-lbl" for="admin-image">Photo URL <span class="opt">(optional)</span></label>
+                <div class="admin-photo-row">
+                  <input id="admin-image" class="admin-in" name="imageUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://" />
+                  <span class="admin-photo" id="admin-photo" hidden><img id="admin-photo-img" alt="" /></span>
+                </div>
+              </div>
+
+              <div class="admin-field" id="admin-idea-url-field" hidden>
+                <label class="q-lbl" for="admin-idea-url">Browse link <span class="opt">(optional)</span></label>
+                <input id="admin-idea-url" class="admin-in" name="ideaUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://" />
+              </div>
+
+              <div class="admin-field">
+                <label class="q-lbl" for="admin-why">Why I want it</label>
+                <textarea id="admin-why" class="admin-in admin-area" name="why" rows="3" maxlength="600" required></textarea>
+              </div>
+
+              <div class="admin-field">
+                <label class="q-lbl" for="admin-note">Size or note <span class="opt">(optional)</span></label>
+                <input id="admin-note" class="admin-in" name="note" type="text" maxlength="200" placeholder="Shirt L." />
+              </div>
+
+              <button type="submit" class="admin-btn admin-btn-main admin-submit" id="admin-add">Add to wishlist</button>
+              <p class="admin-msg" id="admin-form-msg" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
+      </section>}
+
+      {ownerView ? (
+        <p class="claim-tip"><b>Your wishlist.</b> Every gift is shown without claim information, so you can keep the surprise.</p>
+      ) : (
+        <p class="claim-tip"><b>Buying something?</b> Tap <span>Claim it</span> to reserve a gift anonymously and keep it a surprise for Isaac. Changed your mind? Tap Undo on the card.</p>
+      )}
+
+      <nav class="filters" aria-label="Filter and jump">
+        <div class="tier-jump">
+          {tiers.map((t) => <a href={"#" + t.id} style={"--c:" + t.color}>{t.label}</a>)}
+        </div>
+        <div class="cat-row" role="group" aria-label="Filter by category">
+          <button type="button" class="chip on" data-cat="all">All</button>
+          {Object.entries(cats).map(([k, v]) => <button type="button" class="chip" data-cat={k}>{v}</button>)}
+          {!ownerView && <button type="button" class="chip chip-hide" id="hide-claimed" aria-pressed="false">Hide claimed</button>}
+        </div>
+        <p class="count" aria-live="polite"><span id="shown">{total}</span> cards shown</p>
+      </nav>
+
+      {tiers.map((t) => (
+        <section class="block tier" id={t.id} data-tier style={"--c:" + t.color}>
+          <div class="bar"><i></i><i></i><i></i><h2>{t.label}</h2></div>
+          <p class="tier-note">Ideas show no price. They sit in a rough range, and the specific picks show the price on their page.</p>
+          <ul class="grid">
+            {t.items.map((it) => {
+              const inner = (
+                <>
+                  <div class="ph">
+                    {it.img ? (
+                      <img src={"/wishlist/img/" + it.img + ".jpg"} alt="" loading="lazy" decoding="async" />
+                    ) : it.pin ? (
+                      <a class="inspo" href={"https://www.pinterest.com/pin/" + it.pin.id + "/"} target="_blank" rel="noopener noreferrer" aria-label={"Inspiration pin: " + it.pin.alt + " (opens Pinterest in a new tab)"}>
+                        <img src={"/wishlist/inspo/" + it.pin.id + ".jpg"} alt={it.pin.alt} loading="lazy" decoding="async" style={it.pin.pos ? "object-position:" + it.pin.pos : undefined} />
+                        <span class="inspo-tag">Inspo pin</span>
+                      </a>
+                    ) : (
+                      <span class="mono-ph" aria-hidden="true">{it.ph ?? it.name.slice(0, 2).toLowerCase()}</span>
+                    )}
+                  </div>
+                  <div class="txt">
+                    <p class="meta"><span class="tag">{cats[it.cat]}</span>{it.idea ? <span class="ideatag">Idea</span> : <span class="store">{it.store}</span>}</p>
+                    <h3>{it.name}</h3>
+                    <p class="why">{it.why}</p>
+                    {it.note && <p class="note">{it.note}</p>}
+                    <div class="foot">
+                      {it.price && (
+                        <p class="price"><b>{it.price}</b>{it.was && <s>{it.was}</s>}</p>
+                      )}
+                      {it.url && !it.idea && <span class="btn">View <ArrowUpRight /></span>}
+                      {it.url && it.idea && <a class="btn" href={it.url} target="_blank" rel="noopener noreferrer" aria-label={"Browse " + it.store + " (opens in a new tab)"}>Browse <ArrowUpRight /></a>}
+                    </div>
+                  </div>
+                </>
+              );
+              return (
+                <li class={"card" + (it.idea ? " idea" : "") + (!ownerView && it.claimed ? " is-claimed" : "")} data-cat={it.cat} data-id={it.id}>
+                  {it.url && !it.idea ? (
+                    <a href={it.url} target="_blank" rel="noopener noreferrer" aria-label={"View " + it.name + " at " + it.store + " (opens in a new tab)"}>{inner}</a>
+                  ) : (
+                    <div class="noa">{inner}</div>
+                  )}
+                  {!ownerView && <div class="claim">
+                    <span class="claimed-tag">Claimed, someone is getting this</span>
+                    <button type="button" class="claim-btn" data-claim={it.id}>Claim it</button>
+                    <button type="button" class="undo-btn" data-undo={it.id} hidden>Undo</button>
+                    <p class="claim-msg" role="status" aria-live="polite"></p>
+                  </div>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+
+      {!ownerView && <section class="block ask" id="ask" aria-labelledby="ask-h">
+        <div class="bar"><i></i><i></i><i></i><h2 id="ask-h">Ask me anything</h2><span>anonymous</span></div>
+        <div class="body ask-body">
+          <div class="ask-form">
+            <p class="small">Not sure about a size, a color or whether I already have something? Ask here. No name or email needed, so it stays anonymous. I typically answer within a day, and the answer goes up on the question board.</p>
+            <form class="q-form" data-q-form novalidate>
+              <label class="q-lbl" for="q-message">Your question</label>
+              <textarea id="q-message" class="q-in" name="message" rows="4" maxlength="2000" placeholder="Do you already have a chalk bag?" required></textarea>
+              <input type="checkbox" name="botcheck" class="q-bot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <div class="q-row">
+                <button type="submit" class="btn q-send" data-q-send>Send anonymously</button>
+                <p class="q-status" data-q-status role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </div>
+          <div class="board" aria-labelledby="board-h">
+            <h3 id="board-h" class="board-h">Question board</h3>
+            {qa.length > 0 ? (
+              <ul class="qa">
+                {qa.map((x) => (
+                  <li><p class="qa-q"><b>Q</b>{x.q}</p><p class="qa-a"><b>A</b>{x.a}</p></li>
+                ))}
+              </ul>
+            ) : (
+              <p class="board-empty">No questions yet. Ask the first one, and the answer will show up here, typically within a day.</p>
+            )}
+          </div>
+        </div>
+      </section>}
+
+      <p class="fine">
+        Prices on the specific picks are what each store's page showed in December 2026 and can change. Ideas have no set item or price. The inspo pins link to my Pinterest.
+      </p>
+    </main>
+
+    <script src="../scripts/wishlist-filter.js"></script>
+    {!ownerView && <script is:inline>
+      (function () {
+        var form = document.querySelector("[data-q-form]");
+        if (!form) return;
+        var status = form.querySelector("[data-q-status]");
+        var send = form.querySelector("[data-q-send]");
+        function say(cls, text) { status.className = "q-status " + cls; status.textContent = text; }
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var message = (form.elements.namedItem("message").value || "").trim();
+          if (!message) { say("err", "Please write a question first."); form.elements.namedItem("message").focus(); return; }
+          if (form.elements.namedItem("botcheck").checked) return;
+          send.disabled = true;
+          say("", "Sending...");
+          fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              access_key: "545433c7-43a7-4bbd-ba7a-74fba4f5be57",
+              subject: "New anonymous question on your wishlist (isaacoliva.io)",
+              from_name: "Wishlist visitor",
+              name: "Anonymous",
+              message: message,
+              page: "https://isaacoliva.io/wishlist/",
+              botcheck: ""
+            })
+          }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (out) {
+              if (res.ok && out.success !== false) { say("ok", "Sent! I typically answer within a day, and the answer will show up on the question board."); form.reset(); }
+              else say("err", "Could not send that. Please try again in a moment.");
+            });
+          }).catch(function () {
+            say("err", "Network problem, so it was not sent. Check your connection and try again.");
+          }).finally(function () { send.disabled = false; });
+        });
+      })();
+    </script>}
+    {!ownerView && <script is:inline>
+      (function () {
+        if (document.documentElement.hidden) return;
+        var API = "https://shelf.isaacoliva.io/api/wishlist/claims";
+        // Local testing only: a page served from localhost may point at a local shelf.
+        try {
+          var shelfOverride = new URLSearchParams(location.search).get("shelf");
+          if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && shelfOverride && /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(shelfOverride)) {
+            API = shelfOverride + "/api/wishlist/claims";
+          }
+        } catch (_) {}
+        var TOKENS = "wishlist-undo-tokens";
+        var LOCAL = "wishlist-claims";
+        var LOCAL_PENDING = "wishlist-claims-pending";
+        var tokens = {};
+        var local = {};
+        var pending = {};
+        var live = {};
+        var busy = {};
+        var online = false;
+        try { tokens = JSON.parse(localStorage.getItem(TOKENS) || "{}") || {}; } catch (_) { tokens = {}; }
+        try { local = JSON.parse(localStorage.getItem(LOCAL) || "{}") || {}; } catch (_) { local = {}; }
+        try { pending = JSON.parse(localStorage.getItem(LOCAL_PENDING) || "{}") || {}; } catch (_) { pending = {}; }
+        function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
+        function changed() { document.dispatchEvent(new CustomEvent("wishlist:claims")); }
+
+        function fixedClaimed(li) { return li.hasAttribute("data-static-claimed"); }
+        document.querySelectorAll(".card.is-claimed").forEach(function (li) { li.setAttribute("data-static-claimed", "1"); });
+
+        function render(li) {
+          var id = li.getAttribute("data-id");
+          var claimed = fixedClaimed(li) || Boolean(live[id]) || (!online && Boolean(local[id]));
+          li.classList.toggle("is-claimed", claimed);
+          li.classList.toggle("is-mine", claimed && !fixedClaimed(li) && Boolean(tokens[id]));
+          var undo = li.querySelector("[data-undo]");
+          if (undo) undo.hidden = !(claimed && !fixedClaimed(li) && tokens[id]);
+          var tag = li.querySelector(".claimed-tag");
+          if (tag) tag.textContent = li.classList.contains("is-mine") ? "Claimed by you" : "Claimed, someone is getting this";
+        }
+        function renderAll() { document.querySelectorAll(".card").forEach(render); changed(); }
+        function say(li, text) { var m = li.querySelector(".claim-msg"); if (m) m.textContent = text || ""; }
+
+        function fetchJson(url, opts, ms) {
+          var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : null;
+          opts = opts || {};
+          if (ctrl) opts.signal = ctrl.signal;
+          opts.cache = "no-store";
+          return fetch(url, opts).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (body) { return { res: res, body: body }; });
+          }).finally(function () { if (timer) clearTimeout(timer); });
+        }
+
+        function pushPending() {
+          Object.keys(pending).forEach(function (id) {
+            fetchJson(API + "/" + encodeURIComponent(id), { method: "POST" }, 6000).then(function (out) {
+              if (!out.res.ok) return;
+              delete pending[id];
+              save(LOCAL_PENDING, pending);
+              live[id] = 1;
+              if (out.body && out.body.alreadyClaimed === false && out.body.undoToken) {
+                tokens[id] = out.body.undoToken;
+                save(TOKENS, tokens);
+              }
+              renderAll();
+            }).catch(function () {});
+          });
+        }
+
+        var loading = false;
+        function load() {
+          if (loading) return;
+          loading = true;
+          fetchJson(API, {}, 5000).then(function (out) {
+            if (!out.res.ok || !out.body || typeof out.body.claims !== "object") throw new Error("bad");
+            online = true;
+            var next = {};
+            Object.keys(out.body.claims || {}).forEach(function (id) { next[id] = 1; });
+            Object.keys(busy).forEach(function (id) { if (busy[id] === "claim") next[id] = 1; else delete next[id]; });
+            live = next;
+            // Forget undo tokens for claims that were released or taken over elsewhere.
+            var dirty = false;
+            Object.keys(tokens).forEach(function (id) {
+              if (!live[id] && !pending[id] && !busy[id]) { delete tokens[id]; dirty = true; }
+            });
+            if (dirty) save(TOKENS, tokens);
+            renderAll();
+            pushPending();
+          }).catch(function () {
+            online = false;
+            renderAll();
+          }).finally(function () { loading = false; });
+        }
+
+        document.addEventListener("click", function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest("[data-claim]") : null;
+          if (!btn) return;
+          (function () {
+            var li = btn.closest(".card");
+            var id = btn.getAttribute("data-claim");
+            if (!li || li.classList.contains("is-claimed")) return;
+            // Optimistic: show claimed right away.
+            busy[id] = "claim";
+            live[id] = 1;
+            render(li);
+            changed();
+            say(li, "");
+            btn.disabled = true;
+            fetchJson(API + "/" + encodeURIComponent(id), { method: "POST" }, 8000).then(function (out) {
+              if (!out.res.ok) throw new Error("status");
+              online = true;
+              if (out.body.alreadyClaimed) {
+                say(li, "Someone just claimed this one before you.");
+              } else {
+                if (out.body.undoToken) { tokens[id] = out.body.undoToken; save(TOKENS, tokens); }
+                say(li, "Claimed! Thanks for getting this.");
+              }
+              render(li);
+              changed();
+            }).catch(function () {
+              // Shelf is unreachable: keep it claimed on this device and sync later.
+              local[id] = 1;
+              pending[id] = 1;
+              save(LOCAL, local);
+              save(LOCAL_PENDING, pending);
+              say(li, "Claimed on this device. It will sync for everyone when the connection is back.");
+              render(li);
+              changed();
+            }).finally(function () { delete busy[id]; btn.disabled = false; });
+          })();
+        });
+
+        document.addEventListener("click", function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest("[data-undo]") : null;
+          if (!btn) return;
+          (function () {
+            var li = btn.closest(".card");
+            var id = btn.getAttribute("data-undo");
+            var token = tokens[id];
+            if (!li || !token) return;
+            btn.disabled = true;
+            fetchJson(API + "/" + encodeURIComponent(id), { method: "DELETE", headers: { "X-Undo-Token": token } }, 8000).then(function (out) {
+              if (out.res.status === 403) {
+                delete tokens[id];
+                save(TOKENS, tokens);
+                say(li, "Only the person who claimed this item can unclaim it.");
+              } else if (out.res.ok) {
+                delete live[id];
+                delete local[id];
+                delete pending[id];
+                delete tokens[id];
+                save(TOKENS, tokens);
+                save(LOCAL, local);
+                save(LOCAL_PENDING, pending);
+                say(li, "Unclaimed. It is open for everyone again.");
+              } else {
+                throw new Error("status");
+              }
+              render(li);
+              changed();
+            }).catch(function () {
+              say(li, "Could not undo that right now. Please try again in a moment.");
+            }).finally(function () { delete busy[id]; btn.disabled = false; });
+          })();
+        });
+
+        renderAll();
+        load();
+        document.addEventListener("wishlist:items", renderAll);
+        setInterval(function () { if (!document.hidden) load(); }, 20000);
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+        window.addEventListener("focus", function () { load(); });
+      })();
+    </script>}
+    <script is:inline>
+      (function () {
+        if (document.documentElement.hidden) return;
+        var ownerView = document.body.getAttribute("data-view") === "owner";
+        var BASE = "https://shelf.isaacoliva.io/api/wishlist";
+        // Local testing only: a page served from localhost may point at a local shelf.
+        try {
+          var override = new URLSearchParams(location.search).get("shelf");
+          if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && override && /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(override)) {
+            BASE = override + "/api/wishlist";
+          }
+        } catch (_) {}
+        var PASS_KEY = "wishlist-admin-passcode";
+        var CATS = {
+          clothes: "Clothes and shoes",
+          tech: "Tech and gadgets",
+          coffee: "Coffee and food",
+          home: "Home and desk",
+          exp: "Experiences",
+          books: "Books and hobbies",
+          outdoors: "Outdoors and running"
+        };
+        var TIERS = { u25: 1, u50: 1, u100: 1, o100: 1 };
+        var ARROW = '<svg class="arrow-up-right" aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 9 3"></path><path d="M4.2 3H9v4.8"></path></svg>';
+
+        var panel = document.getElementById("admin-panel");
+        var openBtn = document.getElementById("admin-open");
+        var stateLabel = document.getElementById("admin-state");
+        var unlockForm = document.getElementById("admin-unlock");
+        var passInput = document.getElementById("admin-pass");
+        var unlockBtn = document.getElementById("admin-unlock-btn");
+        var unlockMsg = document.getElementById("admin-unlock-msg");
+        var tools = document.getElementById("admin-tools");
+        var form = document.getElementById("admin-form");
+        var formMsg = document.getElementById("admin-form-msg");
+        var autofillBtn = document.getElementById("admin-autofill");
+        var autofillMsg = document.getElementById("admin-autofill-msg");
+        var photo = document.getElementById("admin-photo");
+        var photoImg = document.getElementById("admin-photo-img");
+        var addBtn = document.getElementById("admin-add");
+
+        var passcode = "";
+        if (ownerView) { try { passcode = localStorage.getItem(PASS_KEY) || ""; } catch (_) {} }
+        var admin = false;
+        var kind = "product";
+        var custom = {};
+        var deleteArmed = {};
+
+        function $(id) { return document.getElementById(id); }
+        function savePass(value) { try { if (value) localStorage.setItem(PASS_KEY, value); else localStorage.removeItem(PASS_KEY); } catch (_) {} }
+        function say(el, text, cls) { if (!el) return; el.textContent = text || ""; el.className = el.className.replace(/\s*(ok|err)\b/g, "") + (cls ? " " + cls : ""); }
+        function httpUrl(value) {
+          value = String(value || "").trim();
+          if (!value) return "";
+          if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = "https://" + value;
+          try { var u = new URL(value); return u.protocol === "http:" || u.protocol === "https:" ? u.href : ""; } catch (_) { return ""; }
+        }
+        function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+        function fetchJson(url, opts, ms) {
+          var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 10000) : null;
+          opts = opts || {};
+          if (ctrl) opts.signal = ctrl.signal;
+          opts.cache = "no-store";
+          return fetch(url, opts).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (body) { return { res: res, body: body || {} }; });
+          }).finally(function () { if (timer) clearTimeout(timer); });
+        }
+        function adminHeaders(json) {
+          var h = { "X-Passcode": passcode };
+          if (json) h["Content-Type"] = "application/json";
+          return h;
+        }
+
+        // ----- Custom cards -----
+        function monoFor(item) { return String(item.name || "?").slice(0, 2).toLowerCase(); }
+
+        function buildCard(item) {
+          var idea = Boolean(item.idea);
+          var url = httpUrl(item.url);
+          var li = el("li", "card" + (idea ? " idea" : "") + " is-custom");
+          li.setAttribute("data-cat", CATS[item.cat] ? item.cat : "home");
+          li.setAttribute("data-id", item.id);
+          li.setAttribute("data-custom", "1");
+
+          var wrap;
+          if (url && !idea) {
+            wrap = el("a");
+            wrap.href = url;
+            wrap.target = "_blank";
+            wrap.rel = "noopener noreferrer";
+            wrap.setAttribute("aria-label", "View " + item.name + " at " + (item.store || "the store") + " (opens in a new tab)");
+          } else {
+            wrap = el("div", "noa");
+          }
+
+          var ph = el("div", "ph");
+          var img = httpUrl(item.imageUrl);
+          function monogram() { ph.textContent = ""; ph.appendChild(el("span", "mono-ph", monoFor(item))).setAttribute("aria-hidden", "true"); }
+          if (img) {
+            var image = el("img");
+            image.src = img;
+            image.alt = "";
+            image.loading = "lazy";
+            image.decoding = "async";
+            image.referrerPolicy = "no-referrer";
+            image.addEventListener("error", monogram);
+            ph.appendChild(image);
+          } else {
+            monogram();
+          }
+          wrap.appendChild(ph);
+
+          var txt = el("div", "txt");
+          var meta = el("p", "meta");
+          meta.appendChild(el("span", "tag", CATS[item.cat] || "Gift"));
+          if (idea) meta.appendChild(el("span", "ideatag", "Idea"));
+          else if (item.store) meta.appendChild(el("span", "store", item.store));
+          txt.appendChild(meta);
+          txt.appendChild(el("h3", "", item.name));
+          txt.appendChild(el("p", "why", item.why));
+          if (item.note) txt.appendChild(el("p", "note", item.note));
+          var foot = el("div", "foot");
+          if (item.price) { var price = el("p", "price"); price.appendChild(el("b", "", item.price)); foot.appendChild(price); }
+          if (url && !idea) { var view = el("span", "btn"); view.appendChild(document.createTextNode("View ")); view.insertAdjacentHTML("beforeend", ARROW); foot.appendChild(view); }
+          if (url && idea) {
+            var browse = el("a", "btn");
+            browse.href = url;
+            browse.target = "_blank";
+            browse.rel = "noopener noreferrer";
+            browse.setAttribute("aria-label", "Browse " + (item.store || item.name) + " (opens in a new tab)");
+            browse.appendChild(document.createTextNode("Browse "));
+            browse.insertAdjacentHTML("beforeend", ARROW);
+            foot.appendChild(browse);
+          }
+          txt.appendChild(foot);
+          wrap.appendChild(txt);
+          li.appendChild(wrap);
+
+          if (!ownerView) {
+            var claim = el("div", "claim");
+            claim.appendChild(el("span", "claimed-tag", "Claimed, someone is getting this"));
+            var claimBtn = el("button", "claim-btn", "Claim it");
+            claimBtn.type = "button";
+            claimBtn.setAttribute("data-claim", item.id);
+            claim.appendChild(claimBtn);
+            var undo = el("button", "undo-btn", "Undo");
+            undo.type = "button";
+            undo.setAttribute("data-undo", item.id);
+            undo.hidden = true;
+            claim.appendChild(undo);
+            var msg = el("p", "claim-msg");
+            msg.setAttribute("role", "status");
+            msg.setAttribute("aria-live", "polite");
+            claim.appendChild(msg);
+            li.appendChild(claim);
+          }
+          return li;
+        }
+
+        function syncItems(items) {
+          var seen = {};
+          var added = false;
+          // Oldest first, each placed at the top of its tier, so the newest ends up first.
+          items.slice().reverse().forEach(function (item) {
+            if (!item || typeof item.id !== "string" || !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(item.id)) return;
+            seen[item.id] = 1;
+            if (custom[item.id] && custom[item.id].isConnected) return;
+            if (document.querySelector('.card[data-id="' + item.id + '"]')) return;
+            var tier = TIERS[item.tier] ? item.tier : "u25";
+            var grid = document.querySelector("#" + tier + " .grid");
+            if (!grid) return;
+            var li = buildCard(item);
+            grid.insertBefore(li, grid.firstChild);
+            custom[item.id] = li;
+            added = true;
+          });
+          Object.keys(custom).forEach(function (id) {
+            if (!seen[id]) { if (custom[id].isConnected) custom[id].remove(); delete custom[id]; added = true; }
+          });
+          return added;
+        }
+
+        var loadingItems = false;
+        function loadItems() {
+          if (loadingItems) return Promise.resolve();
+          loadingItems = true;
+          return fetchJson(BASE + "/items", {}, 8000).then(function (out) {
+            if (!out.res.ok || !Array.isArray(out.body.items)) return;
+            syncItems(out.body.items);
+            decorateAdmin();
+            document.dispatchEvent(new CustomEvent("wishlist:items"));
+          }).catch(function () {}).finally(function () { loadingItems = false; });
+        }
+
+        // ----- Admin controls on cards -----
+        function decorateAdmin() {
+          if (!admin) {
+            document.querySelectorAll(".admin-card").forEach(function (box) { box.remove(); });
+            return;
+          }
+          document.querySelectorAll(".card[data-custom]").forEach(function (li) {
+            if (li.querySelector(".admin-card")) return;
+            var box = el("div", "admin-card");
+            var del = el("button", "admin-mini admin-delete", "Delete");
+            del.type = "button";
+            del.setAttribute("data-admin-delete", li.getAttribute("data-id"));
+            box.appendChild(del);
+            li.appendChild(box);
+          });
+        }
+
+        // Both views share the item catalog. Only gift-givers load claim data.
+        loadItems();
+        setInterval(function () { if (!document.hidden) loadItems(); }, 20000);
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) loadItems(); });
+
+        if (!ownerView || !panel || !openBtn) return;
+
+        var copyBtn = document.getElementById("copy-guest-link");
+        var copyStatus = document.getElementById("copy-status");
+        copyBtn.addEventListener("click", function () {
+          var guestLink = new URL("/wishlist/", location.origin).href;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(guestLink).then(function () {
+              copyStatus.textContent = "Link copied";
+            }).catch(function () { copyStatus.textContent = guestLink; });
+          } else {
+            copyStatus.textContent = guestLink;
+          }
+        });
+
+        function adminError(out) {
+          if (out.res.status === 401) { lock("Your admin passcode was not accepted. Enter it again."); return true; }
+          return false;
+        }
+
+        document.addEventListener("click", function (e) {
+          var target = e.target && e.target.closest ? e.target : null;
+          if (!target || !admin) return;
+          var del = target.closest("[data-admin-delete]");
+          if (del) {
+            var did = del.getAttribute("data-admin-delete");
+            if (!deleteArmed[did]) {
+              deleteArmed[did] = setTimeout(function () { delete deleteArmed[did]; del.textContent = "Delete"; del.classList.remove("armed"); }, 4000);
+              del.textContent = "Tap again to delete";
+              del.classList.add("armed");
+              return;
+            }
+            clearTimeout(deleteArmed[did]);
+            delete deleteArmed[did];
+            del.disabled = true;
+            fetchJson(BASE + "/items/" + encodeURIComponent(did), { method: "DELETE", headers: adminHeaders(false) }, 8000).then(function (out) {
+              if (adminError(out)) return;
+              if (!out.res.ok) throw new Error("status");
+              if (custom[did]) { custom[did].remove(); delete custom[did]; }
+              document.dispatchEvent(new CustomEvent("wishlist:items"));
+            }).catch(function () {
+              del.disabled = false;
+              del.textContent = "Delete";
+              del.classList.remove("armed");
+            });
+          }
+        });
+
+        // ----- Admin mode state -----
+        function showPanel(show) {
+          panel.hidden = !show;
+          openBtn.setAttribute("aria-expanded", show ? "true" : "false");
+        }
+        function setAdmin(on) {
+          admin = on;
+          unlockForm.hidden = on;
+          tools.hidden = !on;
+          stateLabel.textContent = on ? "unlocked" : "locked";
+          document.body.classList.toggle("admin-mode", on);
+          decorateAdmin();
+        }
+        function lock(message) {
+          passcode = "";
+          savePass("");
+          setAdmin(false);
+          showPanel(true);
+          say(unlockMsg, message || "", message ? "err" : "");
+        }
+        function verify(candidate) {
+          return fetchJson(BASE + "/admin/verify", { method: "POST", headers: { "X-Passcode": candidate } }, 8000);
+        }
+        function openAdmin() {
+          showPanel(true);
+          if (admin) { panel.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+          if (passcode) {
+            say(unlockMsg, "Checking your saved passcode...");
+            verify(passcode).then(function (out) {
+              if (out.res.ok) { setAdmin(true); say(unlockMsg, ""); }
+              else if (out.res.status === 401) { lock("Your saved passcode no longer works. Enter it again."); }
+              else { say(unlockMsg, out.body.error || "Admin mode is not available right now.", "err"); }
+            }).catch(function () { say(unlockMsg, "Could not reach the shelf right now. Try again in a moment.", "err"); });
+          } else {
+            setTimeout(function () { try { passInput.focus({ preventScroll: true }); } catch (_) {} }, 50);
+          }
+          panel.scrollIntoView({ block: "start", behavior: "smooth" });
+        }
+
+        openBtn.setAttribute("aria-controls", "admin-panel");
+        openBtn.setAttribute("aria-expanded", "false");
+        openBtn.addEventListener("click", openAdmin);
+        $("admin-close-locked").addEventListener("click", function () { showPanel(false); });
+        $("admin-close").addEventListener("click", function () { showPanel(false); });
+        $("admin-lock").addEventListener("click", function () { lock(""); passInput.value = ""; });
+
+        unlockForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var candidate = passInput.value;
+          if (!candidate) { say(unlockMsg, "Enter your admin passcode.", "err"); return; }
+          unlockBtn.disabled = true;
+          say(unlockMsg, "Checking...");
+          verify(candidate).then(function (out) {
+            if (out.res.ok) {
+              passcode = candidate;
+              savePass(candidate);
+              passInput.value = "";
+              setAdmin(true);
+              say(unlockMsg, "");
+              try { $("admin-name").focus({ preventScroll: true }); } catch (_) {}
+            } else if (out.res.status === 401) {
+              say(unlockMsg, "That passcode is not right.", "err");
+            } else {
+              say(unlockMsg, out.body.error || "Admin mode is not available right now.", "err");
+            }
+          }).catch(function () {
+            say(unlockMsg, "Could not reach the shelf right now. Try again in a moment.", "err");
+          }).finally(function () { unlockBtn.disabled = false; });
+        });
+
+        // ----- Add form -----
+        function setKind(next) {
+          kind = next === "idea" ? "idea" : "product";
+          form.querySelectorAll("[data-kind]").forEach(function (b) {
+            var on = b.getAttribute("data-kind") === kind;
+            b.classList.toggle("on", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          $("admin-url-field").hidden = kind !== "product";
+          $("admin-idea-url-field").hidden = kind !== "idea";
+        }
+        form.querySelectorAll("[data-kind]").forEach(function (b) {
+          b.addEventListener("click", function () { setKind(b.getAttribute("data-kind")); });
+        });
+
+        function updatePhoto() {
+          var src = httpUrl($("admin-image").value);
+          if (src) { photoImg.src = src; photo.hidden = false; } else { photo.hidden = true; photoImg.removeAttribute("src"); }
+        }
+        photoImg.referrerPolicy = "no-referrer";
+        photoImg.addEventListener("error", function () { photo.hidden = true; });
+        $("admin-image").addEventListener("input", updatePhoto);
+
+        function tierForPrice(price) {
+          var n = Number(String(price || "").replace(/[^0-9.]/g, ""));
+          if (!n) return "";
+          if (n < 25) return "u25";
+          if (n < 50) return "u50";
+          if (n < 100) return "u100";
+          return "o100";
+        }
+
+        autofillBtn.addEventListener("click", function () {
+          var url = httpUrl($("admin-url").value);
+          if (!url) { say(autofillMsg, "Paste a product link first.", "err"); $("admin-url").focus(); return; }
+          $("admin-url").value = url;
+          autofillBtn.disabled = true;
+          say(autofillMsg, "Reading the product page...");
+          fetchJson(BASE + "/preview", { method: "POST", headers: adminHeaders(true), body: JSON.stringify({ url: url }) }, 15000).then(function (out) {
+            if (adminError(out)) return;
+            if (!out.res.ok) { say(autofillMsg, (out.body.error || "Could not read that page.") + " You can fill in the details yourself.", "err"); return; }
+            var b = out.body;
+            if (b.name) $("admin-name").value = b.name;
+            if (b.store) $("admin-store").value = b.store;
+            if (b.price) {
+              $("admin-price").value = b.price;
+              var t = tierForPrice(b.price);
+              if (t) $("admin-tier").value = t;
+            }
+            if (b.imageUrl) { $("admin-image").value = b.imageUrl; updatePhoto(); }
+            say(autofillMsg, "Filled in what the page shared. Check the details, add why you want it, then tap Add to wishlist.", "ok");
+          }).catch(function () {
+            say(autofillMsg, "Could not read that page. You can fill in the details yourself.", "err");
+          }).finally(function () { autofillBtn.disabled = false; });
+        });
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var name = $("admin-name").value.trim();
+          var why = $("admin-why").value.trim();
+          if (!name) { say(formMsg, "Give the item a name.", "err"); $("admin-name").focus(); return; }
+          if (!why) { say(formMsg, "Add a short note about why you want it.", "err"); $("admin-why").focus(); return; }
+          var urlField = kind === "idea" ? $("admin-idea-url") : $("admin-url");
+          var url = "";
+          if (urlField.value.trim()) {
+            url = httpUrl(urlField.value);
+            if (!url) { say(formMsg, "That link does not look right. It should start with https://.", "err"); urlField.focus(); return; }
+          }
+          var image = "";
+          if ($("admin-image").value.trim()) {
+            image = httpUrl($("admin-image").value);
+            if (!image) { say(formMsg, "That photo URL does not look right. It should start with https://.", "err"); $("admin-image").focus(); return; }
+          }
+          var payload = {
+            tier: $("admin-tier").value,
+            cat: $("admin-cat").value,
+            name: name,
+            why: why,
+            store: $("admin-store").value.trim(),
+            price: $("admin-price").value.trim(),
+            url: url,
+            imageUrl: image,
+            note: $("admin-note").value.trim(),
+            idea: kind === "idea"
+          };
+          addBtn.disabled = true;
+          say(formMsg, "Adding...");
+          fetchJson(BASE + "/items", { method: "POST", headers: adminHeaders(true), body: JSON.stringify(payload) }, 10000).then(function (out) {
+            if (adminError(out)) return;
+            if (!out.res.ok || !out.body.item) { say(formMsg, out.body.error || "Could not add that item.", "err"); return; }
+            var item = out.body.item;
+            var grid = document.querySelector("#" + (TIERS[item.tier] ? item.tier : "u25") + " .grid");
+            if (grid && !document.querySelector('.card[data-id="' + item.id + '"]')) {
+              var li = buildCard(item);
+              grid.insertBefore(li, grid.firstChild);
+              custom[item.id] = li;
+            }
+            decorateAdmin();
+            document.dispatchEvent(new CustomEvent("wishlist:items"));
+            form.reset();
+            updatePhoto();
+            setKind(kind);
+            say(autofillMsg, "Auto-fill reads the name, store, price and photo from the link.");
+            say(formMsg, "Added \"" + item.name + "\" to your wishlist.", "ok");
+            var card = custom[item.id];
+            if (card) { card.classList.add("just-added"); setTimeout(function () { card.classList.remove("just-added"); }, 2400); }
+          }).catch(function () {
+            say(formMsg, "Could not reach the shelf, so it was not added. Try again in a moment.", "err");
+          }).finally(function () { addBtn.disabled = false; });
+        });
+
+        // ----- Start -----
+        setAdmin(false);
+
+        var wantsAdmin = false;
+        try { wantsAdmin = new URLSearchParams(location.search).get("admin") === "1"; } catch (_) {}
+        if (wantsAdmin) {
+          openAdmin();
+        } else if (passcode) {
+          // Stay unlocked on this phone: restore admin mode quietly when a saved passcode still works.
+          verify(passcode).then(function (out) {
+            if (out.res.ok) setAdmin(true);
+            else if (out.res.status === 401) { passcode = ""; savePass(""); }
+          }).catch(function () {});
+        }
+      })();
+    </script>
+  </body>
+</html>
